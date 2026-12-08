@@ -2,7 +2,19 @@
 
 **Phụ trách:** TV2 Nguyễn Tiến Thịnh phụ trách chuyên môn backend/CSDL; TV4 Trần Nhựt Tiến phụ trách AI, nhắc lịch, báo cáo và hỗ trợ tích hợp. TV3 Đỗ Đặng Lâm Vương (Tech Lead) điều phối kỹ thuật chung, phối hợp thống nhất kiến trúc/hợp đồng API và review thay đổi liên phân hệ.
 
-Node.js + MySQL theo WBS Excel 1.1.3.3. Framework/thư viện cần chốt ở 1.3.3.5. Chưa có mã nguồn, package.json hoặc lệnh chạy/test.
+Node.js (ESM, >=20) + Express 5 + MySQL (`mysql2`, SQL thuần, không ORM) + `zod` validate + `jsonwebtoken`. Schema CSDL: `web_spa_v3` (xem `database/schema/`).
+
+## Chạy và kiểm thử
+
+```bash
+cd backend
+npm install
+cp .env.example .env   # điền DB_USER, DB_PASSWORD, JWT_SECRET
+npm run dev            # http://localhost:5000/api
+npm test               # unit test (không cần MySQL)
+```
+
+Đã có: khung ứng dụng, middleware JWT/phân quyền/validate/lỗi tập trung, module `orders` (đơn hàng, xem Swagger tại [docs/03-design/api/orders.openapi.yaml](../docs/03-design/api/orders.openapi.yaml)). Các module còn lại chưa có mã.
 
 ## Cấu trúc dự kiến
 
