@@ -6,7 +6,7 @@ import { buildOrderItem } from '../src/modules/orders/orders.item.js';
 const NOW = new Date('2026-12-08T09:00:00+07:00');
 
 const DICHVU = { dichvu_id: 1, ten_dich_vu: 'Massage đá nóng', don_gia: 500000, thoi_luong: 60 };
-const GOI = { goi_id: 7, ten_goi: 'Gói 10 buổi', so_buoi: 10, don_gia: 4000000, thoi_han_ngay: 180 };
+const GOI = { goi_id: 7, dichvu_id: 1, ten_goi: 'Gói 10 buổi', so_buoi: 10, don_gia: 4000000, thoi_han_ngay: 180 };
 
 /** Dung service voi repository gia, ghi lai cac lenh goi de kiem tra. */
 function setup({ order = null, items = [], payment = null, dichvu = DICHVU, goi = GOI } = {}) {
@@ -19,6 +19,7 @@ function setup({ order = null, items = [], payment = null, dichvu = DICHVU, goi 
   const ordersRepository = {
     findActiveService: record('findActiveService', dichvu),
     findActivePackage: record('findActivePackage', goi),
+    findActivePackageById: record('findActivePackageById', goi),
     insertOrder: record('insertOrder', 100),
     insertOrderItem: record('insertOrderItem'),
     findById: record('findById', order),
@@ -120,6 +121,38 @@ describe('createOrder', () => {
     const { service, names } = setup({ goi: null });
 
     await assert.rejects(service.createOrder(5, { dichvu_id: 1, goi_id: 7 }), { status: 404 });
+    assert.ok(!names().includes('insertOrder'));
+  });
+});
+
+describe('purchasePackage', () => {
+  it('chi can goi_id: suy ra dich vu tu goi, tong tien = gia goi, muc la goi', async () => {
+    const { service, calls } = setup({ order: pendingOrder() });
+
+    await service.purchasePackage(5, { goi_id: 7, ghi_chu: null });
+
+    const [, dichvuId] = calls.find(([name]) => name === 'findActiveService');
+    assert.equal(dichvuId, 1);
+    const [, order] = calls.find(([name]) => name === 'insertOrder');
+    assert.equal(order.tongTien, 4000000);
+    assert.equal(order.userId, 5);
+    const [, , item] = calls.find(([name]) => name === 'insertOrderItem');
+    assert.equal(item.goi_id, 7);
+    assert.equal(item.tong_so_buoi, 10);
+    assert.equal(item.thoi_han_ngay, 180);
+  });
+
+  it('goi khong ton tai hoac ngung ban -> 404, khong tao don', async () => {
+    const { service, names } = setup({ goi: null });
+
+    await assert.rejects(service.purchasePackage(5, { goi_id: 7, ghi_chu: null }), { status: 404 });
+    assert.ok(!names().includes('insertOrder'));
+  });
+
+  it('dich vu (hoac danh muc) cua goi da ngung -> 404, khong tao don', async () => {
+    const { service, names } = setup({ dichvu: null });
+
+    await assert.rejects(service.purchasePackage(5, { goi_id: 7, ghi_chu: null }), { status: 404 });
     assert.ok(!names().includes('insertOrder'));
   });
 });

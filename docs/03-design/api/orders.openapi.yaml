@@ -41,6 +41,28 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+  /orders/packages:
+    post:
+      summary: Khách mua gói liệu trình (tạo đơn PENDING)
+      description: |
+        Role CUSTOMER. Dùng ở màn chi tiết gói / xác nhận mua gói (C05, C15): chỉ cần `goi_id`,
+        dịch vụ suy ra từ gói. Gói, dịch vụ và danh mục phải đang bán. Giá, số buổi, thời hạn lấy từ DB.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [goi_id]
+              properties:
+                goi_id: { type: integer }
+                ghi_chu: { type: string, maxLength: 1000 }
+      responses:
+        '201': { description: Đã tạo đơn mua gói, content: { application/json: { schema: { $ref: '#/components/schemas/OrderResponse' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Gói không tồn tại hoặc đã ngừng bán }
   /orders/my:
     get:
       summary: Khách xem lịch sử đơn của mình

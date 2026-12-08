@@ -26,6 +26,11 @@ export const createOrderBody = z.object({
   ghi_chu: optionalText(1000),
 });
 
+export const purchasePackageBody = z.object({
+  goi_id: positiveId,
+  ghi_chu: optionalText(1000),
+});
+
 export const cancelOrderBody = z.object({
   ly_do_huy: optionalText(500),
 });

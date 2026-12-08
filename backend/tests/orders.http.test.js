@@ -48,6 +48,7 @@ describe('API /api/orders (lop HTTP)', () => {
       403,
     );
     assert.equal((await call('POST', '/', { token: staffToken, body: { dichvu_id: 1 } })).status, 403);
+    assert.equal((await call('POST', '/packages', { token: staffToken, body: { goi_id: 1 } })).status, 403);
   });
 
   it('400 khi du lieu khong hop le, tra danh sach loi theo truong', async () => {
@@ -57,6 +58,10 @@ describe('API /api/orders (lop HTTP)', () => {
     assert.equal(noService.status, 400);
     assert.equal(noService.json.success, false);
     assert.deepEqual(noService.json.errors.map((e) => e.field).sort(), ['body.dichvu_id', 'body.goi_id']);
+
+    const noPackage = await call('POST', '/packages', { token, body: {} });
+    assert.equal(noPackage.status, 400);
+    assert.deepEqual(noPackage.json.errors.map((e) => e.field), ['body.goi_id']);
 
     assert.equal((await call('GET', '/my?limit=1000', { token })).status, 400);
     assert.equal((await call('GET', '/my?trang_thai=XYZ', { token })).status, 400);

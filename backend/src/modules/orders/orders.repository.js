@@ -64,6 +64,17 @@ export const ordersRepository = {
     return rows[0] ?? null;
   },
 
+  /** Goi dang ban theo id (dung khi khach mua goi ma khong gui dichvu_id). */
+  async findActivePackageById(db, goiId) {
+    const [rows] = await db.query(
+      `SELECT goi_id, dichvu_id, ten_goi, so_buoi, don_gia, thoi_han_ngay
+         FROM goilieutrinh
+        WHERE goi_id = ? AND trang_thai = 1`,
+      [goiId],
+    );
+    return rows[0] ?? null;
+  },
+
   async insertOrder(db, { maDonHang, userId, tongTien, ghiChu }) {
     const [result] = await db.query(
       `INSERT INTO donhang (ma_don_hang, user_id, tong_tien, ghi_chu) VALUES (?, ?, ?, ?)`,

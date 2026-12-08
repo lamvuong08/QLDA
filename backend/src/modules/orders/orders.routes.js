@@ -15,6 +15,7 @@ import {
   listMyOrdersQuery,
   listOrdersQuery,
   orderIdParams,
+  purchasePackageBody,
 } from './orders.validation.js';
 
 const ordersService = createOrdersService({
@@ -37,6 +38,12 @@ ordersRouter.post(
   authorize(CUSTOMER),
   validate({ body: createOrderBody }),
   controller.create,
+);
+ordersRouter.post(
+  '/packages',
+  authorize(CUSTOMER),
+  validate({ body: purchasePackageBody }),
+  controller.purchasePackage,
 );
 ordersRouter.get(
   '/my',

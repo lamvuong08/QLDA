@@ -88,15 +88,31 @@ export function createOrdersService({
       }
     }
 
-    // Gia luon lay tu DB, khong tin du lieu client gui len.
-    const item = buildOrderItem(dichvu, goi);
+    return saveOrder(customerId, buildOrderItem(dichvu, goi), ghi_chu);
+  }
 
+  /**
+   * Mua goi lieu trinh tu man chi tiet goi: khach chi gui goi_id,
+   * dich vu suy ra tu goi. Goi, dich vu va danh muc deu phai dang ban.
+   */
+  async function purchasePackage(customerId, { goi_id, ghi_chu }) {
+    const goi = await ordersRepository.findActivePackageById(db, goi_id);
+    const dichvu = goi && (await ordersRepository.findActiveService(db, goi.dichvu_id));
+    if (!goi || !dichvu) {
+      throw notFound('Gói liệu trình không tồn tại hoặc đã ngừng bán');
+    }
+
+    return saveOrder(customerId, buildOrderItem(dichvu, goi), ghi_chu);
+  }
+
+  /** Ghi don PENDING + 1 muc ct_donhang. Gia lay tu DB (trong item), khong tin client. */
+  async function saveOrder(customerId, item, ghiChu) {
     const orderId = await runInTransaction(async (connection) => {
       const donhangId = await ordersRepository.insertOrder(connection, {
         maDonHang: generateCode(CODE_PREFIX.ORDER, now()),
         userId: customerId,
         tongTien: item.don_gia,
-        ghiChu: ghi_chu,
+        ghiChu,
       });
       await ordersRepository.insertOrderItem(connection, donhangId, item);
       return donhangId;
@@ -165,6 +181,7 @@ export function createOrdersService({
     listMyOrders,
     listAllOrders,
     createOrder,
+    purchasePackage,
     cancelOrder,
     confirmPayment,
   };

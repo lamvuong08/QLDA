@@ -4,6 +4,8 @@ PM cập nhật theo bản phát hành khi gắn tag.
 
 ## [Unreleased]
 
+- API mua gói liệu trình `POST /api/orders/packages`: khách chọn gói (chỉ gửi `goi_id`), tạo đơn PENDING với snapshot giá/số buổi/thời hạn của gói.
+
 - Dựng khung backend (Express 5, mysql2, zod, JWT) và API đơn hàng `/api/orders`: tạo đơn dịch vụ lẻ/gói, xem chi tiết, lịch sử, hủy đơn chờ thanh toán, nhân viên xác nhận thanh toán tại quầy (WBS 1.10.3.1, 1.10.3.3).
 
 - Cập nhật TV3 Đỗ Đặng Lâm Vương thành Tech Lead kiêm Frontend/UI/UX; đồng bộ trách nhiệm điều phối kỹ thuật, review và tích hợp FE/BE trong tài liệu.

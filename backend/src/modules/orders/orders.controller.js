@@ -8,6 +8,11 @@ export function createOrdersController(ordersService) {
       sendSuccess(res, order, 'Tạo đơn hàng thành công', 201);
     },
 
+    async purchasePackage(req, res) {
+      const order = await ordersService.purchasePackage(req.user.id, req.validated.body);
+      sendSuccess(res, order, 'Tạo đơn mua gói liệu trình thành công', 201);
+    },
+
     async listMine(req, res) {
       const result = await ordersService.listMyOrders(req.user.id, req.validated.query);
       sendSuccess(res, result, 'Lấy lịch sử đơn hàng thành công');
