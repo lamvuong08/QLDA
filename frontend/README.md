@@ -20,9 +20,20 @@ Mở địa chỉ local mà Vite in ra (mặc định http://127.0.0.1:5173). Ch
 
 - Màn hình **C01 / QLDA-10**, node `1:21` trong [Figma An Mộc Spa](https://www.figma.com/design/8zkVASSL8xCBxfik33sgG0/?node-id=1-21).
 - Gồm header, hero, điểm nhấn, giới thiệu, dịch vụ, gói liệu trình, trải nghiệm, quy trình đặt lịch, FAQ và footer.
-- Bản desktop đối chiếu frame 1440 × 3767; bố cục tự điều chỉnh trên tablet/mobile và có menu thu gọn.
+- Bản desktop ban đầu đối chiếu frame 1440 × 3767. Footer, phần trải nghiệm và quy trình đặt lịch đã được cải thiện theo yêu cầu riêng; bố cục tự điều chỉnh trên tablet/mobile và có menu thu gọn.
 - Ảnh gốc Figma tại `src/assets/home/`; nội dung hiển thị tại `src/features/home/content.ts`; trang tại `src/pages/HomePage.tsx`; màu sắc/khoảng cách tại `src/styles/home.css`.
-- Liên kết dịch vụ và gói liệu trình cuộn đến phần tương ứng. Nút đăng nhập, đặt lịch và xem chi tiết mở thông báo chức năng chưa triển khai. Dữ liệu đang là dữ liệu minh họa theo thiết kế; chưa gọi API và không cần chạy backend.
+- Liên kết dịch vụ dẫn đến danh mục riêng; nút xem chi tiết dẫn đến dịch vụ tương ứng. Liên kết gói liệu trình cuộn đến phần tương ứng. Đăng nhập và đặt lịch mở thông báo chờ triển khai. Dữ liệu đang là dữ liệu minh họa theo thiết kế; chưa gọi API và không cần chạy backend.
+
+## Danh mục và chi tiết dịch vụ
+
+- `/dich-vu`: danh mục dịch vụ QLDA-14, tham chiếu C02 / M02 và cải thiện UI/UX theo yêu cầu. Ô tìm kiếm có placeholder “Tìm kiếm dịch vụ...”, hỗ trợ tên có/không dấu, không phân biệt hoa/thường và có nút xóa riêng.
+- `/dich-vu/massage`, `/dich-vu/cham-soc-da`, `/dich-vu/goi-duong-sinh`: chi tiết dùng bố cục C03 / M03. Figma cung cấp nội dung chi tiết massage; hai dịch vụ còn lại chỉ dùng tên, nhóm, giá và thời lượng đã có, không tự thêm cam kết liệu trình.
+- Header, footer và thông báo chức năng dùng chung. Các nút khám phá và chi tiết trên trang chủ đã dẫn đến trang tương ứng. Đặt lịch và đăng nhập vẫn mở thông báo chờ triển khai, không gọi API.
+- Danh mục được lấy từ dữ liệu dịch vụ: Tất cả, Massage, Chăm sóc da, Dưỡng sinh. Bộ lọc nâng cao mặc định đóng, giữ điều kiện đã áp dụng khi thu gọn, hiển thị số điều kiện và tóm tắt giá theo định dạng Việt Nam. Giá/thời lượng phải là số nguyên không âm và khoảng từ/đến hợp lệ; thông báo lỗi gắn với từng input.
+- Card hiển thị danh mục, thời lượng có icon đồng hồ, giá và CTA thẳng hàng; bố cục 3/2/1 cột theo desktop/tablet/mobile. Mục Dịch vụ active trên danh sách và chi tiết. Footer dùng chung với trang chủ.
+- Chi tiết hiển thị tên, ảnh, mô tả mẫu, giá, danh mục, thời lượng và liên kết về danh sách trên mọi kích thước. Dữ liệu đồng bộ tại `src/features/catalog/data.ts`, kiểu `SpaService` có thể dùng làm đầu ra cho API adapter sau này. Chưa có tải bất đồng bộ nên không giả lập loading/error hoặc thêm timeout.
+- Khi deploy, cấu hình static host trả về `index.html` cho đường dẫn frontend chưa trùng file tĩnh để mở trực tiếp và tải lại trang chi tiết. Không cần thay đổi backend API.
+- Chạy `npm test` để kiểm tra tìm kiếm/lọc/validation/định dạng tiền bằng Node.js tích hợp sẵn; `npx tsc --noEmit` để kiểm tra kiểu; `npm run build` để kiểm tra TypeScript cùng bản production. Dự án hiện chưa cấu hình lint.
 
 ## Cấu trúc dự kiến
 
