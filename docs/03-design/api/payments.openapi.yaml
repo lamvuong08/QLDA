@@ -1,0 +1,147 @@
+openapi: 3.0.3
+info:
+  title: Mộc An Spa - API thanh toán (kết quả thanh toán tại quầy)
+  version: 0.1.0
+  description: |
+    Khách đặt lịch / mua gói trên website, **thanh toán 100% tại chi nhánh** bằng tiền mặt (`CASH`)
+    hoặc chuyển khoản (`TRANSFER`). Không có thanh toán online trong app.
+    Nhân viên ghi nhận đã thu tiền bằng `POST /api/orders/{id}/confirm-payment` (xem orders.openapi.yaml);
+    API dưới đây chỉ đọc: biên nhận, lịch sử thanh toán và đối soát theo phương thức.
+    Mọi phản hồi có dạng `{ success, data, message }`; lỗi thêm `errors[]` khi dữ liệu không hợp lệ.
+servers:
+  - url: http://localhost:5000/api
+security:
+  - bearerAuth: []
+paths:
+  /payments:
+    get:
+      summary: Nhân viên / quản trị xem giao dịch và đối soát tiền mặt – chuyển khoản
+      description: |
+        Role STAFF, ADMIN. Mới nhất trước. `tong_hop` tính trên toàn bộ kết quả lọc (không theo trang),
+        dùng để đối chiếu tiền mặt trong két và tiền chuyển khoản vào tài khoản spa cuối ca/ngày.
+      parameters:
+        - { $ref: '#/components/parameters/PhuongThuc' }
+        - { $ref: '#/components/parameters/TuNgay' }
+        - { $ref: '#/components/parameters/DenNgay' }
+        - { name: nhanvien_id, in: query, schema: { type: integer }, description: Nhân viên thu tiền }
+        - { name: ma, in: query, schema: { type: string, maxLength: 50 }, description: Mã thanh toán hoặc mã đơn (khớp chính xác) }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/PaymentPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /payments/my:
+    get:
+      summary: Khách xem lịch sử thanh toán tại quầy của mình
+      description: Role CUSTOMER. `tong_hop` chỉ tính giao dịch của khách.
+      parameters:
+        - { $ref: '#/components/parameters/PhuongThuc' }
+        - { $ref: '#/components/parameters/TuNgay' }
+        - { $ref: '#/components/parameters/DenNgay' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/PaymentPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /payments/{id}:
+    get:
+      summary: Biên nhận thanh toán (kèm chi tiết mục của đơn)
+      description: Khách chỉ xem giao dịch của đơn mình (của người khác trả 404); nhân viên/quản trị xem tất cả.
+      parameters: [ { name: id, in: path, required: true, schema: { type: integer }, description: thanhtoan_id } ]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  message: { type: string }
+                  data:
+                    allOf:
+                      - { $ref: '#/components/schemas/Payment' }
+                      - type: object
+                        properties:
+                          chi_tiet: { type: array, items: { type: object }, description: 'Mục ct_donhang, cùng dạng OrderItem trong orders.openapi.yaml' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: Không tìm thấy giao dịch }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    PhuongThuc: { name: phuong_thuc, in: query, schema: { type: string, enum: [CASH, TRANSFER] } }
+    TuNgay: { name: tu_ngay, in: query, schema: { type: string, format: date }, description: Từ ngày thu tiền (gồm ngày này) }
+    DenNgay: { name: den_ngay, in: query, schema: { type: string, format: date }, description: Đến ngày thu tiền (gồm ngày này) }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+  responses:
+    Unauthorized: { description: Thiếu hoặc sai token }
+    Forbidden: { description: Sai vai trò }
+    ValidationError: { description: 'Dữ liệu không hợp lệ; `errors[]` gồm `{ field, message }`' }
+    PaymentPage:
+      description: Trang giao dịch kèm tổng hợp
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean }
+              message: { type: string }
+              data:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Payment' } }
+                  page: { type: integer }
+                  limit: { type: integer }
+                  total: { type: integer }
+                  tong_hop: { $ref: '#/components/schemas/PaymentSummary' }
+  schemas:
+    MethodTotal:
+      type: object
+      properties:
+        so_giao_dich: { type: integer }
+        tong_tien: { type: number }
+    PaymentSummary:
+      type: object
+      properties:
+        so_giao_dich: { type: integer }
+        tong_tien: { type: number }
+        theo_phuong_thuc:
+          type: object
+          properties:
+            CASH: { $ref: '#/components/schemas/MethodTotal' }
+            TRANSFER: { $ref: '#/components/schemas/MethodTotal' }
+    Payment:
+      type: object
+      properties:
+        thanhtoan_id: { type: integer }
+        ma_thanh_toan: { type: string, example: TT20261208-A1B2C3 }
+        so_tien: { type: number, description: Bằng tổng tiền đơn (thu 100%) }
+        phuong_thuc: { type: string, enum: [CASH, TRANSFER] }
+        ngay_thanh_toan: { type: string, format: date-time }
+        ghi_chu: { type: string, nullable: true, description: 'Ví dụ: mã giao dịch chuyển khoản ngân hàng' }
+        don_hang:
+          type: object
+          properties:
+            donhang_id: { type: integer }
+            ma_don_hang: { type: string }
+            tong_tien: { type: number }
+            trang_thai: { type: string, enum: [PENDING, CONFIRMED, CANCELLED] }
+        khach_hang:
+          type: object
+          properties:
+            user_id: { type: integer }
+            ho_ten: { type: string }
+            email: { type: string }
+            sdt: { type: string, nullable: true }
+        nhan_vien_thu:
+          type: object
+          properties:
+            user_id: { type: integer }
+            ho_ten: { type: string }

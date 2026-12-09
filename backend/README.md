@@ -14,7 +14,9 @@ npm run dev            # http://localhost:5000/api
 npm test               # unit test (không cần MySQL)
 ```
 
-Đã có: khung ứng dụng, middleware JWT/phân quyền/validate/lỗi tập trung, module `orders` (đơn hàng, xem Swagger tại [docs/03-design/api/orders.openapi.yaml](../docs/03-design/api/orders.openapi.yaml)). Các module còn lại chưa có mã.
+Đã có: khung ứng dụng, middleware JWT/phân quyền/validate/lỗi tập trung, module `orders` (đơn hàng, xem Swagger tại [docs/03-design/api/orders.openapi.yaml](../docs/03-design/api/orders.openapi.yaml)), module `payments` (biên nhận, lịch sử và đối soát thanh toán tại quầy, xem [docs/03-design/api/payments.openapi.yaml](../docs/03-design/api/payments.openapi.yaml)). Các module còn lại chưa có mã.
+
+Thanh toán: khách trả 100% tại chi nhánh (tiền mặt hoặc chuyển khoản), không thanh toán qua app. Nhân viên ghi nhận bằng `POST /api/orders/:id/confirm-payment`; `/api/payments` chỉ đọc kết quả.
 
 ## Cấu trúc dự kiến
 
