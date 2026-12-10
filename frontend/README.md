@@ -22,13 +22,13 @@ Mở địa chỉ local mà Vite in ra (mặc định http://127.0.0.1:5173). Ch
 - Gồm header, hero, điểm nhấn, giới thiệu, dịch vụ, gói liệu trình, trải nghiệm, quy trình đặt lịch, FAQ và footer.
 - Bản desktop ban đầu đối chiếu frame 1440 × 3767. Footer, phần trải nghiệm và quy trình đặt lịch đã được cải thiện theo yêu cầu riêng; bố cục tự điều chỉnh trên tablet/mobile và có menu thu gọn.
 - Ảnh gốc Figma tại `src/assets/home/`; nội dung hiển thị tại `src/features/home/content.ts`; trang tại `src/pages/HomePage.tsx`; màu sắc/khoảng cách tại `src/styles/home.css`.
-- Liên kết dịch vụ dẫn đến danh mục riêng; nút xem chi tiết dẫn đến dịch vụ tương ứng. Menu và nút xem gói liệu trình dẫn đến trang gói riêng. Đăng nhập và đặt lịch mở thông báo chờ triển khai. Dữ liệu đang là dữ liệu minh họa theo thiết kế; chưa gọi API và không cần chạy backend.
+- Liên kết dịch vụ dẫn đến danh mục riêng; nút xem chi tiết dẫn đến dịch vụ tương ứng. Menu và nút xem gói liệu trình dẫn đến trang gói riêng. Đăng nhập dẫn đến giao diện tài khoản; đặt lịch mở thông báo chờ triển khai. Dữ liệu đang là dữ liệu minh họa theo thiết kế; chưa gọi API và không cần chạy backend.
 
 ## Danh mục và chi tiết dịch vụ
 
 - `/dich-vu`: danh mục dịch vụ QLDA-14, tham chiếu C02 / M02 và cải thiện UI/UX theo yêu cầu. Ô tìm kiếm có placeholder “Tìm kiếm dịch vụ...”, hỗ trợ tên có/không dấu, không phân biệt hoa/thường và có nút xóa riêng.
 - `/dich-vu/massage`, `/dich-vu/cham-soc-da`, `/dich-vu/goi-duong-sinh`: chi tiết dùng bố cục C03 / M03. Figma cung cấp nội dung chi tiết massage; hai dịch vụ còn lại chỉ dùng tên, nhóm, giá và thời lượng đã có, không tự thêm cam kết liệu trình.
-- Header, footer và thông báo chức năng dùng chung. Các nút khám phá và chi tiết trên trang chủ đã dẫn đến trang tương ứng. Đặt lịch và đăng nhập vẫn mở thông báo chờ triển khai, không gọi API.
+- Header, footer và thông báo chức năng dùng chung. Các nút khám phá và chi tiết trên trang chủ đã dẫn đến trang tương ứng. Đăng nhập dẫn đến giao diện tài khoản; đặt lịch vẫn mở thông báo chờ triển khai, không gọi API.
 - Danh mục được lấy từ dữ liệu dịch vụ: Tất cả, Massage, Chăm sóc da, Dưỡng sinh. Bộ lọc nâng cao mặc định đóng, giữ điều kiện đã áp dụng khi thu gọn, hiển thị số điều kiện và tóm tắt giá theo định dạng Việt Nam. Giá/thời lượng phải là số nguyên không âm và khoảng từ/đến hợp lệ; thông báo lỗi gắn với từng input.
 - Card hiển thị danh mục, thời lượng có icon đồng hồ, giá và CTA thẳng hàng; bố cục 3/2/1 cột theo desktop/tablet/mobile. Mục Dịch vụ active trên danh sách và chi tiết. Footer dùng chung với trang chủ.
 - Chi tiết hiển thị tên, ảnh, mô tả mẫu, giá, danh mục, thời lượng và liên kết về danh sách trên mọi kích thước. Dữ liệu đồng bộ tại `src/features/catalog/data.ts`, kiểu `SpaService` có thể dùng làm đầu ra cho API adapter sau này. Chưa có tải bất đồng bộ nên không giả lập loading/error hoặc thêm timeout.
@@ -43,6 +43,17 @@ Mở địa chỉ local mà Vite in ra (mặc định http://127.0.0.1:5173). Ch
 - Dữ liệu tại `src/features/packages/data.ts`, dùng chung cho trang chủ và trang gói. Ảnh tái sử dụng tại `src/assets/home/` đã đối chiếu trùng với tài nguyên Figma.
 - Nút mua gói mở thông báo chờ triển khai. Chưa tạo đơn, chưa triển khai thanh toán, không thu tiền và không gọi API.
 - Trang gói có trường hợp không tìm thấy mã gói và liên kết quay lại danh sách. Menu giữ kiểu chữ thông thường, không thêm nền active như yêu cầu giao diện hiện tại.
+
+## Đăng nhập, đăng ký và hồ sơ cá nhân
+
+- `/dang-nhap`, `/dang-ky`, `/ho-so`: giao diện theo C07/C06/C09 và M05/M06/M18 trong Figma; form căn giữa trên desktop, bản mobile có header gọn và các nhãn tương ứng. Dùng chung footer với các trang đã có.
+- Trường nhập có nhãn, lỗi riêng, focus vào trường lỗi đầu tiên và nút hiện/ẩn mật khẩu. Validation frontend kiểm tra email, số điện thoại, mật khẩu đăng ký tối thiểu 8 ký tự và xác nhận khớp. Quy tắc chính thức cần thống nhất với hợp đồng API khi tích hợp backend.
+- **Hiện là bản minh họa frontend, chưa xác thực tài khoản.** Trang hiển thị thông báo rõ ràng; chỉ dùng dữ liệu thử. Đăng ký hợp lệ chuyển đến đăng nhập kèm thông báo chưa tạo tài khoản thực tế. Đăng nhập hợp lệ mở hồ sơ khách hàng minh họa, không xác minh mật khẩu và không cấp vai trò nhân viên/quản trị.
+- Hồ sơ minh họa lưu tên/email/điện thoại trong `sessionStorage`, khóa `an-moc:demo-profile:v1`, cho tab hiện tại. Không lưu mật khẩu, token hoặc vai trò và không gửi request đăng nhập/đăng ký/cập nhật hồ sơ. Lưu hồ sơ và đăng xuất có xử lý lỗi khi trình duyệt chặn lưu trữ.
+- Mở `/ho-so` khi chưa có phiên minh họa sẽ chuyển đến đăng nhập. Header chuyển từ Đăng nhập sang Tài khoản khi đã có phiên. Đây là điều hướng để xem thử giao diện; khi tích hợp thật, backend phải xác thực và kiểm tra quyền cho mọi API hồ sơ.
+- Quên mật khẩu/Đổi mật khẩu hiện mở thông báo chờ triển khai; chưa gửi email hoặc thay đổi mật khẩu. Không sửa backend/database, không cài thêm thư viện.
+- Trang tại `src/pages/`, bố cục tại `src/layouts/AccountLayout.tsx`, CSS tại `src/styles/account.css`; validation và định dạng lưu trữ tại `src/features/auth/`, trạng thái phiên minh họa tại `src/context/DemoSessionContext.tsx`.
+- `npm test` kiểm tra thêm validation và giới hạn dữ liệu được lưu cho phiên minh họa.
 
 ## Cấu trúc dự kiến
 

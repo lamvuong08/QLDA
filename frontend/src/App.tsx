@@ -5,12 +5,18 @@ import { services } from './features/catalog/data';
 import { TreatmentPackagesPage } from './pages/TreatmentPackagesPage';
 import { TreatmentPackageDetailPage } from './pages/TreatmentPackageDetailPage';
 import { treatmentPackages } from './features/packages/data';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { ProfileGate } from './features/auth/ProfileGate';
 
 // Native links retain browser history and work with Vite's SPA fallback.
 // Production hosting must serve index.html for these frontend paths.
 export function App() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   if (path === '/') return <HomePage />;
+  if (path === '/dang-nhap') return <LoginPage />;
+  if (path === '/dang-ky') return <RegisterPage />;
+  if (path === '/ho-so') return <ProfileGate />;
   if (path === '/dich-vu') return <ServicesPage />;
   if (path === '/goi-lieu-trinh') return <TreatmentPackagesPage />;
   const packageMatch = /^\/goi-lieu-trinh\/([^/]+)$/.exec(path);
