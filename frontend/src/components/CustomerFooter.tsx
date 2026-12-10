@@ -42,7 +42,7 @@ export function CustomerFooter({ onBook, logoSrc, contact = {}, bookingHref, ass
             <nav className="customer-footer-nav" aria-label="Khám phá An Mộc">
               <a href="/">Trang chủ</a>
               <a href="/dich-vu">Dịch vụ</a>
-              <a href="/#goi-lieu-trinh">Gói liệu trình</a>
+              <a href="/goi-lieu-trinh">Gói liệu trình</a>
               {bookingHref ? <a href={bookingHref}>Đặt lịch hẹn</a> : <button type="button" onClick={onBook}>Đặt lịch hẹn</button>}
             </nav>
           </Stack>

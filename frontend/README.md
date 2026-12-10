@@ -22,7 +22,7 @@ Mở địa chỉ local mà Vite in ra (mặc định http://127.0.0.1:5173). Ch
 - Gồm header, hero, điểm nhấn, giới thiệu, dịch vụ, gói liệu trình, trải nghiệm, quy trình đặt lịch, FAQ và footer.
 - Bản desktop ban đầu đối chiếu frame 1440 × 3767. Footer, phần trải nghiệm và quy trình đặt lịch đã được cải thiện theo yêu cầu riêng; bố cục tự điều chỉnh trên tablet/mobile và có menu thu gọn.
 - Ảnh gốc Figma tại `src/assets/home/`; nội dung hiển thị tại `src/features/home/content.ts`; trang tại `src/pages/HomePage.tsx`; màu sắc/khoảng cách tại `src/styles/home.css`.
-- Liên kết dịch vụ dẫn đến danh mục riêng; nút xem chi tiết dẫn đến dịch vụ tương ứng. Liên kết gói liệu trình cuộn đến phần tương ứng. Đăng nhập và đặt lịch mở thông báo chờ triển khai. Dữ liệu đang là dữ liệu minh họa theo thiết kế; chưa gọi API và không cần chạy backend.
+- Liên kết dịch vụ dẫn đến danh mục riêng; nút xem chi tiết dẫn đến dịch vụ tương ứng. Menu và nút xem gói liệu trình dẫn đến trang gói riêng. Đăng nhập và đặt lịch mở thông báo chờ triển khai. Dữ liệu đang là dữ liệu minh họa theo thiết kế; chưa gọi API và không cần chạy backend.
 
 ## Danh mục và chi tiết dịch vụ
 
@@ -34,6 +34,15 @@ Mở địa chỉ local mà Vite in ra (mặc định http://127.0.0.1:5173). Ch
 - Chi tiết hiển thị tên, ảnh, mô tả mẫu, giá, danh mục, thời lượng và liên kết về danh sách trên mọi kích thước. Dữ liệu đồng bộ tại `src/features/catalog/data.ts`, kiểu `SpaService` có thể dùng làm đầu ra cho API adapter sau này. Chưa có tải bất đồng bộ nên không giả lập loading/error hoặc thêm timeout.
 - Khi deploy, cấu hình static host trả về `index.html` cho đường dẫn frontend chưa trùng file tĩnh để mở trực tiếp và tải lại trang chi tiết. Không cần thay đổi backend API.
 - Chạy `npm test` để kiểm tra tìm kiếm/lọc/validation/định dạng tiền bằng Node.js tích hợp sẵn; `npx tsc --noEmit` để kiểm tra kiểu; `npm run build` để kiểm tra TypeScript cùng bản production. Dự án hiện chưa cấu hình lint.
+
+## Danh sách và chi tiết gói liệu trình
+
+- `/goi-lieu-trinh`: 3 gói An nhiên, Rạng rỡ, Thư thái theo thiết kế C04 / M04, kèm footer dùng chung. Desktop 3 cột, tablet 2 cột, mobile 1 cột.
+- `/goi-lieu-trinh/an-nhien`, `/goi-lieu-trinh/rang-ro`, `/goi-lieu-trinh/thu-thai`: chi tiết theo bố cục C05 / M20. Figma có mẫu chi tiết riêng cho An nhiên; hai gói còn lại dùng cùng bố cục và thông tin đã được cung cấp.
+- Chỉ An nhiên có thời hạn **minh họa 90 ngày**. Thời hạn của Rạng rỡ và Thư thái chưa được xác định, hiển thị thông báo chờ cập nhật; không suy ra thời hạn từ gói khác.
+- Dữ liệu tại `src/features/packages/data.ts`, dùng chung cho trang chủ và trang gói. Ảnh tái sử dụng tại `src/assets/home/` đã đối chiếu trùng với tài nguyên Figma.
+- Nút mua gói mở thông báo chờ triển khai. Chưa tạo đơn, chưa triển khai thanh toán, không thu tiền và không gọi API.
+- Trang gói có trường hợp không tìm thấy mã gói và liên kết quay lại danh sách. Menu giữ kiểu chữ thông thường, không thêm nền active như yêu cầu giao diện hiện tại.
 
 ## Cấu trúc dự kiến
 

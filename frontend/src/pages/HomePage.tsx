@@ -80,7 +80,7 @@ export function HomePage() {
                 </article>
               ))}
             </Stack>
-            <Button className="spa-button" label="Xem gói liệu trình" variant="primary" onClick={() => showUpcoming('Danh mục gói liệu trình')} />
+            <Button className="spa-button" label="Xem gói liệu trình" variant="primary" href="/goi-lieu-trinh" />
           </section>
 
           <HomeExperienceSection />

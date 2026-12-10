@@ -10,6 +10,7 @@ import '@astryxdesign/theme-neutral/theme.css';
 import { App } from './App';
 import './styles/home.css';
 import './styles/catalog.css';
+import './styles/treatment-packages.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode><App /></StrictMode>,
