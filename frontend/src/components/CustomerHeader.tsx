@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 
 type CustomerHeaderProps = {
-  activePage: 'home' | 'services';
+  activePage: 'home' | 'services' | 'packages';
   onUnavailable: (feature: string) => void;
   onBook: () => void;
 };
@@ -24,7 +24,7 @@ export function CustomerHeader({ activePage, onUnavailable, onBook }: CustomerHe
       <nav id="main-navigation" className={`navigation${menuOpen ? ' is-open' : ''}`} aria-label="Điều hướng chính">
         <a href="/" aria-current={activePage === 'home' ? 'page' : undefined}>Trang chủ</a>
         <a href="/dich-vu" aria-current={activePage === 'services' ? 'page' : undefined}>Dịch vụ</a>
-        <a href="/#goi-lieu-trinh">Gói liệu trình</a>
+        <a href="/goi-lieu-trinh" aria-current={activePage === 'packages' ? 'page' : undefined}>Gói liệu trình</a>
         <button type="button" onClick={() => showUnavailable('Lịch của tôi')}>Lịch của tôi</button>
         <button type="button" onClick={() => showUnavailable('Đăng nhập')}>Đăng nhập</button>
         <Button className="spa-button" label="Đặt lịch ngay" variant="primary" onClick={() => { setMenuOpen(false); onBook(); }} />

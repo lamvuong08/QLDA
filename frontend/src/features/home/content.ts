@@ -1,6 +1,7 @@
 import spaRoom from '../../assets/home/spa-room.png';
 import aboutRoom from '../../assets/home/about-room.png';
 export { services } from '../catalog/data';
+export { treatmentPackages as packages } from '../packages/data';
 
 export const homeImages = { spaRoom, aboutRoom };
 
@@ -8,12 +9,6 @@ export const highlights = [
   { label: '01 / THƯ GIÃN', title: 'Chăm sóc theo nhu cầu', description: 'Chọn dịch vụ phù hợp với bạn.' },
   { label: '02 / MINH BẠCH', title: 'Giá và thời lượng rõ ràng', description: 'Xem thông tin trước khi đặt lịch.' },
   { label: '03 / THUẬN TIỆN', title: 'Đặt lịch trực tuyến', description: 'Chủ động lựa chọn khung giờ.' },
-];
-
-export const packages = [
-  { label: 'MASSAGE', title: 'An nhiên 5 buổi', duration: '5 × 60 phút', price: '1.990.000 đ' },
-  { label: 'CHĂM SÓC DA', title: 'Rạng rỡ 6 buổi', duration: '6 × 75 phút', price: '2.850.000 đ' },
-  { label: 'DƯỠNG SINH', title: 'Thư thái 4 buổi', duration: '4 × 45 phút', price: '990.000 đ' },
 ];
 
 export const experiences = [
