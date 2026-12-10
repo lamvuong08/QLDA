@@ -8,3 +8,7 @@
 - UAT S7: ≥5 người dùng, ≥20 lịch đặt, ≥10 đơn gói; chatbot đúng ≥80%, phản hồi ≤8 giây.
 
 Chưa có ứng dụng, test tự động hoặc cấu hình build/test. Khi có kiểm thử phải ghi kết quả/môi trường, không ghi mục tiêu kế hoạch thành kết quả đã đạt.
+
+## QLDA-28
+
+Collection/Environment trong postman/. Unit/HTTP/MySQL test ở backend/tests/. [Hướng dẫn](../docs/04-testing/QLDA-28-practice-guide.md) và [báo cáo](../docs/04-testing/reports/QLDA-28-test-report.md). Mô tả chưa có test bên trên là trạng thái khởi tạo cũ. Không commit token hoặc mật khẩu thật.

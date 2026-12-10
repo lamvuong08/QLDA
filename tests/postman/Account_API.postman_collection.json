@@ -1,0 +1,1242 @@
+{
+  "info": {
+    "name": "QLDA-28 Account API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run ONLY 01 Main flow first (18 requests). Optional groups require fixtures/SMTP. RBAC denial 403 is tested via test-only routes in automated tests; there is no production debug endpoint."
+  },
+  "item": [
+    {
+      "name": "01 Main flow",
+      "item": [
+        {
+          "name": "Register",
+          "item": [
+            {
+              "name": "01 Register unique customer",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/register",
+                "description": "01 Register unique customer. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"{{account_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.environment.set('email', 'qlda28-postman-' + Date.now() + '-' + pm.variables.replaceIn('{{$guid}}') + '@example.test');",
+                      "pm.environment.set('account_password', 'PostmanTestPassword123!');",
+                      "pm.environment.set('replacement_password', 'PostmanReplacement123!');",
+                      "pm.environment.unset('access_token');",
+                      "pm.environment.unset('reset_token');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                      "pm.test('Customer defaults', () => { pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "02 Duplicate email",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/register",
+                "description": "02 Duplicate email. Expected HTTP 409. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"{{account_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "03 Reject self ADMIN",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/register",
+                "description": "03 Reject self ADMIN. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"{{account_password}}\",\n  \"role\": \"ADMIN\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "04 Reject self STAFF",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/register",
+                "description": "04 Reject self STAFF. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"{{account_password}}\",\n  \"role\": \"STAFF\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "item": [
+            {
+              "name": "05 Login",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/login",
+                "description": "05 Login. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{account_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                      "pm.test('Access token', () => pm.expect(json.data.access_token).to.be.a('string'));",
+                      "pm.environment.set(\"access_token\", json.data.access_token);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "06 Wrong password",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/login",
+                "description": "06 Wrong password. Expected HTTP 401. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"wrong\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Authentication",
+          "item": [
+            {
+              "name": "07 My profile",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/users/me",
+                "description": "07 My profile. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                      "pm.test('Own email', () => pm.expect(json.data.email).to.eql(pm.environment.get('email')));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "08 Missing token",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/users/me",
+                "description": "08 Missing token. Expected HTTP 401. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "09 Invalid token",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/users/me",
+                "description": "09 Invalid token. Expected HTTP 401. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "invalid-token",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "User Profile",
+          "item": [
+            {
+              "name": "10 Update account and profile",
+              "request": {
+                "method": "PATCH",
+                "url": "{{base_url}}/api/users/me",
+                "description": "10 Update account and profile. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ho_ten\": \"Updated Postman\",\n  \"ngay_sinh\": \"2000-01-01\",\n  \"gioi_tinh\": \"KHONG_TIET_LO\",\n  \"dia_chi\": \"Test address\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                      "pm.test('Updated fields', () => { pm.expect(json.data.ho_ten).to.eql('Updated Postman'); pm.expect(json.data.hoso.ngay_sinh).to.eql('2000-01-01'); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "11 Prevent privilege change",
+              "request": {
+                "method": "PATCH",
+                "url": "{{base_url}}/api/users/me",
+                "description": "11 Prevent privilege change. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"role\": \"ADMIN\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Change Password",
+          "item": [
+            {
+              "name": "12 Wrong current password",
+              "request": {
+                "method": "PATCH",
+                "url": "{{base_url}}/api/users/me/password",
+                "description": "12 Wrong current password. Expected HTTP 401. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"current_password\": \"wrong\",\n  \"new_password\": \"{{replacement_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "13 Change password",
+              "request": {
+                "method": "PATCH",
+                "url": "{{base_url}}/api/users/me/password",
+                "description": "13 Change password. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"current_password\": \"{{account_password}}\",\n  \"new_password\": \"{{replacement_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "14 Old password rejected",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/login",
+                "description": "14 Old password rejected. Expected HTTP 401. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{account_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "15 Login new password",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/login",
+                "description": "15 Login new password. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{replacement_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                      "pm.test('Access token', () => pm.expect(json.data.access_token).to.be.a('string'));",
+                      "pm.environment.set(\"access_token\", json.data.access_token);",
+                      "pm.environment.set('account_password', pm.environment.get('replacement_password'));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Validation and Security",
+          "item": [
+            {
+              "name": "16 Missing required fields",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/register",
+                "description": "16 Missing required fields. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "17 Invalid date",
+              "request": {
+                "method": "PATCH",
+                "url": "{{base_url}}/api/users/me",
+                "description": "17 Invalid date. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{access_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"ngay_sinh\": \"2024-02-30\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "18 SQL injection rejected in email",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/login",
+                "description": "18 SQL injection rejected in email. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"' OR 1=1 --\",\n  \"password\": \"TestPassword123!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 Authorization - isolated fixtures only",
+      "description": "Prepare fixtures:test in test DB. Set fixture_password locally. These requests verify issued/current roles; restricted route 403 tests are automated only.",
+      "item": [
+        {
+          "name": "Login fixture CUSTOMER",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "description": "Login fixture CUSTOMER. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda28-fixture-customer@example.test\",\n  \"password\": \"{{fixture_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Access token', () => pm.expect(json.data.access_token).to.be.a('string'));",
+                  "pm.environment.set(\"access_token\", json.data.access_token);",
+                  "pm.test('Current CUSTOMER role', () => pm.expect(json.data.user.role).to.eql('CUSTOMER'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read own CUSTOMER profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/users/me",
+            "description": "Read own CUSTOMER profile. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Live role', () => pm.expect(json.data.role).to.eql('CUSTOMER'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login fixture STAFF",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "description": "Login fixture STAFF. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda28-fixture-staff@example.test\",\n  \"password\": \"{{fixture_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Access token', () => pm.expect(json.data.access_token).to.be.a('string'));",
+                  "pm.environment.set(\"access_token\", json.data.access_token);",
+                  "pm.test('Current STAFF role', () => pm.expect(json.data.user.role).to.eql('STAFF'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read own STAFF profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/users/me",
+            "description": "Read own STAFF profile. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Live role', () => pm.expect(json.data.role).to.eql('STAFF'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login fixture ADMIN",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "description": "Login fixture ADMIN. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda28-fixture-admin@example.test\",\n  \"password\": \"{{fixture_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Access token', () => pm.expect(json.data.access_token).to.be.a('string'));",
+                  "pm.environment.set(\"access_token\", json.data.access_token);",
+                  "pm.test('Current ADMIN role', () => pm.expect(json.data.user.role).to.eql('ADMIN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read own ADMIN profile",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/users/me",
+            "description": "Read own ADMIN profile. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Live role', () => pm.expect(json.data.role).to.eql('ADMIN'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 Forgot Password - SMTP required",
+      "item": [
+        {
+          "name": "Request reset email",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/forgot-password",
+            "description": "Configure SMTP first. Read email in local mailbox, copy token into local reset_token variable. Response does not promise delivery.. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown email same response",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/forgot-password",
+            "description": "Unknown email same response. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"missing-{{$guid}}@example.test\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 Reset Password - manual email token",
+      "item": [
+        {
+          "name": "Reset with emailed token",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/reset-password",
+            "description": "Reset with emailed token. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{reset_token}}\",\n  \"password\": \"PostmanResetPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reused token rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/reset-password",
+            "description": "Reused token rejected. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{reset_token}}\",\n  \"password\": \"PostmanResetPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login after reset",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "description": "Login after reset. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"PostmanResetPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Access token', () => pm.expect(json.data.access_token).to.be.a('string'));",
+                  "pm.environment.set(\"access_token\", json.data.access_token);",
+                  "pm.environment.set('account_password', 'PostmanResetPassword123!');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
