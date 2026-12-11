@@ -55,6 +55,16 @@ Mở địa chỉ local mà Vite in ra (mặc định http://127.0.0.1:5173). Ch
 - Trang tại `src/pages/`, bố cục tại `src/layouts/AccountLayout.tsx`, CSS tại `src/styles/account.css`; validation và định dạng lưu trữ tại `src/features/auth/`, trạng thái phiên minh họa tại `src/context/DemoSessionContext.tsx`.
 - `npm test` kiểm tra thêm validation và giới hạn dữ liệu được lưu cho phiên minh họa.
 
+## Quản trị tài khoản và phân quyền
+
+- `/quan-tri/tai-khoan`: màn hình **A11 / QLDA-43** (WBS Excel 1.5.4.4, YC01), bố cục quản trị có thanh điều hướng trái. Chỉ mục Tài khoản có trang; các mục quản trị khác và Đăng xuất mở thông báo chờ triển khai.
+- Tìm theo tên/email (không phân biệt hoa/thường, có/không dấu), lọc theo vai trò Khách hàng / Nhân viên Spa / Quản trị; bảng hiển thị Mã (`U-01`), Tên, Email, Vai trò, Trạng thái. Trên mobile bảng chuyển thành thẻ.
+- **Tạo tài khoản**: họ tên, email, số điện thoại, mật khẩu tạm, vai trò. Validation dùng lại quy tắc hồ sơ ở `src/features/auth/validation.ts`, thêm giới hạn theo API tài khoản: họ tên ≤100 ký tự, email ≤254 và không trùng, mật khẩu ≥8 ký tự và ≤72 byte UTF-8. Mật khẩu chỉ được kiểm tra, không lưu vào dữ liệu tài khoản.
+- **Chỉnh sửa quyền / trạng thái**: chọn một dòng rồi đổi vai trò hoặc Hoạt động/Đã khóa. Khóa thay cho xóa (giữ lịch sử theo `user.trang_thai`). Không cho tự hạ quyền hoặc tự khóa tài khoản quản trị đang dùng; luôn phải còn ít nhất một quản trị đang hoạt động.
+- Giá trị vai trò dùng đúng enum `user.role` của CSDL: `CUSTOMER`, `STAFF`, `ADMIN`.
+- **Hiện là bản minh họa, chưa gọi API.** Dữ liệu mẫu tại `src/features/admin/data.ts`, thay đổi chỉ giữ trong trang và mất khi tải lại. Chưa có kiểm tra đăng nhập/vai trò ở route; khi tích hợp, backend phải xác thực JWT và chỉ cho `ADMIN` truy cập API quản trị tài khoản.
+- Trang tại `src/pages/AdminAccountsPage.tsx`, bố cục tại `src/layouts/AdminLayout.tsx`, nghiệp vụ và form tại `src/features/admin/`, CSS tại `src/styles/admin.css`. `npm test` kiểm tra thêm tìm kiếm, validation tạo tài khoản và quy tắc đổi quyền/khóa.
+
 ## Cấu trúc dự kiến
 
 - src/features/: auth, catalog, time-slots, appointments, reminders, orders, payments, treatment-sessions, admin, reports, faq, ai-chat.
