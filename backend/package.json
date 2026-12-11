@@ -16,7 +16,9 @@
     "test:coverage": "node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" tests/unit/*.test.js tests/http/*.test.js tests/integration/*.test.js",
     "db:check": "node scripts/check-db.js",
     "db:test:setup": "node scripts/setup-test-db.js",
-    "fixtures:test": "node scripts/test-fixtures.js"
+    "fixtures:test": "node scripts/test-fixtures.js",
+    "test:catalog": "node --test tests/unit/catalog.test.js tests/http/catalog.test.js",
+    "test:catalog:integration": "node --test tests/integration/catalog.test.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -10,8 +10,10 @@ import { createTokens } from './utils/jwt.js';
 import { createAuthenticate } from './middlewares/authenticate.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { AppError } from './utils/AppError.js';
+import { createCatalogRepository } from './modules/catalog/catalog.repository.js';
+import { createCatalogRoutes } from './modules/catalog/catalog.routes.js';
 
-export function createApp({ config, pool, mailer, repository = createUserRepository(pool), testRoutes }) {
+export function createApp({ config, pool, mailer, repository = createUserRepository(pool), catalogRepository = createCatalogRepository(pool), testRoutes }) {
   const tokens = createTokens(config);
   const authenticate = createAuthenticate({ repository, tokens });
   const auth = createAuthService({ repository, tokens, mailer, config });
@@ -23,6 +25,7 @@ export function createApp({ config, pool, mailer, repository = createUserReposit
   app.use(express.json({ limit: '32kb' }));
   app.get('/api/health', (_req, res) => res.json({ success: true, data: { status: 'ok' }, message: 'API đang hoạt động' }));
   app.use('/api', createAuthRoutes({ controllers: createControllers(auth, users), authenticate, config }));
+  app.use('/api', createCatalogRoutes(catalogRepository));
   // Injected ONLY by the automated tests: no production debug/RBAC endpoints.
   if (config.nodeEnv === 'test' && testRoutes) testRoutes(app, authenticate);
   app.use((_req, _res) => { throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy đường dẫn yêu cầu'); });

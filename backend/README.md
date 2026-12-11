@@ -1,5 +1,9 @@
 # Backend — API tài khoản QLDA-28
 
+## QLDA-29 catalog công khai
+
+Đã bổ sung GET /api/categories, /api/services, /api/packages và detail /:id trong cùng app/pool. Không thêm dependency, không thay schema. [Contract](../docs/03-design/api/service-catalog-api.md), [thực hành và Git](../docs/04-testing/QLDA-29-huong-dan-setup-va-kiem-thu.md), [test report](../docs/04-testing/QLDA-29-test-report.md). Giá DECIMAL trả string. Lệnh riêng: npm.cmd run test:catalog và npm.cmd run test:catalog:integration. Code QLDA-29 nằm ngay trong repo hiện tại, dựa trên nền QLDA-28. Người dùng tự tạo nhánh, commit/push; chưa tự merge.
+
 Node.js >=22, Express 5, JavaScript ES Modules, mysql2/promise, Zod, bcryptjs, JWT HS256, Nodemailer, Helmet và express-rate-limit. Kiểm thử bằng Node test runner và Supertest.
 
 ## Bắt đầu
