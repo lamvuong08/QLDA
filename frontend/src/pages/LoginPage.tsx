@@ -28,6 +28,7 @@ export function LoginPage() {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!import.meta.env.DEV) { setFailure('Đăng nhập chưa sẵn sàng. Vui lòng chờ hoàn tất tích hợp tài khoản.'); return; }
     const validation = validateLogin(values);
     setErrors(validation);
     if (Object.keys(validation).length) { focusFirstError(event.currentTarget, validation); return; }
@@ -51,10 +52,11 @@ export function LoginPage() {
           <AccountField id="login-password" name="password" label="Mật khẩu" type="password" value={values.password} placeholder="••••••••" autoComplete="current-password" error={errors.password} onChange={value => change('password', value)} />
           {Object.values(errors).some(Boolean) && <Text as="p" className="account-form-error" role="alert">Vui lòng kiểm tra các trường thông tin được đánh dấu.</Text>}
           {failure && <Text as="p" className="account-form-error" role="alert">{failure}</Text>}
-          <Button className="spa-button account-submit" label="Đăng nhập" variant="primary" type="submit" />
+          <Button isDisabled={!import.meta.env.DEV} className="spa-button account-submit" label="Đăng nhập" variant="primary" type="submit" />
           {links('account-mobile-only')}
         </form>
         {links('account-desktop-only')}
+        {params.get('registered') === 'success' && <Text as="p" className="account-status" role="status">Đăng ký tài khoản thành công.{import.meta.env.DEV ? ' Đăng nhập hiện vẫn là minh họa, chưa xác thực tài khoản vừa tạo; không dùng mật khẩu thật tại đây.' : ' Chức năng đăng nhập sẽ sẵn sàng sau khi hoàn tất tích hợp.'}</Text>}
         {params.get('registered') === 'demo' && <Text as="p" className="account-status" role="status">Biểu mẫu đăng ký đã hợp lệ trong bản minh họa. Chưa tạo tài khoản thực tế.</Text>}
         {params.get('next') === '/ho-so' && <Text as="p" className="account-status" role="status">Vui lòng vào phiên minh họa trước khi xem hồ sơ cá nhân.</Text>}
       </AccountLayout>

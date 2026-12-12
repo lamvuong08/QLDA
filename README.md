@@ -1,5 +1,8 @@
 # 🌿 Website đặt lịch và bán gói liệu trình cho spa tích hợp chatbot AI
 
+> **Cập nhật QLDA-28:** Backend tài khoản đã có mã nguồn, package.json, SQL V3 và test. Xem [backend/README.md](backend/README.md) và [hướng dẫn Windows/Postman](docs/04-testing/QLDA-28-practice-guide.md). Các đoạn bên dưới nói chưa có mã/package.json/SQL là trạng thái khởi tạo cũ; dùng hướng dẫn module mới để chạy thực tế.
+
+
 > Đồ án môn Quản lý dự án CNTT – HUTECH
 >
 > Đơn vị nghiệp vụ: **Mộc An Spa**

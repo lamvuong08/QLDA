@@ -1,0 +1,63 @@
+{
+  "date": "2026-12-11",
+  "timezone": "Asia/Bangkok",
+  "branch": "QLDA-28-tạo-api-tai-khoản",
+  "base_commit": "6471651df0e0e899c1c8cc104488e192854d0a72",
+  "code_version": "uncommitted QLDA-28 working tree, see PR diff",
+  "environment": {
+    "os": "Windows",
+    "node": "v24.21.0",
+    "npm": "11.19.0",
+    "mysql": "8.0.46",
+    "test_database": "web_spa_test_qlda28",
+    "mysql_port": 3307,
+    "smtp": "in-process loopback test SMTP"
+  },
+  "backend": {
+    "unit": 17,
+    "http_component": 6,
+    "mysql_integration": 14,
+    "total": 37,
+    "passed": 37,
+    "failed": 0,
+    "skipped": 0
+  },
+  "postman": {
+    "runner": "Newman 6.2.3",
+    "folder": "01 Main flow",
+    "requests": 18,
+    "assertions": 59,
+    "failures": 0
+  },
+  "frontend_regression": {
+    "tests": 15,
+    "passed": 15,
+    "failed": 0
+  },
+  "coverage": {
+    "lines": 99.72,
+    "branches": 89.25,
+    "functions": 94.59,
+    "scope": "loaded src/**/*.js, unit+HTTP+MySQL; server.js not loaded; native Node report has no statements metric"
+  },
+  "checks": {
+    "openapi": "swagger-cli validate: valid",
+    "production_dependency_audit": "0 vulnerabilities at run time",
+    "sql_and_erd": "Git blobs identical to QLDA-27",
+    "git_diff_check": "passed",
+    "actual_server_health": "200 at loopback:5003 using isolated test DB"
+  },
+  "not_executed": [
+    "Postman Desktop UI",
+    "Manual SMTP Mailpit walkthrough",
+    "External SMTP provider delivery",
+    "Frontend integration/E2E",
+    "Production deployment",
+    "Git commit/push/PR/merge and Jira updates"
+  ],
+  "limits": [
+    "Existing JWTs survive password changes until expiry",
+    "Password policy and frontend reset route need team acceptance",
+    "Shared backend foundation in unmerged QLDA-32 needs merge coordination"
+  ]
+}

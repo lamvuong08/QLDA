@@ -1,0 +1,444 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "QLDA-29 Public Service Catalog",
+    "version": "1.0.0",
+    "description": "Read only. No booking, orders, payment or package activation. See Markdown contract for exact output fields and validation."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:5000"
+    }
+  ],
+  "paths": {
+    "/api/categories": {
+      "get": {
+        "summary": "List categories",
+        "security": [],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 12
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{success,message,data:[],pagination:{page,limit,total,total_pages}}. DECIMAL prices are strings."
+          },
+          "400": {
+            "description": "VALIDATION_ERROR"
+          },
+          "500": {
+            "description": "INTERNAL_ERROR, no SQL leak"
+          }
+        }
+      }
+    },
+    "/api/categories/{id}": {
+      "get": {
+        "summary": "Active categories detail",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{success,message,data:object}"
+          },
+          "400": {
+            "description": "Invalid ID"
+          },
+          "404": {
+            "description": "Hidden or absent, including hidden ancestors"
+          },
+          "500": {
+            "description": "Internal error"
+          }
+        }
+      }
+    },
+    "/api/services": {
+      "get": {
+        "summary": "List services",
+        "security": [],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "min_price",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,13}(?:\\.\\d{1,2})?$"
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "max_price",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,13}(?:\\.\\d{1,2})?$"
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "min_duration",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "max_duration",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "price",
+                "duration",
+                "newest"
+              ],
+              "default": "newest"
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 12
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{success,message,data:[],pagination:{page,limit,total,total_pages}}. DECIMAL prices are strings."
+          },
+          "400": {
+            "description": "VALIDATION_ERROR"
+          },
+          "500": {
+            "description": "INTERNAL_ERROR, no SQL leak"
+          }
+        }
+      }
+    },
+    "/api/services/{id}": {
+      "get": {
+        "summary": "Active services detail",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{success,message,data:object}"
+          },
+          "400": {
+            "description": "Invalid ID"
+          },
+          "404": {
+            "description": "Hidden or absent, including hidden ancestors"
+          },
+          "500": {
+            "description": "Internal error"
+          }
+        }
+      }
+    },
+    "/api/packages": {
+      "get": {
+        "summary": "List packages",
+        "security": [],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "min_price",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,13}(?:\\.\\d{1,2})?$"
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "max_price",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{1,13}(?:\\.\\d{1,2})?$"
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "min_duration",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "max_duration",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "sort_by",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "name",
+                "price",
+                "duration",
+                "sessions",
+                "newest"
+              ],
+              "default": "newest"
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "sort_order",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "default": "desc"
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 12
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "service_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "min_sessions",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          },
+          {
+            "name": "max_sessions",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 2147483647
+            },
+            "description": "See service-catalog-api.md for range validation and output fields"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{success,message,data:[],pagination:{page,limit,total,total_pages}}. DECIMAL prices are strings."
+          },
+          "400": {
+            "description": "VALIDATION_ERROR"
+          },
+          "500": {
+            "description": "INTERNAL_ERROR, no SQL leak"
+          }
+        }
+      }
+    },
+    "/api/packages/{id}": {
+      "get": {
+        "summary": "Active packages detail",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{success,message,data:object}"
+          },
+          "400": {
+            "description": "Invalid ID"
+          },
+          "404": {
+            "description": "Hidden or absent, including hidden ancestors"
+          },
+          "500": {
+            "description": "Internal error"
+          }
+        }
+      }
+    }
+  }
+}

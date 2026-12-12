@@ -10,11 +10,11 @@ Sử dụng Node.js 22.20 trở lên:
 
 ```powershell
 cd frontend
-npm ci
-npm run dev
+npm.cmd ci
+npm.cmd run dev
 ```
 
-Mở địa chỉ local mà Vite in ra (mặc định http://127.0.0.1:5173). Chạy `npm run build` để kiểm tra TypeScript và tạo bản production trong `dist/`; `npm run preview` để xem bản build.
+Mở địa chỉ local mà Vite in ra (mặc định http://localhost:5173, cố định port 5173 để khớp CORS). Chạy `npm run build` để kiểm tra TypeScript và tạo bản production trong `dist/`; `npm run preview` để xem bản build.
 
 ## Trang chủ đã triển khai
 
@@ -47,11 +47,11 @@ Mở địa chỉ local mà Vite in ra (mặc định http://127.0.0.1:5173). Ch
 ## Đăng nhập, đăng ký và hồ sơ cá nhân
 
 - `/dang-nhap`, `/dang-ky`, `/ho-so`: giao diện theo C07/C06/C09 và M05/M06/M18 trong Figma; form căn giữa trên desktop, bản mobile có header gọn và các nhãn tương ứng. Dùng chung footer với các trang đã có.
-- Trường nhập có nhãn, lỗi riêng, focus vào trường lỗi đầu tiên và nút hiện/ẩn mật khẩu. Validation frontend kiểm tra email, số điện thoại, mật khẩu đăng ký tối thiểu 8 ký tự và xác nhận khớp. Quy tắc chính thức cần thống nhất với hợp đồng API khi tích hợp backend.
-- **Hiện là bản minh họa frontend, chưa xác thực tài khoản.** Trang hiển thị thông báo rõ ràng; chỉ dùng dữ liệu thử. Đăng ký hợp lệ chuyển đến đăng nhập kèm thông báo chưa tạo tài khoản thực tế. Đăng nhập hợp lệ mở hồ sơ khách hàng minh họa, không xác minh mật khẩu và không cấp vai trò nhân viên/quản trị.
-- Hồ sơ minh họa lưu tên/email/điện thoại trong `sessionStorage`, khóa `an-moc:demo-profile:v1`, cho tab hiện tại. Không lưu mật khẩu, token hoặc vai trò và không gửi request đăng nhập/đăng ký/cập nhật hồ sơ. Lưu hồ sơ và đăng xuất có xử lý lỗi khi trình duyệt chặn lưu trữ.
+- Trường nhập có nhãn, lỗi riêng, focus vào trường lỗi đầu tiên và nút hiện/ẩn mật khẩu. Validation frontend kiểm tra email, số điện thoại, mật khẩu đăng ký tối thiểu 8 ký tự và xác nhận khớp. QLDA-12 đã đồng bộ validation riêng cho đăng ký với hợp đồng API; validateProfile dùng chung giữ nguyên.
+- **QLDA-12: đăng ký đã kết nối API thật** `POST /api/auth/register`, chỉ báo thành công sau response 201. Email trùng, validation, lỗi mạng/timeout/429/500 có thông báo; nút bị vô hiệu hóa khi đang gửi và có guard chống submit trùng. Sau thành công chuyển sang `/dang-nhap?registered=success`. Đăng nhập/hồ sơ vẫn là demo trong development, chưa xác thực tài khoản vừa tạo và không cấp vai trò nhân viên/quản trị. Demo tài khoản bị khóa trong bản production, kể cả khi còn dữ liệu demo cũ trong sessionStorage.
+- Hồ sơ minh họa lưu tên/email/điện thoại trong `sessionStorage`, khóa `an-moc:demo-profile:v1`, cho tab hiện tại. Không lưu mật khẩu, token hoặc vai trò và không gửi request đăng nhập/cập nhật hồ sơ; đăng ký gọi API thật và không tạo phiên demo. Lưu hồ sơ và đăng xuất có xử lý lỗi khi trình duyệt chặn lưu trữ.
 - Mở `/ho-so` khi chưa có phiên minh họa sẽ chuyển đến đăng nhập. Header chuyển từ Đăng nhập sang Tài khoản khi đã có phiên. Đây là điều hướng để xem thử giao diện; khi tích hợp thật, backend phải xác thực và kiểm tra quyền cho mọi API hồ sơ.
-- Quên mật khẩu/Đổi mật khẩu hiện mở thông báo chờ triển khai; chưa gửi email hoặc thay đổi mật khẩu. Không sửa backend/database, không cài thêm thư viện.
+- Quên mật khẩu/Đổi mật khẩu hiện mở thông báo chờ triển khai; chưa gửi email hoặc thay đổi mật khẩu. QLDA-12 chỉ đồng bộ validation API đăng ký, không đổi database hay API hồ sơ/đăng nhập và không thêm thư viện frontend.
 - Trang tại `src/pages/`, bố cục tại `src/layouts/AccountLayout.tsx`, CSS tại `src/styles/account.css`; validation và định dạng lưu trữ tại `src/features/auth/`, trạng thái phiên minh họa tại `src/context/DemoSessionContext.tsx`.
 - `npm test` kiểm tra thêm validation và giới hạn dữ liệu được lưu cho phiên minh họa.
 
@@ -92,3 +92,12 @@ Mở địa chỉ local mà Vite in ra (mặc định http://127.0.0.1:5173). Ch
 | S7 | Quản lý lịch/đơn cho nhân viên, báo cáo theo thời gian | 1.14.2.3, 1.14.2.4, 1.14.3.2 |
 
 Giao diện tiếng Việt, responsive (PF03), theo [thiết kế UI/UX](../docs/03-design/ui-ux/README.md). Hiển thị loading/lỗi rõ ràng; backend vẫn kiểm tra quyền. Không đặt khóa LLM/Email/SMS ở frontend. Copy .env.example khi triển khai.
+
+## QLDA-12 — chạy đăng ký thật
+
+- Backend local: `http://localhost:5000`; frontend: `http://localhost:5173/dang-ky`. CORS backend phải là `http://localhost:5173`. Script dev dùng `--strictPort`, không tự chuyển sang port khác.
+- `VITE_API_BASE_URL` lấy từ `.env.local`/`.env`; mặc định ở API client là `http://localhost:5000/api`. Có thể copy `.env.example` thành `.env.local` nếu chưa có. Không đưa secret backend vào frontend.
+- Điện thoại bắt buộc: nhận 10 chữ số đầu 03/05/07/08/09, hoặc +84 tương ứng; bỏ khoảng trắng, ngoặc, dấu chấm/gạch nối, lưu đầu 0. Đây là kiểm tra cú pháp, không xác minh số đang được cấp hay sở hữu.
+- Mật khẩu đăng ký ít nhất 8 ký tự Unicode, tối đa 72 byte UTF-8, không toàn khoảng trắng; giữ nguyên khoảng trắng hợp lệ và Unicode.
+- `npm.cmd test`: toàn bộ test; `npm.cmd run test:register`: validation, service, API client và submit guard. Các test này dùng Node test runner, không phải React DOM component test.
+- Hướng dẫn website, MySQL, Postman, integration test và Git: [QLDA-12](../docs/04-testing/QLDA-12-huong-dan-setup-va-kiem-thu.md).
