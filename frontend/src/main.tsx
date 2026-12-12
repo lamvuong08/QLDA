@@ -13,6 +13,7 @@ import './styles/home.css';
 import './styles/catalog.css';
 import './styles/treatment-packages.css';
 import './styles/account.css';
+import './styles/booking.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode><DemoSessionProvider><App /></DemoSessionProvider></StrictMode>,
