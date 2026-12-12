@@ -16,7 +16,7 @@ Base URL local `http://localhost:5000`. JSON request/response, Bearer JWT cho `/
 
 Response thành công `{success:true,data:...,message:"..."}`; lỗi `{success:false,data:null,code:"...",message:"..."}`.
 400 validation/JSON/reset token; 401 xác thực; 403 thiếu quyền khi module dùng authorize; 404 route; 409 email trùng; 413 body quá 32KB; 429 rate limit; 500 lỗi nội bộ; 503 mail disabled.
-Không endpoint quản trị user, không logout/refresh-token và không API module khác.
+Không endpoint quản trị user, chưa refresh-token và không API module khác.
 
 ## Dữ liệu và quy tắc
 
@@ -36,7 +36,7 @@ Không endpoint quản trị user, không logout/refresh-token và không API mo
 JWT HS256, issuer moc-an-spa, audience moc-an-spa-client, sub là user_id dạng chuỗi, role là vai trò lúc cấp; mặc định1h.
 authenticate đọc lại tài khoản trong DB để chặn bị khóa/xóa và lấy role hiện tại. req.user={id,role}, dùng authorize('ADMIN') hoặc authorize('STAFF','ADMIN') cho module sau.
 Đổi/reset password chưa thu hồi access token đã cấp: V3 không có token_version/password_changed_at. JWT còn dùng được đến khi hết hạn nếu tài khoản vẫn hoạt động. Không dùng ngay_cap_nhat để suy ra đổi password vì profile/reset-request cũng cập nhật cột đó.
-Không có refresh token, denylist, session store hoặc logout server. Đề xuất token version nếu nhóm chấp thuận migration riêng, không thay V3 trong task này.
+QLDA-13 thêm logout xóa cookie; không có refresh token, denylist hoặc session store. Đề xuất token version nếu nhóm chấp thuận migration riêng, không thay V3 trong task này.
 Rate limit theo IP, cửa sổ15 phút: register20/login10/forgot5/reset10/change10. In-memory store phù hợp một tiến trình; nhiều instance cần shared store trong công việc triển khai sau. Chưa bật trust proxy tự động; khi deploy phải chốt reverse proxy tin cậy.
 CORS chỉ cho origin cấu hình; CORS không thay thế authentication và không chặn client như Postman. Helmet bật, x-powered-by tắt. HTTPS triển khai qua hạ tầng ngoài task.
 Response forgot giống nhau nhưng thời gian xử lý SMTP/DB có thể khác; chưa có hàng đợi/email side-channel hardening. SMTP acceptance không chứng minh thư đã đến inbox.
@@ -51,3 +51,24 @@ Response forgot giống nhau nhưng thời gian xử lý SMTP/DB có thể khác
 - Jira không có connector/phiên đăng nhập được cấp trong phiên; scope dựa yêu cầu người dùng và ảnh Jira đã cung cấp, không tuyên bố đã đọc live Jira.
 
 Tài liệu tham khảo chính thức: [Express async errors](https://expressjs.com/en/guide/error-handling/), [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken), [bcryptjs](https://github.com/dcodeIO/bcrypt.js), [Nodemailer SMTP](https://nodemailer.com/smtp).
+
+## Bổ sung QLDA-13: website cookie và tương thích Bearer
+
+OpenAPI hiện tại v2.0.0. Endpoint login giữ POST /api/auth/login và body {email,password}. Non-browser client không Origin/cookie giữ response {access_token,token_type,user}. Website dùng X-Auth-Mode: cookie, response chỉ {user}; không trả JWT. Mọi browser Origin đều chọn cookie mode; cố yêu cầu Bearer login với Origin bị từ chối 400 COOKIE_MODE_REQUIRED.
+
+Cookie spa_access/spa_csrf trong dev/test, __Host-spa_access/__Host-spa_csrf trong production: HttpOnly, SameSite Strict, Path=/, không Domain; Secure chỉ production. Production yêu cầu FRONTEND_URL và CORS_ORIGIN HTTPS. FE/API phải cùng site, local cùng hostname localhost. Cookie access hết hạn theo exp JWT; không đổi JWT_EXPIRES_IN đang có. CSRF 15 phút, bootstrap không gia hạn JWT.
+
+| Method | Endpoint | Quy tắc |
+|---|---|---|
+| GET | /api/auth/csrf | Origin đúng cấu hình; trả data.csrf_token và cookie nếu cần; no-store |
+| POST | /api/auth/logout | JSON {}; cookie mode cần Origin và CSRF, kể cả khi JWT hết hạn; xóa hai cookie |
+| GET | /api/auth/workspaces/staff | authenticate + authorize STAFF; trả tài khoản thật của chính mình |
+| GET | /api/auth/workspaces/admin | authenticate + authorize ADMIN; ADMIN không có quyền STAFF |
+
+CSRF dùng signed double-submit: cookie/header phải khớp, HMAC kiểm tra bằng timing-safe comparison, ràng buộc với hash JWT đang dùng (hoặc nonce prelogin khi chưa có JWT). Login thay token CSRF anonymous bằng token gắn JWT mới. Cookie-mode unsafe methods kể cả đăng ký/login/logout/update đều cần exact Origin, không nhận Sec-Fetch-Site cross-site, header X-CSRF-Token hợp lệ và Content-Type JSON. GET csrf không mở cho Origin khác. CSRF_INVALID/CSRF_ORIGIN trả 403; JSON_REQUIRED trả 415. Frontend bootstrap trước mỗi write, không tự replay POST khi lỗi.
+
+Cookie access cộng bất kỳ Authorization trả 400 AMBIGUOUS_AUTH, kể cả token giống nhau hoặc một token không hợp lệ; không ưu tiên/fallback. Bearer-only APIs vẫn verify JWT và role/status DB như cũ, không yêu cầu CSRF vì không dùng credential cookie tự động. Cookie mode logout có thể xóa phiên hết hạn nhưng chưa thu hồi JWT bị sao chép.
+
+CORS chỉ exact CORS_ORIGIN với credentials true. Website không lưu JWT trong Web Storage; HttpOnly không thay thế việc chống XSS hoặc kiểm quyền server. Profile GET được tích hợp; UI sửa hồ sơ, quên/đổi mật khẩu và API đặt lịch chưa thuộc QLDA-13.
+
+Thiết kế tham khảo [OWASP CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html) và [OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).

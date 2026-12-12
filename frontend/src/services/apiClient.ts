@@ -13,18 +13,19 @@ export type ApiEnvelope<T> = { success: true; data: T; message: string };
 export type ApiResult<T> = { status: number; body: ApiEnvelope<T> };
 export type ApiRequest = <T>(path: string, options?: { method?: string; body?: unknown }) => Promise<ApiResult<T>>;
 
-export function createApiClient({ baseUrl, fetcher = globalThis.fetch, timeoutMs = 12000 }: {
-  baseUrl: string; fetcher?: typeof fetch; timeoutMs?: number;
+export function createApiClient({ baseUrl, fetcher = globalThis.fetch, timeoutMs = 12000, csrf = true }: {
+  baseUrl: string; fetcher?: typeof fetch; timeoutMs?: number; csrf?: boolean;
 }): ApiRequest {
-  return async <T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<ApiResult<T>> => {
+  let csrfPending: Promise<string> | null = null;
+  const raw = async <T>(path: string, options: { method?: string; body?: unknown } = {}, csrfToken?: string): Promise<ApiResult<T>> => {
     if (!baseUrl.trim() || !path.startsWith('/') || path.startsWith('//')) throw new ApiError(0, 'API_CONFIGURATION');
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
     try {
       const response = await fetcher(baseUrl.replace(/\/+$/, '') + path, {
-        method: options.method ?? 'GET', signal: controller.signal, credentials: 'omit',
-        headers: { Accept: 'application/json', ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        method: options.method ?? 'GET', signal: controller.signal, credentials: 'include',
+        headers: { Accept: 'application/json', 'X-Auth-Mode': 'cookie', ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}), ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }) },
         ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
       });
       const json: unknown = await response.json().catch(() => null);
@@ -37,6 +38,22 @@ export function createApiClient({ baseUrl, fetcher = globalThis.fetch, timeoutMs
       if (error instanceof ApiError) throw error;
       throw new ApiError(0, 'NETWORK_ERROR');
     } finally { clearTimeout(timer); }
+  };
+  async function csrfToken() {
+    // Coalesce concurrent bootstraps; never store credentials or CSRF tokens in Web Storage.
+    if (!csrfPending) {
+      csrfPending = raw<{ csrf_token: string }>('/auth/csrf').then(result => {
+        const token = result.body.data?.csrf_token;
+        if (typeof token !== 'string' || !token) throw new ApiError(200, 'INVALID_RESPONSE');
+        return token;
+      }).finally(() => { csrfPending = null; });
+    }
+    return csrfPending;
+  }
+  return async <T>(path: string, options = {}): Promise<ApiResult<T>> => {
+    const method = ((options as { method?: string }).method ?? 'GET').toUpperCase();
+    const token = csrf && !['GET', 'HEAD', 'OPTIONS'].includes(method) ? await csrfToken() : undefined;
+    return raw<T>(path, options, token); // No automatic replay of a state-changing request.
   };
 }
 

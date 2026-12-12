@@ -56,7 +56,7 @@ export function RegisterPage() {
 
   return (
     <>
-      <AccountLayout mode="live" kind="register" title="Đăng ký tài khoản" mobileTitle="Đăng ký" subtitle="Tạo tài khoản khách hàng" mobileSubtitle="Tạo tài khoản khách hàng." onUnavailable={notice.showUpcoming} onBook={notice.book}>
+      <AccountLayout kind="register" title="Đăng ký tài khoản" mobileTitle="Đăng ký" subtitle="Tạo tài khoản khách hàng" mobileSubtitle="Tạo tài khoản khách hàng." onUnavailable={notice.showUpcoming} onBook={notice.book}>
         <form className="account-form" aria-label="Đăng ký tài khoản" onSubmit={submit} aria-busy={pending} noValidate>
           <Heading level={2} className="account-card-title account-desktop-only">Chào mừng bạn</Heading>
           <Text as="p" className="account-card-description account-desktop-only">Tài khoản khách hàng mới</Text>

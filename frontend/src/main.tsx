@@ -8,7 +8,7 @@ import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import '@astryxdesign/theme-neutral/theme.css';
 import { App } from './App';
-import { DemoSessionProvider } from './context/DemoSessionContext';
+import { AuthProvider } from './context/AuthContext';
 import './styles/home.css';
 import './styles/catalog.css';
 import './styles/treatment-packages.css';
@@ -16,5 +16,5 @@ import './styles/account.css';
 import './styles/booking.css';
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode><DemoSessionProvider><App /></DemoSessionProvider></StrictMode>,
+  <StrictMode><AuthProvider><App /></AuthProvider></StrictMode>,
 );

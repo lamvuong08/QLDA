@@ -7,7 +7,7 @@ import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { BookingLayout } from '../layouts/BookingLayout';
 import { services } from '../features/catalog/data';
-import { useDemoSession } from '../context/DemoSessionContext';
+import { useAuth } from '../context/AuthContext';
 import { AccountField } from '../features/auth/AccountField';
 import { focusFirstError } from '../features/auth/focusFirstError';
 import { validateProfile } from '../features/auth/validation';
@@ -20,14 +20,19 @@ const serviceIds = services.map(item => item.id);
 
 export function BookingConfirmationPage() {
   const [selection] = useState(() => parseSelection(new URLSearchParams(window.location.search), serviceIds));
-  const { profile } = useDemoSession();
+  const { user } = useAuth();
+  const contactEdited = useRef(false);
+  const profile = user?.role === 'CUSTOMER' ? { fullName: user.ho_ten, email: user.email, phone: user.sdt ?? '' } : null;
   const [contact, setContact] = useState<ProfileValues>(() => {
     try {
       const draft = readContactDraft(window.sessionStorage);
-      if (draft) return draft;
+      if (draft) { contactEdited.current = true; return draft; }
     } catch { /* A blocked storage getter must not prevent the form from opening. */ }
     return profile ? { ...profile } : { fullName: '', email: '', phone: '' };
   });
+  useEffect(() => {
+    if (user?.role === 'CUSTOMER' && !contactEdited.current) setContact({ fullName: user.ho_ten, email: user.email, phone: user.sdt ?? '' });
+  }, [user]);
   const [errors, setErrors] = useState<FormErrors<ProfileValues>>({});
   const [failure, setFailure] = useState('');
   const [simulateConflict, setSimulateConflict] = useState(false);
@@ -46,6 +51,7 @@ export function BookingConfirmationPage() {
   }, []);
 
   function change(name: keyof ProfileValues, value: string) {
+    contactEdited.current = true;
     const next = { ...contact, [name]: value };
     setContact(next);
     setErrors(previous => ({ ...previous, [name]: previous[name] ? validateProfile(next)[name] : undefined }));

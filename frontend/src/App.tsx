@@ -8,6 +8,8 @@ import { TreatmentPackageDetailPage } from './pages/TreatmentPackageDetailPage';
 import { treatmentPackages } from './features/packages/data';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { ProtectedRoute } from './features/auth/ProtectedRoute';
+import { RoleHomePage } from './pages/RoleHomePage';
 import { ProfileGate } from './features/auth/ProfileGate';
 import { BookingConfirmationPage } from './pages/BookingConfirmationPage';
 import { BookingSuccessPage, BookingConflictPage } from './pages/BookingResultPage';
@@ -21,6 +23,8 @@ export function App() {
   if (path === '/') return <HomePage />;
   if (path === '/dang-nhap') return <LoginPage />;
   if (path === '/dang-ky') return <RegisterPage />;
+  if (path === '/nhan-vien') return <ProtectedRoute roles={['STAFF']}>{() => <RoleHomePage role="STAFF" />}</ProtectedRoute>;
+  if (path === '/quan-tri') return <ProtectedRoute roles={['ADMIN']}>{() => <RoleHomePage role="ADMIN" />}</ProtectedRoute>;
   if (path === '/ho-so') return <ProfileGate />;
   if (path === '/dat-lich') return <Suspense fallback={<p role="status">Đang tải lịch hẹn…</p>}><BookingPage /></Suspense>;
   if (path === '/dat-lich/xac-nhan') return <BookingConfirmationPage />;
