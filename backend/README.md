@@ -67,3 +67,7 @@ SQL/ERD V3 mang nguyên bản từ QLDA-27 chưa merge vào develop lúc bắt �
 ## Đồng bộ đăng ký QLDA-12
 
 `POST /api/auth/register` yêu cầu `sdt`: chuẩn hóa +84 và dấu phân cách, kiểm tra `^0[35789][0-9]{8}$`, lưu 10 chữ số đầu 0. Đăng ký từ chối mật khẩu toàn khoảng trắng, giữ quy tắc tối thiểu 8 ký tự Unicode / tối đa 72 byte UTF-8. Schema SQL, bcrypt, xác thực tài khoản cũ và validation PATCH hồ sơ giữ nguyên. OpenAPI/Postman đã cập nhật; xem [hướng dẫn QLDA-12](../docs/04-testing/QLDA-12-huong-dan-setup-va-kiem-thu.md).
+
+## QLDA-89 API quản trị tài khoản
+
+`/api/admin/users` (GET danh sách/lọc/phân trang, GET `/:id`, POST tạo, PATCH sửa tên/SĐT, vai trò, khóa/mở khóa), chỉ ADMIN. Module `src/modules/admin`, chỉ dùng lại `authenticate`/`authorize`/chính sách mật khẩu của QLDA-28, không sửa module auth và không đổi schema. Chặn tự hạ quyền/tự khóa và luôn giữ ít nhất 1 ADMIN hoạt động (khóa transaction). Không xóa cứng. Xem [contract QLDA-89](../docs/03-design/api/QLDA-89-admin-account-api.md); test: `tests/{unit,http,integration}/admin-accounts.test.js`.
