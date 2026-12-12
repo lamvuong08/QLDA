@@ -28,8 +28,8 @@ export function AccountLayout({ kind, title, mobileTitle, subtitle, mobileSubtit
             <Text as="p" className="account-subtitle"><span className="account-desktop-only">{subtitle}</span><span className="account-mobile-only">{mobileSubtitle}</span></Text>
           </Stack>
           {children}
-          <aside className="account-demo-note" aria-label="Thông tin tài khoản">
-            <Text as="p" className="account-demo-title">{kind === 'register' ? 'Thông tin đăng ký được lưu vào hệ thống.' : 'Vui lòng giữ bí mật thông tin đăng nhập của bạn.'}</Text>
+          <aside className="account-security-note" aria-label="Thông tin tài khoản">
+            <Text as="p" className="account-security-title">{kind === 'register' ? 'Thông tin đăng ký được lưu vào hệ thống.' : 'Vui lòng giữ bí mật thông tin đăng nhập của bạn.'}</Text>
           </aside>
         </main>
       </CustomerLayout>

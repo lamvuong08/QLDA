@@ -13,7 +13,7 @@ import { useFeatureNotice } from '../hooks/useFeatureNotice';
 import { FeatureNotice } from '../components/FeatureNotice';
 export function RoleHomePage({ role }: { role: 'STAFF' | 'ADMIN' }) {
   const notice = useFeatureNotice();
-  const { unauthorized } = useAuth();
+  const { user: currentUser, unauthorized, restore } = useAuth();
   const [user, setUser] = useState<AccountUser | null>(null), [failure, setFailure] = useState(''), [forbidden, setForbidden] = useState(false), [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let active = true;
@@ -21,12 +21,17 @@ export function RoleHomePage({ role }: { role: 'STAFF' | 'ADMIN' }) {
     getWorkspace(role).then(value => { if (active) setUser(value); }).catch(error => {
       if (!active) return;
       if (error instanceof ApiError && error.status === 401) unauthorized();
-      else if (error instanceof ApiError && error.status === 403) setForbidden(true);
+      else if (error instanceof ApiError && error.status === 403) {
+        setForbidden(true);
+        // The account role may have changed since /users/me was restored.
+        // Keep the denied page visible while obtaining the current server identity.
+        void restore({ background: true });
+      }
       else setFailure('Chưa tải được thông tin tài khoản. Vui lòng thử lại.');
     });
     return () => { active = false; };
-  }, [role, attempt, unauthorized]);
-  if (forbidden) return <ForbiddenPage role={role} />;
+  }, [role, attempt, unauthorized, restore]);
+  if (forbidden) return <ForbiddenPage role={currentUser?.role ?? role} />;
   if (failure) return <AuthMessage title="Chưa tải được khu vực làm việc" message={failure} action={<Button className="spa-button" label="Thử lại" onClick={() => setAttempt(v => v + 1)} />} />;
   if (!user) return <AuthMessage title="Đang tải thông tin tài khoản" message="Vui lòng chờ trong giây lát." />;
   return <><AccountLayout kind="profile" title={role === 'STAFF' ? 'Khu vực nhân viên' : 'Khu vực quản trị'} subtitle="Thông tin tài khoản đã xác thực" mobileSubtitle="Thông tin tài khoản đã xác thực" onUnavailable={notice.showUpcoming} onBook={notice.book}>

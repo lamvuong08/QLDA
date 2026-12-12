@@ -52,7 +52,20 @@ Mở địa chỉ local mà Vite in ra (mặc định http://localhost:5173, c�
 - /ho-so hiển thị dữ liệu thật, tạm thời chỉ đọc; không lưu thay đổi giả. Hai trang vai trò chỉ hiển thị danh tính, vai trò, logout và liên kết có thật, không có dashboard/thống kê giả. Backend workspace endpoints cũng áp dụng authorize.
 - Giao diện login/register giữ layout, màu, font, CSS và breakpoint cũ. Bỏ ghi chú demo tài khoản, thêm trạng thái loading/error và trang từ chối quyền cùng phong cách. Quên mật khẩu/đổi mật khẩu trên UI chưa được tích hợp trong task này.
 - Đăng ký không tự đăng nhập. Form login giữ nguyên password bytes, không áp minimum của đăng ký để tránh chặn credential cũ hợp lệ. Logout xóa cookie nhưng chưa thu hồi JWT đã bị sao chép trước đó.
+- Khi quay lại tab, FE kiểm tra lại tài khoản với BE. Nếu API khu vực làm việc trả 403, FE đọc lại `/users/me` để cập nhật vai trò và liên kết điều hướng; tài khoản bị khóa hoặc phiên hết hạn được đưa về trạng thái chưa đăng nhập. Phản hồi kiểm tra phiên cũ không được ghi đè hoặc cản phiên đăng nhập mới.
 - Test: npm.cmd test, npm.cmd run test:auth, npm.cmd run test:register. Không thêm frontend test framework/router mới. Hướng dẫn DB thật, DB test riêng, ba vai trò, Postman và Git: [QLDA-13](../docs/04-testing/QLDA-13-huong-dan-setup-va-kiem-thu.md).
+
+### Chạy và kiểm tra luồng tài khoản với BE
+
+1. Bật BE tại `http://localhost:5000` theo hướng dẫn backend hiện có. FE dùng `VITE_API_BASE_URL=http://localhost:5000/api` trong `.env` hoặc `.env.local`; nếu cùng tồn tại, kiểm tra giá trị trong `.env.local` trước. Khởi động lại Vite sau khi đổi biến môi trường.
+2. Chạy `npm.cmd run dev` trong `frontend`, mở đúng `http://localhost:5173` để khớp Origin/CORS và cookie. Không đổi sang `127.0.0.1` khi API vẫn dùng `localhost`.
+3. Mở `/dang-ky`, tạo tài khoản bằng email chưa sử dụng, sau đó đăng nhập ở `/dang-nhap`. Tài khoản mới có quyền CUSTOMER và được đưa về `/ho-so`; tải lại trang vẫn lấy thông tin từ `/users/me`.
+4. Dùng tài khoản STAFF hoặc ADMIN đã được cấp quyền trong DB để kiểm tra `/nhan-vien` hoặc `/quan-tri`. FE không cung cấp tài khoản mẫu, chọn vai trò khi đăng ký, hoặc tự nâng quyền. CUSTOMER truy cập hai đường dẫn này phải thấy thông báo không có quyền; STAFF và ADMIN cũng không truy cập chéo khu vực.
+5. Đăng xuất rồi mở lại `/ho-so`: FE phải chuyển về đăng nhập. Sai mật khẩu, email trùng, mất kết nối và yêu cầu bị giới hạn phải báo lỗi, không tạo phiên hoặc thông báo thành công giả.
+
+Kiểm thử tự động hợp đồng FE–BE: chạy `npm.cmd run test:auth:contract` trong `frontend`. Lệnh cần dependency của cả hai thư mục đã được cài bằng `npm.cmd ci`; chỉ đọc và sử dụng app/handler BE hiện có, chạy HTTP trên cổng ngẫu nhiên với repository kiểm thử trong bộ nhớ. Các ca kiểm tra bao gồm đăng ký, email trùng, sai mật khẩu, cookie/CSRF, khôi phục phiên, đăng xuất, ba vai trò, thay đổi quyền và khóa tài khoản. Không kết nối MySQL, không đọc `.env`, không tạo tài khoản trong DB thật. Đây là kiểm thử hợp đồng qua HTTP, chưa thay thế kiểm thử giao diện trên trình duyệt với MySQL thật.
+
+Phạm vi tích hợp này là tài khoản và phân quyền. Dữ liệu minh họa của danh mục, gói liệu trình và luồng đặt lịch nằm ngoài luồng xác thực; API đặt lịch chưa có trong BE hiện tại.
 
 ## Đặt lịch hẹn — giao diện minh họa
 

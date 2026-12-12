@@ -13,7 +13,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const refresh = () => { if (document.visibilityState !== 'hidden') void store.restore(); };
     window.addEventListener('focus', refresh);
     window.addEventListener('pageshow', refresh);
-    return () => { window.removeEventListener('focus', refresh); window.removeEventListener('pageshow', refresh); };
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('pageshow', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [store]);
   return <AuthContext.Provider value={store}>{children}</AuthContext.Provider>;
 }
