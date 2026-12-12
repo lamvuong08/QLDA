@@ -15,6 +15,7 @@ export function registrationFailure(error: unknown): { errors: FormErrors<Regist
     if (error.code === 'TIMEOUT') return { errors: {}, message: 'Chưa nhận được phản hồi kịp thời. Tài khoản có thể đã được tạo; hãy kiểm tra trước khi gửi lại.' };
     if (error.status === 0) return { errors: {}, message: 'Không kết nối được máy chủ. Vui lòng kiểm tra kết nối và thử lại.' };
     if (error.status === 429) return { errors: {}, message: 'Bạn đã thao tác quá nhiều lần. Vui lòng chờ rồi thử lại.' };
+    if (error.status === 403 && error.code.startsWith('CSRF_')) return { errors: {}, message: 'Yêu cầu bảo vệ phiên chưa hợp lệ. Vui lòng thử lại.' };
     if (error.status === 400) return { errors: {}, message: 'Thông tin đăng ký chưa hợp lệ. Vui lòng kiểm tra lại các trường.' };
     if (error.status === 404) return { errors: {}, message: 'Chức năng đăng ký hiện chưa sẵn sàng. Vui lòng thử lại sau.' };
   }

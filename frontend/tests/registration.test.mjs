@@ -72,7 +72,7 @@ test('network, timeout, 400/404/429/500 and unknown errors have safe Vietnamese 
   }
 });
 test('real service plus API client handles 409 without success or redirect', async () => {
-  const request = createApiClient({ baseUrl: '/api', fetcher: async () => Response.json({ success:false, data:null, code:'DUPLICATE_EMAIL', message:'Email đã được sử dụng' }, { status:409 }) });
+  const request = createApiClient({ csrf: false, baseUrl: '/api', fetcher: async () => Response.json({ success:false, data:null, code:'DUPLICATE_EMAIL', message:'Email đã được sử dụng' }, { status:409 }) });
   const submit = createRegistrationSubmission(v => registerAccount(v,request));
   const result = await submit(values); assert.equal(result.kind,'failure'); assert.ok(result.errors.email); assert.equal(result.redirectTo,undefined);
 });
