@@ -38,7 +38,7 @@ export function ServiceDetailPage({ service }: { service?: SpaService }) {
                   <Text as="p" className="catalog-detail-summary">{service.summary}</Text>
                   {service.includes && <Text as="p" className="catalog-detail-includes">{service.includes}</Text>}
                   <Text as="p" className="catalog-detail-policy">Chính sách hủy: xem điều kiện trước khi xác nhận.</Text>
-                  <Button className="spa-button" label="Đặt lịch dịch vụ" variant="primary" onClick={book} />
+                  <Button className="spa-button" label="Đặt lịch dịch vụ" variant="primary" href={`/dat-lich?service=${service.id}`} />
                 </Stack>
               </Stack>
             </>
