@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { HomePage } from './pages/HomePage';
 import { ServicesPage } from './pages/ServicesPage';
 import { ServiceDetailPage } from './pages/ServiceDetailPage';
@@ -8,6 +9,10 @@ import { treatmentPackages } from './features/packages/data';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ProfileGate } from './features/auth/ProfileGate';
+import { BookingConfirmationPage } from './pages/BookingConfirmationPage';
+import { BookingSuccessPage, BookingConflictPage } from './pages/BookingResultPage';
+
+const BookingPage = lazy(() => import('./pages/BookingPage').then(module => ({ default: module.BookingPage })));
 
 // Native links retain browser history and work with Vite's SPA fallback.
 // Production hosting must serve index.html for these frontend paths.
@@ -17,6 +22,10 @@ export function App() {
   if (path === '/dang-nhap') return <LoginPage />;
   if (path === '/dang-ky') return <RegisterPage />;
   if (path === '/ho-so') return <ProfileGate />;
+  if (path === '/dat-lich') return <Suspense fallback={<p role="status">Đang tải lịch hẹn…</p>}><BookingPage /></Suspense>;
+  if (path === '/dat-lich/xac-nhan') return <BookingConfirmationPage />;
+  if (path === '/dat-lich/thanh-cong') return <BookingSuccessPage />;
+  if (path === '/dat-lich/khung-gio-da-kin') return <BookingConflictPage />;
   if (path === '/dich-vu') return <ServicesPage />;
   if (path === '/goi-lieu-trinh') return <TreatmentPackagesPage />;
   const packageMatch = /^\/goi-lieu-trinh\/([^/]+)$/.exec(path);

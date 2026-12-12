@@ -3,7 +3,7 @@ import { Button } from '@astryxdesign/core/Button';
 import { useDemoSession } from '../context/DemoSessionContext';
 
 type CustomerHeaderProps = {
-  activePage: 'home' | 'services' | 'packages' | 'account';
+  activePage: 'home' | 'services' | 'packages' | 'account' | 'booking';
   onUnavailable: (feature: string) => void;
   onBook: () => void;
 };

@@ -22,13 +22,13 @@ Mở địa chỉ local mà Vite in ra (mặc định http://127.0.0.1:5173). Ch
 - Gồm header, hero, điểm nhấn, giới thiệu, dịch vụ, gói liệu trình, trải nghiệm, quy trình đặt lịch, FAQ và footer.
 - Bản desktop ban đầu đối chiếu frame 1440 × 3767. Footer, phần trải nghiệm và quy trình đặt lịch đã được cải thiện theo yêu cầu riêng; bố cục tự điều chỉnh trên tablet/mobile và có menu thu gọn.
 - Ảnh gốc Figma tại `src/assets/home/`; nội dung hiển thị tại `src/features/home/content.ts`; trang tại `src/pages/HomePage.tsx`; màu sắc/khoảng cách tại `src/styles/home.css`.
-- Liên kết dịch vụ dẫn đến danh mục riêng; nút xem chi tiết dẫn đến dịch vụ tương ứng. Menu và nút xem gói liệu trình dẫn đến trang gói riêng. Đăng nhập dẫn đến giao diện tài khoản; đặt lịch mở thông báo chờ triển khai. Dữ liệu đang là dữ liệu minh họa theo thiết kế; chưa gọi API và không cần chạy backend.
+- Liên kết dịch vụ dẫn đến danh mục riêng; nút xem chi tiết dẫn đến dịch vụ tương ứng. Menu và nút xem gói liệu trình dẫn đến trang gói riêng. Đăng nhập dẫn đến giao diện tài khoản; đặt lịch dẫn đến `/dat-lich`. Dữ liệu đang là dữ liệu minh họa theo thiết kế; chưa gọi API và không cần chạy backend.
 
 ## Danh mục và chi tiết dịch vụ
 
 - `/dich-vu`: danh mục dịch vụ QLDA-14, tham chiếu C02 / M02 và cải thiện UI/UX theo yêu cầu. Ô tìm kiếm có placeholder “Tìm kiếm dịch vụ...”, hỗ trợ tên có/không dấu, không phân biệt hoa/thường và có nút xóa riêng.
 - `/dich-vu/massage`, `/dich-vu/cham-soc-da`, `/dich-vu/goi-duong-sinh`: chi tiết dùng bố cục C03 / M03. Figma cung cấp nội dung chi tiết massage; hai dịch vụ còn lại chỉ dùng tên, nhóm, giá và thời lượng đã có, không tự thêm cam kết liệu trình.
-- Header, footer và thông báo chức năng dùng chung. Các nút khám phá và chi tiết trên trang chủ đã dẫn đến trang tương ứng. Đăng nhập dẫn đến giao diện tài khoản; đặt lịch vẫn mở thông báo chờ triển khai, không gọi API.
+- Header, footer và thông báo chức năng dùng chung. Các nút khám phá và chi tiết trên trang chủ đã dẫn đến trang tương ứng. Đăng nhập dẫn đến giao diện tài khoản; đặt lịch dẫn đến `/dat-lich`, không gọi API. Nút đặt lịch ở chi tiết dịch vụ giữ dịch vụ đang xem.
 - Danh mục được lấy từ dữ liệu dịch vụ: Tất cả, Massage, Chăm sóc da, Dưỡng sinh. Bộ lọc nâng cao mặc định đóng, giữ điều kiện đã áp dụng khi thu gọn, hiển thị số điều kiện và tóm tắt giá theo định dạng Việt Nam. Giá/thời lượng phải là số nguyên không âm và khoảng từ/đến hợp lệ; thông báo lỗi gắn với từng input.
 - Card hiển thị danh mục, thời lượng có icon đồng hồ, giá và CTA thẳng hàng; bố cục 3/2/1 cột theo desktop/tablet/mobile. Mục Dịch vụ active trên danh sách và chi tiết. Footer dùng chung với trang chủ.
 - Chi tiết hiển thị tên, ảnh, mô tả mẫu, giá, danh mục, thời lượng và liên kết về danh sách trên mọi kích thước. Dữ liệu đồng bộ tại `src/features/catalog/data.ts`, kiểu `SpaService` có thể dùng làm đầu ra cho API adapter sau này. Chưa có tải bất đồng bộ nên không giả lập loading/error hoặc thêm timeout.
@@ -54,6 +54,27 @@ Mở địa chỉ local mà Vite in ra (mặc định http://127.0.0.1:5173). Ch
 - Quên mật khẩu/Đổi mật khẩu hiện mở thông báo chờ triển khai; chưa gửi email hoặc thay đổi mật khẩu. Không sửa backend/database, không cài thêm thư viện.
 - Trang tại `src/pages/`, bố cục tại `src/layouts/AccountLayout.tsx`, CSS tại `src/styles/account.css`; validation và định dạng lưu trữ tại `src/features/auth/`, trạng thái phiên minh họa tại `src/context/DemoSessionContext.tsx`.
 - `npm test` kiểm tra thêm validation và giới hạn dữ liệu được lưu cho phiên minh họa.
+
+## Đặt lịch hẹn — giao diện minh họa
+
+- `/dat-lich`: chọn dịch vụ, ngày và giờ theo C10/M07. Calendar dùng Astryx, bắt đầu tuần từ thứ Hai, hỗ trợ chuyển tháng và bàn phím. Desktop có lịch và giờ cạnh nhau, thanh tóm tắt bên dưới; mobile xếp một cột. Tái sử dụng `CustomerHeader`, `CustomerFooter` và ảnh dịch vụ hiện có.
+- `/dat-lich/xac-nhan`: form liên hệ bên trái và chi tiết lịch hẹn bên phải theo tỷ lệ 60:40; dưới 896px xếp form trước, chi tiết sau. Prefill từ bản nháp của tab hoặc hồ sơ minh họa nếu có. Giữ họ tên/email/điện thoại trên cả mobile để kiểm tra và sửa đủ thông tin.
+- `/dat-lich/thanh-cong`: kết quả theo C12/M21, chỉ hiện khi tab có kết quả minh họa đã xác nhận. Mã có tiền tố `LH-DEMO-`; tải lại trang không tạo thêm kết quả. Nút Xem lịch của tôi thông báo chờ triển khai trang quản lý lịch riêng.
+- `/dat-lich/khung-gio-da-kin`: nhánh C25/M22, cho chọn giờ thay thế và giữ dịch vụ/ngày. Công cụ mô phỏng chỉ có trong development khi thêm `&demoControls=1` vào URL xác nhận hợp lệ, sau đó mở “Công cụ kiểm thử giao diện”. Mặc định và bản production không hiển thị checkbox. Không giả lập lỗi ngẫu nhiên hoặc khẳng định tồn kho giờ thực tế.
+- Ngày/giờ hiện tại lấy theo `Asia/Ho_Chi_Minh`. Ngày đã qua, giờ đã qua và giờ kín bị chặn; truy cập trực tiếp bước xác nhận với tham số thiếu/sai hiển thị hướng dẫn chọn lại. Ngày trong Figma là dữ liệu mẫu, không hardcode làm ngày đặt mặc định.
+- Lưới giờ mẫu 09:00–22:30, cách 30 phút; giờ kín mẫu từ Figma. Chưa xác định chính sách giờ hoạt động thật. Thời lượng/giá lấy từ danh mục hiện có, giờ kết thúc tính theo dịch vụ.
+- **Chỉ frontend demo:** chưa tạo lịch thật, chưa gửi email, chưa tích hợp xác thực hay thanh toán. Kết quả gần nhất của tab lưu ở `sessionStorage`, khóa `an-moc:demo-booking:v1`, chỉ gồm chế độ demo/mã/dịch vụ/ngày/giờ; kết quả không chứa thông tin liên hệ. Nếu trình duyệt chặn lưu trữ, hiển thị lỗi thay vì báo thành công.
+- Bản nháp liên hệ riêng tại `an-moc:booking-contact-draft:v1` trong `sessionStorage` của tab, chỉ giữ họ tên/email/điện thoại khi chỉnh form để quay lại bước trước không mất dữ liệu (kể cả nhập chưa xong). Bản nháp được xóa khi xác nhận mô phỏng thành công; không thay đổi hồ sơ, không đưa liên hệ vào URL, không dùng LocalStorage. Nếu lưu trữ bị chặn, nút quay lại hiển thị lỗi và giữ nguyên form.
+- `BookingDetailCard` gom ảnh dịch vụ, thời lượng, ngày/giờ, thanh toán tại spa và tổng chi phí. Nút xác nhận ở cuối card liên kết với form bằng thuộc tính `form`, khóa khi dữ liệu không hợp lệ hoặc giờ đã qua; lỗi từng trường xuất hiện khi rời ô nhập. Tái sử dụng `AccountField`, `validateProfile`, `BookingStepper`, dữ liệu và cách định dạng giá hiện có.
+- Logic tại `src/features/booking/model.ts`, bố cục tại `src/layouts/BookingLayout.tsx`, các trang `Booking*.tsx`, CSS riêng `src/styles/booking.css`. `npm test` kiểm tra múi giờ, ngày hợp lệ, khung giờ, điều kiện chuyển bước, thời lượng và giới hạn dữ liệu lưu.
+
+## Cải thiện giao diện đặt lịch
+
+- Stepper ba bước dùng chung ở trang chọn lịch và xác nhận; bước dịch vụ cập nhật khi dropdown được focus. Card dịch vụ hiển thị ảnh, tên, thời lượng, giá và lựa chọn thay đổi.
+- Calendar tháng giữ component Astryx, mũi tên trái/phải, viền ngày hôm nay và giới hạn ngày đã qua. Khung giờ được nhóm sáng/chiều/tối, giữ nguyên 28 giờ mẫu; legend có biểu tượng và chữ.
+- Booking Summary hiển thị trên mọi kích thước, cập nhật giá/thời lượng/ngày/giờ kết thúc. Đổi ngày giữ giờ còn hợp lệ hoặc xóa giờ không hợp lệ để người dùng chọn lại; nút tiếp tục bị khóa khi thiếu giờ khả dụng. Giờ hiện tại được kiểm tra lại mỗi giây và khi quay lại tab.
+- Thành phần riêng tại `src/features/booking/BookingStepper.tsx`, `TimeSlotPicker.tsx`, `BookingSummary.tsx`. Không thêm dependency, không thay đổi Header/Footer dùng chung, không bổ sung API hoặc dữ liệu lịch thật.
+- Kiểm tra logic bằng `npm test`; kiểm tra TypeScript và bundle bằng `npm run build`. Dự án chưa cấu hình ESLint.
 
 ## Cấu trúc dự kiến
 
