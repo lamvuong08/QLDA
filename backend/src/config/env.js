@@ -23,6 +23,7 @@ export function loadEnv(test = false) {
   const v = result.data;
   if (v.MAIL_MODE === 'smtp' && (!v.SMTP_HOST || !v.MAIL_FROM)) throw new Error('MAIL_MODE=smtp cần SMTP_HOST và MAIL_FROM');
   if (v.NODE_ENV === 'production' && v.MAIL_MODE !== 'smtp') throw new Error('Production cần cấu hình SMTP để khôi phục mật khẩu');
+  if (v.NODE_ENV === 'production' && !v.CORS_ORIGIN.startsWith('https://')) throw new Error('Production cần CORS_ORIGIN dùng HTTPS');
   if (v.NODE_ENV === 'production' && !v.FRONTEND_URL.startsWith('https://')) throw new Error('Production cần FRONTEND_URL dùng HTTPS');
   return {
     nodeEnv: v.NODE_ENV, port: v.PORT,

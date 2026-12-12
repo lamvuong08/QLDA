@@ -8,6 +8,8 @@ import { createAccountSchema, updateAccountSchema } from './admin.validation.js'
 // Mounted at /api/admin/users. Every route requires a valid JWT AND the current DB role ADMIN.
 export function createAdminRoutes({ repository, authenticate, hash }) {
   const router = Router(), service = createAdminService({ repository, hash });
+  // Account data must not be cached by the browser (same policy QLDA-13 applies to /auth and /users).
+  router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
   router.use(authenticate, authorize('ADMIN'));
   router.get('/', async (req, res) => {
     const result = await service.list(req.query);

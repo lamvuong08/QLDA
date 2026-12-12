@@ -8,7 +8,11 @@ Module `backend/src/modules/admin`. Phạm vi: Admin xem danh sách, tạo, sử
 - Admin đổi email hoặc mật khẩu của người khác, và xóa cứng tài khoản: không hỗ trợ. Muốn ngừng một tài khoản thì khóa bằng `trang_thai = 0`.
 
 ## Quyền truy cập
-Mọi route đều cần header `Authorization: Bearer <access_token>` và vai trò **ADMIN**. Vai trò được đọc lại từ DB ở mỗi request.
+Mọi route đều cần vai trò **ADMIN**. Vai trò được đọc lại từ DB ở mỗi request. Có 2 cách xác thực, mỗi request chỉ được dùng 1 cách (gửi cả hai sẽ bị `400 AMBIGUOUS_AUTH`):
+- **Website (cookie, QLDA-13):** FE gọi `apiClient` với `credentials: 'include'`, cookie `spa_access` được gửi tự động. Với `POST`/`PATCH` phải gửi kèm header `Origin` đúng `CORS_ORIGIN` và `X-CSRF-Token` lấy từ `GET /api/auth/csrf`; thiếu thì bị `403 CSRF_*`. `GET` không cần CSRF.
+- **Postman / công cụ:** header `Authorization: Bearer <access_token>`, không cần CSRF.
+
+Mọi phản hồi có header `Cache-Control: no-store`.
 
 | Trường hợp | Kết quả |
 |---|---|

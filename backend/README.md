@@ -68,6 +68,14 @@ SQL/ERD V3 mang nguyên bản từ QLDA-27 chưa merge vào develop lúc bắt �
 
 `POST /api/auth/register` yêu cầu `sdt`: chuẩn hóa +84 và dấu phân cách, kiểm tra `^0[35789][0-9]{8}$`, lưu 10 chữ số đầu 0. Đăng ký từ chối mật khẩu toàn khoảng trắng, giữ quy tắc tối thiểu 8 ký tự Unicode / tối đa 72 byte UTF-8. Schema SQL, bcrypt, xác thực tài khoản cũ và validation PATCH hồ sơ giữ nguyên. OpenAPI/Postman đã cập nhật; xem [hướng dẫn QLDA-12](../docs/04-testing/QLDA-12-huong-dan-setup-va-kiem-thu.md).
 
+## QLDA-13 — cookie, CSRF và phân quyền
+
+- Website login dùng X-Auth-Mode: cookie (Origin cũng chọn cookie mode); response chỉ có data.user, không trả JWT. Non-browser Bearer login giữ contract cũ. Cookie đăng nhập cộng Authorization hoặc chế độ xung đột trả 400 AMBIGUOUS_AUTH, không fallback credential khác.
+- GET /api/auth/csrf yêu cầu đúng Origin, trả signed CSRF và cookie HttpOnly. Trước mọi write cookie-mode (kể cả register/login/logout), cần Origin khớp CORS_ORIGIN, JSON và X-CSRF-Token khớp cookie/HMAC/session binding.
+- POST /api/auth/logout body {} xóa đúng hai cookie. GET /api/auth/workspaces/staff chỉ STAFF, /admin chỉ ADMIN; danh tính từ DB, không có dashboard/API quản trị user mới.
+- Cookie dev/test spa_access, spa_csrf; production __Host-spa_access, __Host-spa_csrf, Secure. Luôn HttpOnly/Strict/Path=/, không Domain. Access cookie hết hạn cùng JWT; CSRF 15 phút và xoay khi login. Không Remember Me, refresh token, blacklist hay schema mới.
+- npm.cmd run test:auth; npm.cmd run start:test đọc .env.test và chặn DB chính. Hướng dẫn thực hành: [QLDA-13](../docs/04-testing/QLDA-13-huong-dan-setup-va-kiem-thu.md).
+
 ## QLDA-89 API quản trị tài khoản
 
 `/api/admin/users` (GET danh sách/lọc/phân trang, GET `/:id`, POST tạo, PATCH sửa tên/SĐT, vai trò, khóa/mở khóa), chỉ ADMIN. Module `src/modules/admin`, chỉ dùng lại `authenticate`/`authorize`/chính sách mật khẩu của QLDA-28, không sửa module auth và không đổi schema. Chặn tự hạ quyền/tự khóa và luôn giữ ít nhất 1 ADMIN hoạt động (khóa transaction). Không xóa cứng. Xem [contract QLDA-89](../docs/03-design/api/QLDA-89-admin-account-api.md); test: `tests/{unit,http,integration}/admin-accounts.test.js`.

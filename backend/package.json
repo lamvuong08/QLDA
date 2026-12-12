@@ -18,7 +18,9 @@
     "db:test:setup": "node scripts/setup-test-db.js",
     "fixtures:test": "node scripts/test-fixtures.js",
     "test:catalog": "node --test tests/unit/catalog.test.js tests/http/catalog.test.js",
-    "test:catalog:integration": "node --test tests/integration/catalog.test.js"
+    "test:catalog:integration": "node --test tests/integration/catalog.test.js",
+    "test:auth": "node --test tests/unit/account.test.js tests/unit/cookie-session.test.js tests/http/account.test.js tests/http/cookie-auth.test.js",
+    "start:test": "node scripts/start-test-server.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -1,22 +1,19 @@
 import { useState } from 'react';
 import { Button } from '@astryxdesign/core/Button';
-import { useDemoSession } from '../context/DemoSessionContext';
+import { useAuth } from '../context/AuthContext';
+import { accountNavigation } from '../features/auth/authorization';
 
 type CustomerHeaderProps = {
-  activePage: 'home' | 'services' | 'packages' | 'account' | 'booking';
-  onUnavailable: (feature: string) => void;
+  activePage: 'home' | 'services' | 'packages' | 'account' | 'booking' | 'appointments';
+  onUnavailable?: (feature: string) => void;
   onBook: () => void;
 };
 
-export function CustomerHeader({ activePage, onUnavailable, onBook }: CustomerHeaderProps) {
+export function CustomerHeader({ activePage, onBook }: CustomerHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const { profile } = useDemoSession();
-  const accountHref = profile ? '/ho-so' : '/dang-nhap';
-
-  function showUnavailable(feature: string) {
-    setMenuOpen(false);
-    onUnavailable(feature);
-  }
+  const { user } = useAuth();
+  const accountLinks = accountNavigation(user?.role);
+  const currentPath = window.location.pathname.replace(/\/+$/, '') || '/';
 
   return (
     <header className="site-header">
@@ -28,14 +25,14 @@ export function CustomerHeader({ activePage, onUnavailable, onBook }: CustomerHe
         <a href="/" aria-current={activePage === 'home' ? 'page' : undefined}>Trang chủ</a>
         <a href="/dich-vu" aria-current={activePage === 'services' ? 'page' : undefined}>Dịch vụ</a>
         <a href="/goi-lieu-trinh" aria-current={activePage === 'packages' ? 'page' : undefined}>Gói liệu trình</a>
-        <button type="button" onClick={() => showUnavailable('Lịch của tôi')}>Lịch của tôi</button>
-        <a href={accountHref} aria-current={activePage === 'account' ? 'page' : undefined}>{profile ? 'Tài khoản' : 'Đăng nhập'}</a>
+        <a href="/lich-hen" aria-current={activePage === 'appointments' ? 'page' : undefined}>Lịch của tôi</a>
+        {accountLinks.map(link => <a key={link.href} href={link.href} aria-current={currentPath === link.href ? 'page' : undefined}>{link.label}</a>)}
         <Button className="spa-button" label="Đặt lịch ngay" variant="primary" onClick={() => { setMenuOpen(false); onBook(); }} />
       </nav>
       <nav className="catalog-mobile-navigation" aria-label="Điều hướng trên điện thoại">
         <a href="/">Trang chủ</a><span aria-hidden="true">·</span>
         <a href="/dich-vu" aria-current={activePage === 'services' ? 'page' : undefined}>Dịch vụ</a><span aria-hidden="true">·</span>
-        <a href={accountHref} aria-current={activePage === 'account' ? 'page' : undefined}>Tài khoản</a>
+        {activePage === 'appointments' ? <><a href="/lich-hen" aria-current="page">Lịch của tôi</a><span aria-hidden="true">·</span><a href={user ? '/ho-so' : '/dang-nhap'}>Tài khoản</a></> : accountLinks.map((link, index) => <span key={link.href}>{index > 0 && <span aria-hidden="true"> · </span>}<a href={link.href} aria-current={currentPath === link.href ? 'page' : undefined}>{link.label}</a></span>)}
       </nav>
     </header>
   );

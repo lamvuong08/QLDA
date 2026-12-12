@@ -76,3 +76,30 @@ test('admin edits, locks/unlocks and changes roles with safety rules', async () 
   // Only admin 2 remains; locking it via another path is impossible (self), and it cannot lose the last admin.
   assert.equal((await f.api.patch('/api/admin/users/2').set('Authorization', h2).send({ role: 'CUSTOMER' }).expect(409)).body.code, 'SELF_ACCESS_CHANGE');
 });
+test('website cookie session: admin reads with cookie, writes need CSRF, responses are not cached', async () => {
+  const repository = memoryRepository(), origin = config.corsOrigin;
+  const app = createApp({ config, repository, mailer: captureMailer(), adminRepository: memoryAdminRepository(repository.rows), adminHash: passwordTools.hash });
+  await request(app).post('/api/auth/register').send(admin).expect(201);
+  await request(app).post('/api/auth/register').send({ ...admin, email: 'customer@example.test' }).expect(201);
+  repository.rows.get(1).role = 'ADMIN';
+  const login = async (agent, email) => {
+    const csrf = async () => (await agent.get('/api/auth/csrf').set('Origin', origin).set('X-Auth-Mode', 'cookie').expect(200)).body.data.csrf_token;
+    const anonymous = await csrf(); // fetch first: the agent attaches cookies when the request is created
+    await agent.post('/api/auth/login').set('Origin', origin).set('X-Auth-Mode', 'cookie').set('X-CSRF-Token', anonymous).send({ email, password: admin.password }).expect(200);
+    return csrf();
+  };
+  const a = request.agent(app), token = await login(a, admin.email);
+  const list = await a.get('/api/admin/users').expect(200);
+  assert.equal(list.body.data.length, 2); assert.equal(list.headers['cache-control'], 'no-store');
+  // Write without CSRF/Origin is rejected before reaching the admin service.
+  assert.match((await a.patch('/api/admin/users/2').send({ trang_thai: 0 }).expect(403)).body.code, /^CSRF_/);
+  assert.match((await a.post('/api/admin/users').set('Origin', 'https://evil.example').set('X-CSRF-Token', token).send(staff).expect(403)).body.code, /^CSRF_/);
+  assert.equal(repository.rows.get(2).trang_thai, 1);
+  await a.patch('/api/admin/users/2').set('Origin', origin).set('X-CSRF-Token', token).send({ trang_thai: 0 }).expect(200);
+  await a.post('/api/admin/users').set('Origin', origin).set('X-CSRF-Token', token).send(staff).expect(201);
+  // Cookie and Bearer together are ambiguous; a customer cookie session is forbidden.
+  await a.get('/api/admin/users').set('Authorization', 'Bearer x').expect(400);
+  repository.rows.get(2).trang_thai = 1;
+  const c = request.agent(app); await login(c, 'customer@example.test');
+  await c.get('/api/admin/users').expect(403);
+});

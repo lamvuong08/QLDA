@@ -2,8 +2,14 @@
   "info": {
     "name": "QLDA-28 Account API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Run ONLY 01 Main flow first (18 requests). QLDA-12 registration requires a mobile phone, normalized to 03/05/07/08/09 plus 8 digits. Group 05 has 12 independent validation checks. Other optional groups require fixtures/SMTP. RBAC denial 403 is tested via test-only routes in automated tests; there is no production debug endpoint."
+    "description": "Run ONLY 01 Main flow first (18 requests). QLDA-12 registration requires a mobile phone, normalized to 03/05/07/08/09 plus 8 digits. Group 05 has 12 independent validation checks. Other optional groups require fixtures/SMTP. QLDA-13 groups 06/07 require test role fixtures and fixture_password; real workspace endpoints enforce STAFF/ADMIN independently. Run cookie groups after Bearer groups or clear the Postman cookie jar first."
   },
+  "variable": [
+    {
+      "key": "frontend_origin",
+      "value": "http://localhost:5173"
+    }
+  ],
   "item": [
     {
       "name": "01 Main flow",
@@ -58,7 +64,7 @@
                       "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
                       "pm.test('Customer defaults', () => { pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
                     ]
                   }
@@ -99,7 +105,7 @@
                       "pm.test('HTTP 409', () => pm.response.to.have.status(409));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
@@ -139,7 +145,7 @@
                       "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
@@ -179,7 +185,7 @@
                       "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
@@ -224,7 +230,7 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
                       "pm.test('Access token', () => pm.expect(json.data.access_token).to.be.a('string'));",
                       "pm.environment.set(\"access_token\", json.data.access_token);"
                     ]
@@ -266,7 +272,7 @@
                       "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
@@ -304,7 +310,7 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
                       "pm.test('Own email', () => pm.expect(json.data.email).to.eql(pm.environment.get('email')));"
                     ]
                   }
@@ -331,7 +337,7 @@
                       "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
@@ -364,7 +370,7 @@
                       "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
@@ -416,7 +422,7 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
                       "pm.test('Updated fields', () => { pm.expect(json.data.ho_ten).to.eql('Updated Postman'); pm.expect(json.data.hoso.ngay_sinh).to.eql('2000-01-01'); });"
                     ]
                   }
@@ -464,7 +470,7 @@
                       "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
@@ -516,7 +522,7 @@
                       "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
@@ -563,7 +569,7 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
@@ -603,7 +609,7 @@
                       "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
@@ -643,7 +649,7 @@
                       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
                       "pm.test('Access token', () => pm.expect(json.data.access_token).to.be.a('string'));",
                       "pm.environment.set(\"access_token\", json.data.access_token);",
                       "pm.environment.set('account_password', pm.environment.get('replacement_password'));"
@@ -691,7 +697,7 @@
                       "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
@@ -738,7 +744,7 @@
                       "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
@@ -778,509 +784,11 @@
                       "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
                       "const json = pm.response.json();",
                       "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                     ]
                   }
                 }
               ]
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "name": "05 QLDA-12 Registration validation",
-      "description": "12 registration-only checks, independent GUID emails. Default limiter: 20 registrations/IP/15 minutes; wait or restart the local test server between repeated runs.",
-      "item": [
-        {
-          "name": "Missing phone",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/register",
-            "description": "Missing phone. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"password\": \"PostmanTestPassword123!\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                  "const json = pm.response.json();",
-                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
-                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Invalid mobile prefix",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/register",
-            "description": "Invalid mobile prefix. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0201234567\",\n  \"password\": \"PostmanTestPassword123!\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                  "const json = pm.response.json();",
-                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
-                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Normalize +84",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/register",
-            "description": "Normalize +84. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"+84 (901) 234-567\",\n  \"password\": \"PostmanTestPassword123!\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-                  "const json = pm.response.json();",
-                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
-                  "pm.test('Normalized mobile and defaults', () => { pm.expect(json.data.sdt).to.eql('0901234567'); pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Invalid email",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/register",
-            "description": "Invalid email. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"not-an-email\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"PostmanTestPassword123!\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                  "const json = pm.response.json();",
-                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
-                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Short password",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/register",
-            "description": "Short password. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"1234567\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                  "const json = pm.response.json();",
-                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
-                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "ASCII 72 bytes",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/register",
-            "description": "ASCII 72 bytes. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-                  "const json = pm.response.json();",
-                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
-                  "pm.test('Normalized mobile and defaults', () => { pm.expect(json.data.sdt).to.eql('0901234567'); pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "ASCII 73 bytes",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/register",
-            "description": "ASCII 73 bytes. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                  "const json = pm.response.json();",
-                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
-                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Vietnamese 72 bytes",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/register",
-            "description": "Vietnamese 72 bytes. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"ắắắắắắắắắắắắắắắắắắắắắắắắ\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-                  "const json = pm.response.json();",
-                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
-                  "pm.test('Normalized mobile and defaults', () => { pm.expect(json.data.sdt).to.eql('0901234567'); pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Vietnamese 75 bytes",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/register",
-            "description": "Vietnamese 75 bytes. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"ắắắắắắắắắắắắắắắắắắắắắắắắắ\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                  "const json = pm.response.json();",
-                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
-                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Whitespace-only password",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/register",
-            "description": "Whitespace-only password. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"        \"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                  "const json = pm.response.json();",
-                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
-                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Password spaces preserved",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/register",
-            "description": "Password spaces preserved. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \" Mật khẩu123! \"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
-                  "const json = pm.response.json();",
-                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
-                  "pm.test('Normalized mobile and defaults', () => { pm.expect(json.data.sdt).to.eql('0901234567'); pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Confirmation field rejected",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/auth/register",
-            "description": "Confirmation field rejected. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "auth": {
-              "type": "noauth"
-            },
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"PostmanTestPassword123!\",\n  \"confirmPassword\": \"PostmanTestPassword123!\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
-                  "const json = pm.response.json();",
-                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
-                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
-                ]
-              }
             }
           ]
         }
@@ -1324,7 +832,7 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
                   "pm.test('Access token', () => pm.expect(json.data.access_token).to.be.a('string'));",
                   "pm.environment.set(\"access_token\", json.data.access_token);",
                   "pm.test('Current CUSTOMER role', () => pm.expect(json.data.user.role).to.eql('CUSTOMER'));"
@@ -1360,7 +868,7 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
                   "pm.test('Live role', () => pm.expect(json.data.role).to.eql('CUSTOMER'));"
                 ]
               }
@@ -1401,7 +909,7 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
                   "pm.test('Access token', () => pm.expect(json.data.access_token).to.be.a('string'));",
                   "pm.environment.set(\"access_token\", json.data.access_token);",
                   "pm.test('Current STAFF role', () => pm.expect(json.data.user.role).to.eql('STAFF'));"
@@ -1437,7 +945,7 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
                   "pm.test('Live role', () => pm.expect(json.data.role).to.eql('STAFF'));"
                 ]
               }
@@ -1478,7 +986,7 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
                   "pm.test('Access token', () => pm.expect(json.data.access_token).to.be.a('string'));",
                   "pm.environment.set(\"access_token\", json.data.access_token);",
                   "pm.test('Current ADMIN role', () => pm.expect(json.data.user.role).to.eql('ADMIN'));"
@@ -1514,7 +1022,7 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
                   "pm.test('Live role', () => pm.expect(json.data.role).to.eql('ADMIN'));"
                 ]
               }
@@ -1560,7 +1068,7 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                 ]
               }
             }
@@ -1600,7 +1108,7 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                 ]
               }
             }
@@ -1645,7 +1153,7 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                 ]
               }
             }
@@ -1685,7 +1193,7 @@
                   "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
                   "const json = pm.response.json();",
                   "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });"
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });"
                 ]
               }
             }
@@ -1725,10 +1233,2081 @@
                   "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
                   "const json = pm.response.json();",
                   "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
-                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
                   "pm.test('Access token', () => pm.expect(json.data.access_token).to.be.a('string'));",
                   "pm.environment.set(\"access_token\", json.data.access_token);",
                   "pm.environment.set('account_password', 'PostmanResetPassword123!');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 QLDA-12 Registration validation",
+      "description": "12 registration-only checks, independent GUID emails. Default limiter: 20 registrations/IP/15 minutes; wait or restart the local test server between repeated runs.",
+      "item": [
+        {
+          "name": "Missing phone",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Missing phone. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"password\": \"PostmanTestPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid mobile prefix",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Invalid mobile prefix. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0201234567\",\n  \"password\": \"PostmanTestPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Normalize +84",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Normalize +84. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"+84 (901) 234-567\",\n  \"password\": \"PostmanTestPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('Normalized mobile and defaults', () => { pm.expect(json.data.sdt).to.eql('0901234567'); pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid email",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Invalid email. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"not-an-email\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"PostmanTestPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Short password",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Short password. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"1234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ASCII 72 bytes",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "ASCII 72 bytes. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('Normalized mobile and defaults', () => { pm.expect(json.data.sdt).to.eql('0901234567'); pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ASCII 73 bytes",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "ASCII 73 bytes. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vietnamese 72 bytes",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Vietnamese 72 bytes. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"ắắắắắắắắắắắắắắắắắắắắắắắắ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('Normalized mobile and defaults', () => { pm.expect(json.data.sdt).to.eql('0901234567'); pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vietnamese 75 bytes",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Vietnamese 75 bytes. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"ắắắắắắắắắắắắắắắắắắắắắắắắắ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Whitespace-only password",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Whitespace-only password. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"        \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Password spaces preserved",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Password spaces preserved. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \" Mật khẩu123! \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('Normalized mobile and defaults', () => { pm.expect(json.data.sdt).to.eql('0901234567'); pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmation field rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Confirmation field rejected. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"PostmanTestPassword123!\",\n  \"confirmPassword\": \"PostmanTestPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 QLDA-13 Cookie roles - test fixtures",
+      "item": [
+        {
+          "name": "CUSTOMER",
+          "item": [
+            {
+              "name": "Bootstrap CSRF",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/auth/csrf",
+                "description": "Bootstrap CSRF. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.environment.set('csrf_token', json.data.csrf_token); pm.test('Signed CSRF token', () => pm.expect(json.data.csrf_token).to.be.a('string')); "
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cookie login CUSTOMER",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/login",
+                "description": "Cookie login CUSTOMER. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"qlda28-fixture-customer@example.test\",\n  \"password\": \"{{fixture_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.test('Role CUSTOMER', () => pm.expect(json.data.user.role).to.eql('CUSTOMER'));",
+                      "pm.test('HttpOnly Strict session cookie', () => { const entries=pm.response.headers.all().filter(h=>h.key.toLowerCase()==='set-cookie'); pm.expect(entries.some(h=>/spa_access=/.test(h.value)&&/HttpOnly/i.test(h.value)&&/SameSite=Strict/i.test(h.value))).to.eql(true); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Restore real identity",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/users/me",
+                "description": "Restore real identity. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.test('Current role', () => pm.expect(json.data.role).to.eql('CUSTOMER'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Staff workspace",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/auth/workspaces/staff",
+                "description": "Staff workspace. Expected HTTP 403. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Admin workspace",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/auth/workspaces/admin",
+                "description": "Admin workspace. Expected HTTP 403. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Logout without CSRF denied",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/logout",
+                "description": "Logout without CSRF denied. Expected HTTP 403. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.test('CSRF denial', () => pm.expect(json.code).to.eql('CSRF_INVALID'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Refresh session-bound CSRF",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/auth/csrf",
+                "description": "Refresh session-bound CSRF. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.environment.set('csrf_token', json.data.csrf_token); pm.test('Signed CSRF token', () => pm.expect(json.data.csrf_token).to.be.a('string')); "
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Logout clears browser cookies",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/logout",
+                "description": "Logout clears browser cookies. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Logged-out identity denied",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/users/me",
+                "description": "Logged-out identity denied. Expected HTTP 401. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "STAFF",
+          "item": [
+            {
+              "name": "Bootstrap CSRF",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/auth/csrf",
+                "description": "Bootstrap CSRF. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.environment.set('csrf_token', json.data.csrf_token); pm.test('Signed CSRF token', () => pm.expect(json.data.csrf_token).to.be.a('string')); "
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cookie login STAFF",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/login",
+                "description": "Cookie login STAFF. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"qlda28-fixture-staff@example.test\",\n  \"password\": \"{{fixture_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.test('Role STAFF', () => pm.expect(json.data.user.role).to.eql('STAFF'));",
+                      "pm.test('HttpOnly Strict session cookie', () => { const entries=pm.response.headers.all().filter(h=>h.key.toLowerCase()==='set-cookie'); pm.expect(entries.some(h=>/spa_access=/.test(h.value)&&/HttpOnly/i.test(h.value)&&/SameSite=Strict/i.test(h.value))).to.eql(true); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Restore real identity",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/users/me",
+                "description": "Restore real identity. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.test('Current role', () => pm.expect(json.data.role).to.eql('STAFF'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Staff workspace",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/auth/workspaces/staff",
+                "description": "Staff workspace. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Admin workspace",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/auth/workspaces/admin",
+                "description": "Admin workspace. Expected HTTP 403. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Logout without CSRF denied",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/logout",
+                "description": "Logout without CSRF denied. Expected HTTP 403. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.test('CSRF denial', () => pm.expect(json.code).to.eql('CSRF_INVALID'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Refresh session-bound CSRF",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/auth/csrf",
+                "description": "Refresh session-bound CSRF. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.environment.set('csrf_token', json.data.csrf_token); pm.test('Signed CSRF token', () => pm.expect(json.data.csrf_token).to.be.a('string')); "
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Logout clears browser cookies",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/logout",
+                "description": "Logout clears browser cookies. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Logged-out identity denied",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/users/me",
+                "description": "Logged-out identity denied. Expected HTTP 401. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "ADMIN",
+          "item": [
+            {
+              "name": "Bootstrap CSRF",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/auth/csrf",
+                "description": "Bootstrap CSRF. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.environment.set('csrf_token', json.data.csrf_token); pm.test('Signed CSRF token', () => pm.expect(json.data.csrf_token).to.be.a('string')); "
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Cookie login ADMIN",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/login",
+                "description": "Cookie login ADMIN. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"qlda28-fixture-admin@example.test\",\n  \"password\": \"{{fixture_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.test('Role ADMIN', () => pm.expect(json.data.user.role).to.eql('ADMIN'));",
+                      "pm.test('HttpOnly Strict session cookie', () => { const entries=pm.response.headers.all().filter(h=>h.key.toLowerCase()==='set-cookie'); pm.expect(entries.some(h=>/spa_access=/.test(h.value)&&/HttpOnly/i.test(h.value)&&/SameSite=Strict/i.test(h.value))).to.eql(true); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Restore real identity",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/users/me",
+                "description": "Restore real identity. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.test('Current role', () => pm.expect(json.data.role).to.eql('ADMIN'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Staff workspace",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/auth/workspaces/staff",
+                "description": "Staff workspace. Expected HTTP 403. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Admin workspace",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/auth/workspaces/admin",
+                "description": "Admin workspace. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Logout without CSRF denied",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/logout",
+                "description": "Logout without CSRF denied. Expected HTTP 403. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.test('CSRF denial', () => pm.expect(json.code).to.eql('CSRF_INVALID'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Refresh session-bound CSRF",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/auth/csrf",
+                "description": "Refresh session-bound CSRF. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                      "pm.environment.set('csrf_token', json.data.csrf_token); pm.test('Signed CSRF token', () => pm.expect(json.data.csrf_token).to.be.a('string')); "
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Logout clears browser cookies",
+              "request": {
+                "method": "POST",
+                "url": "{{base_url}}/api/auth/logout",
+                "description": "Logout clears browser cookies. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  },
+                  {
+                    "key": "X-CSRF-Token",
+                    "value": "{{csrf_token}}"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Logged-out identity denied",
+              "request": {
+                "method": "GET",
+                "url": "{{base_url}}/api/users/me",
+                "description": "Logged-out identity denied. Expected HTTP 401. Chỉ dùng dữ liệu thử nghiệm.",
+                "header": [
+                  {
+                    "key": "Origin",
+                    "value": "{{frontend_origin}}"
+                  },
+                  {
+                    "key": "X-Auth-Mode",
+                    "value": "cookie"
+                  }
+                ],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                      "const json = pm.response.json();",
+                      "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                      "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                      "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 QLDA-13 Cookie CSRF defenses - test fixtures",
+      "item": [
+        {
+          "name": "Login without CSRF denied",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "description": "Login without CSRF denied. Expected HTTP 403. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_origin}}"
+              },
+              {
+                "key": "X-Auth-Mode",
+                "value": "cookie"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda28-fixture-customer@example.test\",\n  \"password\": \"{{fixture_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bootstrap anonymous CSRF",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/csrf",
+            "description": "Bootstrap anonymous CSRF. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontend_origin}}"
+              },
+              {
+                "key": "X-Auth-Mode",
+                "value": "cookie"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                  "pm.environment.set('csrf_token', json.data.csrf_token); pm.test('Signed CSRF token', () => pm.expect(json.data.csrf_token).to.be.a('string')); ",
+                  "pm.environment.set('prelogin_csrf', json.data.csrf_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cross-origin login denied",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "description": "Cross-origin login denied. Expected HTTP 403. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "https://evil.example.test"
+              },
+              {
+                "key": "X-Auth-Mode",
+                "value": "cookie"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda28-fixture-customer@example.test\",\n  \"password\": \"{{fixture_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                  "pm.test('Origin denial', () => pm.expect(json.code).to.eql('CSRF_ORIGIN'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cookie login CUSTOMER",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/login",
+            "description": "Cookie login CUSTOMER. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_origin}}"
+              },
+              {
+                "key": "X-Auth-Mode",
+                "value": "cookie"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda28-fixture-customer@example.test\",\n  \"password\": \"{{fixture_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                  "pm.test('Role CUSTOMER', () => pm.expect(json.data.user.role).to.eql('CUSTOMER'));",
+                  "pm.test('HttpOnly Strict session cookie', () => { const entries=pm.response.headers.all().filter(h=>h.key.toLowerCase()==='set-cookie'); pm.expect(entries.some(h=>/spa_access=/.test(h.value)&&/HttpOnly/i.test(h.value)&&/SameSite=Strict/i.test(h.value))).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cookie plus Bearer rejected",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/users/me",
+            "description": "Cookie plus Bearer rejected. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontend_origin}}"
+              },
+              {
+                "key": "X-Auth-Mode",
+                "value": "cookie"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer deliberately-invalid"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                  "pm.test('Ambiguous credentials', () => pm.expect(json.code).to.eql('AMBIGUOUS_AUTH'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Prelogin CSRF replay denied",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/logout",
+            "description": "Prelogin CSRF replay denied. Expected HTTP 403. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_origin}}"
+              },
+              {
+                "key": "X-Auth-Mode",
+                "value": "cookie"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{prelogin_csrf}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 403', () => pm.response.to.have.status(403));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                  "pm.test('Rotated CSRF', () => pm.expect(json.code).to.eql('CSRF_INVALID'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Bootstrap current CSRF",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/auth/csrf",
+            "description": "Bootstrap current CSRF. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontend_origin}}"
+              },
+              {
+                "key": "X-Auth-Mode",
+                "value": "cookie"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });",
+                  "pm.environment.set('csrf_token', json.data.csrf_token); pm.test('Signed CSRF token', () => pm.expect(json.data.csrf_token).to.be.a('string')); "
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Final logout",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/logout",
+            "description": "Final logout. Expected HTTP 200. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontend_origin}}"
+              },
+              {
+                "key": "X-Auth-Mode",
+                "value": "cookie"
+              },
+              {
+                "key": "X-CSRF-Token",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "No session after logout",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/users/me",
+            "description": "No session after logout. Expected HTTP 401. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontend_origin}}"
+              },
+              {
+                "key": "X-Auth-Mode",
+                "value": "cookie"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 401', () => pm.response.to.have.status(401));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include(JSON.stringify(key))); });",
+                  "pm.test('No JWT in cookie response', () => { pm.expect(json.data || {}).not.to.have.property('access_token'); pm.expect(json.data || {}).not.to.have.property('token_type'); });"
                 ]
               }
             }
