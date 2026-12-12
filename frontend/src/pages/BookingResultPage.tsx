@@ -6,14 +6,11 @@ import { Button } from '@astryxdesign/core/Button';
 import { BookingLayout } from '../layouts/BookingLayout';
 import { services } from '../features/catalog/data';
 import { availableSlots, bookingHref, displayDate, parseSelection, readReceipt } from '../features/booking/model';
-import { FeatureNotice } from '../components/FeatureNotice';
-import { useFeatureNotice } from '../hooks/useFeatureNotice';
 
 export function BookingSuccessPage() {
   const [receipt] = useState(() => {
     try { return readReceipt(window.sessionStorage, services.map(item => item.id)); } catch { return null; }
   });
-  const notice = useFeatureNotice();
   const service = services.find(item => item.id === receipt?.serviceId);
   return <BookingLayout kind="success" title={receipt ? 'Đặt lịch thành công' : 'Chưa có kết quả đặt lịch'} subtitle={receipt ? `Mã lịch hẹn minh họa ${receipt.id}` : 'Vui lòng chọn và xác nhận một lịch minh họa trước.'}>
     <Stack className="booking-result-card">
@@ -22,11 +19,10 @@ export function BookingSuccessPage() {
         <Heading level={2} className="booking-success-title">Hẹn gặp bạn tại An Mộc!</Heading>
         <Text className="booking-result-description">{service.title} · {displayDate(receipt.date)} · {receipt.time}</Text>
         <Text as="p" className="booking-muted">Thông báo nhắc lịch chưa được gửi trong bản minh họa.</Text>
-        <Button className="spa-button" label="Xem lịch của tôi" onClick={() => notice.showUpcoming('Trang lịch hẹn của tôi')} />
+        <Button className="spa-button" label="Xem lịch của tôi" href="/lich-hen" />
         <a className="booking-back" href="/dat-lich">Chọn lịch khác</a>
       </> : <Button className="spa-button" label="Chọn lịch hẹn" href="/dat-lich" />}
     </Stack>
-    <FeatureNotice dialogRef={notice.dialogRef} message={notice.message} />
   </BookingLayout>;
 }
 
