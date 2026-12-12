@@ -14,9 +14,10 @@ type AccountLayoutProps = {
   onUnavailable: (feature: string) => void;
   onBook: () => void;
   children: ReactNode;
+  mode?: 'demo' | 'live';
 };
 
-export function AccountLayout({ kind, title, mobileTitle, subtitle, mobileSubtitle, onUnavailable, onBook, children }: AccountLayoutProps) {
+export function AccountLayout({ kind, title, mobileTitle, subtitle, mobileSubtitle, onUnavailable, onBook, children, mode = 'demo' }: AccountLayoutProps) {
   return (
     <>
       <a className="skip-link" href="#main-content">Đến nội dung chính</a>
@@ -28,10 +29,13 @@ export function AccountLayout({ kind, title, mobileTitle, subtitle, mobileSubtit
             <Text as="p" className="account-subtitle"><span className="account-desktop-only">{subtitle}</span><span className="account-mobile-only">{mobileSubtitle}</span></Text>
           </Stack>
           {children}
-          <aside className="account-demo-note" aria-label="Chế độ minh họa">
+          {mode === 'live' ? <aside className="account-demo-note" aria-label="Đăng ký tài khoản">
+            <Text as="p" className="account-demo-title">Thông tin đăng ký được lưu vào hệ thống.</Text>
+            {import.meta.env.DEV && <Text as="p" className="account-demo-copy">Đăng ký đang dùng API thật tại môi trường local. Đăng nhập và hồ sơ vẫn là minh họa cho đến khi hoàn tất tích hợp.</Text>}
+          </aside> : <aside className="account-demo-note" aria-label="Chế độ minh họa">
             <Text as="p" className="account-demo-title">Chế độ minh họa · Không dùng thông tin hay mật khẩu thật.</Text>
             <Text as="p" className="account-demo-copy">Thông tin không được xác thực, chỉ dùng để xem thử giao diện. Thay đổi hồ sơ chỉ lưu trong phiên minh họa của tab này.</Text>
-          </aside>
+          </aside>}
         </main>
       </CustomerLayout>
     </>

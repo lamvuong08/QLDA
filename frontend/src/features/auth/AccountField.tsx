@@ -15,10 +15,11 @@ type AccountFieldProps = {
   placeholder?: string;
   autoComplete: string;
   error?: string;
+  disabled?: boolean;
   onChange: (value: string) => void;
 };
 
-export function AccountField({ id, name, label, mobileLabel, type = 'text', value, placeholder, autoComplete, error, onChange }: AccountFieldProps) {
+export function AccountField({ id, name, label, mobileLabel, type = 'text', value, placeholder, autoComplete, error, disabled = false, onChange }: AccountFieldProps) {
   const [visible, setVisible] = useState(false);
   const isPassword = type === 'password';
   return (
@@ -28,8 +29,8 @@ export function AccountField({ id, name, label, mobileLabel, type = 'text', valu
           <Text className={mobileLabel ? 'account-desktop-only' : undefined}>{label}</Text>
           {mobileLabel && <Text className="account-mobile-only">{mobileLabel}</Text>}
         </label>
-        <input id={id} name={name} aria-label={label} type={isPassword && visible ? 'text' : type} value={value} placeholder={placeholder} autoComplete={autoComplete} required aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onChange={event => onChange(event.target.value)} />
-        {isPassword && <Button className="account-password-toggle" label={`${visible ? 'Ẩn' : 'Hiện'} ${label.toLocaleLowerCase('vi')}`} variant="ghost" isIconOnly icon={<Icon icon={visible ? EyeOff : Eye} size="sm" />} onClick={() => setVisible(!visible)} />}
+        <input id={id} name={name} aria-label={label} type={isPassword && visible ? 'text' : type} value={value} placeholder={placeholder} autoComplete={autoComplete} disabled={disabled} required aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onChange={event => onChange(event.target.value)} />
+        {isPassword && <Button isDisabled={disabled} type="button" className="account-password-toggle" label={`${visible ? 'Ẩn' : 'Hiện'} ${label.toLocaleLowerCase('vi')}`} variant="ghost" isIconOnly icon={<Icon icon={visible ? EyeOff : Eye} size="sm" />} onClick={() => setVisible(!visible)} />}
       </Stack>
       {error && <Text as="p" id={`${id}-error`} className="account-field-error">{error}</Text>}
     </Stack>

@@ -1,0 +1,113 @@
+{
+  "date": "2026-12-12",
+  "timezone": "Asia/Bangkok",
+  "project": "C:/Users/nguye/OneDrive/Máy tính/New folder (2)/QLDA",
+  "branch": "QLDA-29-tạo-api-dịch-vụ-goi",
+  "baseCommit": "242b900",
+  "workingTree": "QLDA-12 changes uncommitted",
+  "node": "v24.21.0",
+  "mysql": "8.0.46",
+  "testDatabase": "web_spa_test_qlda12",
+  "frontend": {
+    "tests": 58,
+    "pass": 58,
+    "fail": 0
+  },
+  "backend": {
+    "tests": 63,
+    "pass": 63,
+    "fail": 0,
+    "unitAndHttp": 37,
+    "integration": 26,
+    "coverage": {
+      "line": 99.79,
+      "branch": 92.89,
+      "functions": 95.88
+    }
+  },
+  "postman": {
+    "runner": "Newman",
+    "requests": 30,
+    "assertions": 107,
+    "failures": 0,
+    "folders": [
+      "01 Main flow",
+      "05 QLDA-12 Registration validation"
+    ],
+    "guiTested": false
+  },
+  "browser": {
+    "date": "2026-12-12",
+    "browser": "Chrome headless",
+    "schema": "web_spa_test_qlda12",
+    "checks": [
+      {
+        "name": "Desktop registration renders five labeled fields, no horizontal overflow",
+        "status": "PASS"
+      },
+      {
+        "name": "Empty form shows five field errors and sends no API request",
+        "status": "PASS"
+      },
+      {
+        "name": "Client validation: invalid email/phone, short/whitespace/over-byte password and mismatch",
+        "status": "PASS"
+      },
+      {
+        "name": "Real registration: +84 and Unicode, repeated submits yield one 201 then login notice",
+        "status": "PASS"
+      },
+      {
+        "name": "MySQL row matches website data; bcrypt verifies exact password, defaults and no duplicate",
+        "status": "PASS"
+      },
+      {
+        "name": "Website accepts exactly 72 UTF-8 bytes in ASCII and Vietnamese; bcrypt matches",
+        "status": "PASS"
+      },
+      {
+        "name": "Duplicate email: real 409, field focus, nonsecret values retained, passwords cleared",
+        "status": "PASS"
+      },
+      {
+        "name": "Tablet/mobile registration remains usable without horizontal overflow",
+        "status": "PASS"
+      },
+      {
+        "name": "HTTP 400/429/500 handling in browser with controlled fetch responses",
+        "status": "PASS"
+      },
+      {
+        "name": "Network failure and timeout release loading without fake success (controlled fetch)",
+        "status": "PASS"
+      },
+      {
+        "name": "Profile and booking confirmation demo UI still work in development",
+        "status": "PASS"
+      }
+    ],
+    "exceptions": []
+  },
+  "productionBrowser": {
+    "date": "2026-12-12",
+    "pass": 2,
+    "fail": 0,
+    "checks": [
+      "Production demo login disabled",
+      "Stored demo profile does not open production profile"
+    ]
+  },
+  "build": "PASS; bundle warning >500 kB",
+  "lint": "No configured script",
+  "limits": [
+    "No Git branch/commit/stage/push/merge performed",
+    "No manual GUI Postman operation",
+    "Registration verified against isolated MySQL schema, not main web_spa_v3",
+    "HTTP 400/429/500, network and timeout browser scenarios used controlled fetch responses",
+    "No physical mobile device testing; viewport emulation only"
+  ],
+  "cleanup": {
+    "postmanAccountsRemoved": 5,
+    "interruptedBrowserAccountsRemoved": 1
+  }
+}

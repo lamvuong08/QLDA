@@ -2,7 +2,7 @@
   "info": {
     "name": "QLDA-28 Account API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Run ONLY 01 Main flow first (18 requests). Optional groups require fixtures/SMTP. RBAC denial 403 is tested via test-only routes in automated tests; there is no production debug endpoint."
+    "description": "Run ONLY 01 Main flow first (18 requests). QLDA-12 registration requires a mobile phone, normalized to 03/05/07/08/09 plus 8 digits. Group 05 has 12 independent validation checks. Other optional groups require fixtures/SMTP. RBAC denial 403 is tested via test-only routes in automated tests; there is no production debug endpoint."
   },
   "item": [
     {
@@ -783,6 +783,504 @@
                   }
                 }
               ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 QLDA-12 Registration validation",
+      "description": "12 registration-only checks, independent GUID emails. Default limiter: 20 registrations/IP/15 minutes; wait or restart the local test server between repeated runs.",
+      "item": [
+        {
+          "name": "Missing phone",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Missing phone. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"password\": \"PostmanTestPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid mobile prefix",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Invalid mobile prefix. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0201234567\",\n  \"password\": \"PostmanTestPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Normalize +84",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Normalize +84. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"+84 (901) 234-567\",\n  \"password\": \"PostmanTestPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Normalized mobile and defaults', () => { pm.expect(json.data.sdt).to.eql('0901234567'); pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid email",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Invalid email. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"not-an-email\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"PostmanTestPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Short password",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Short password. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"1234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ASCII 72 bytes",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "ASCII 72 bytes. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Normalized mobile and defaults', () => { pm.expect(json.data.sdt).to.eql('0901234567'); pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ASCII 73 bytes",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "ASCII 73 bytes. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vietnamese 72 bytes",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Vietnamese 72 bytes. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"ắắắắắắắắắắắắắắắắắắắắắắắắ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Normalized mobile and defaults', () => { pm.expect(json.data.sdt).to.eql('0901234567'); pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vietnamese 75 bytes",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Vietnamese 75 bytes. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"ắắắắắắắắắắắắắắắắắắắắắắắắắ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Whitespace-only password",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Whitespace-only password. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"        \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Password spaces preserved",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Password spaces preserved. Expected HTTP 201. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \" Mật khẩu123! \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(true); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Normalized mobile and defaults', () => { pm.expect(json.data.sdt).to.eql('0901234567'); pm.expect(json.data.role).to.eql('CUSTOMER'); pm.expect(json.data.trang_thai).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirmation field rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/auth/register",
+            "description": "Confirmation field rejected. Expected HTTP 400. Chỉ dùng dữ liệu thử nghiệm.",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"qlda12-postman-{{$guid}}@example.test\",\n  \"ho_ten\": \"QLDA28 Postman Test\",\n  \"sdt\": \"0901234567\",\n  \"password\": \"PostmanTestPassword123!\",\n  \"confirmPassword\": \"PostmanTestPassword123!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+                  "const json = pm.response.json();",
+                  "pm.test('Response format', () => { pm.expect(json.success).to.eql(false); pm.expect(json.message).to.be.a('string'); pm.expect(json).to.have.property('data'); });",
+                  "pm.test('No sensitive DB fields', () => { const text = JSON.stringify(json); ['password_hash','reset_token_hash','reset_token_expires_at','sqlMessage'].forEach(key => pm.expect(text).not.to.include('\\\"' + key + '\\\"')); });",
+                  "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
             }
           ]
         }

@@ -15,7 +15,7 @@ describe('MySQL V3 integration + real loopback SMTP transport', { concurrency: f
   let config, pool, smtp, mailer, api, repository;
   const prefix = `qlda28-it-${randomBytes(6).toString('hex')}-`;
   let index = 0;
-  const nextData = () => ({ email: `${prefix}${++index}@example.test`, ho_ten: 'Integration Fixture', password: 'IntegrationPassword123!' });
+  const nextData = () => ({ email: `${prefix}${++index}@example.test`, ho_ten: 'Integration Fixture', password: 'IntegrationPassword123!', sdt: '0901234567' });
   async function register() {
     const data = nextData(); const r = await api.post('/api/auth/register').send(data).expect(201);
     const l = await api.post('/api/auth/login').send({ email: data.email, password: data.password }).expect(200);
@@ -52,6 +52,22 @@ describe('MySQL V3 integration + real loopback SMTP transport', { concurrency: f
   it('register persists a bcrypt hash, default role/status and safe response', async () => {
     const { data, id } = await register(); const user = await repository.findById(id);
     assert.equal(user.role, 'CUSTOMER'); assert.equal(user.trang_thai, 1); assert.notEqual(user.password_hash, data.password); assert.equal(await comparePassword(data.password, user.password_hash), true);
+  });
+  it('QLDA-12 normalizes +84 in MySQL and verifies bcrypt without trimming', async () => {
+    for (const password of ['ắ'.repeat(24), ' Mật khẩu123! ', 'a'.repeat(72)]) {
+      const data = { ...nextData(), sdt: '+84 (901) 234-567', password };
+      const r = await api.post('/api/auth/register').send(data).expect(201);
+      const user = await repository.findById(r.body.data.user_id);
+      assert.equal(user.sdt, '0901234567'); assert.equal(user.role, 'CUSTOMER'); assert.equal(user.trang_thai, 1);
+      assert.equal(await comparePassword(password, user.password_hash), true);
+      assert.equal(await comparePassword('wrong', user.password_hash), false);
+      assert.equal(JSON.stringify(r.body).includes('password_hash'), false);
+    }
+  });
+  it('QLDA-12 invalid registration does not insert a MySQL row', async () => {
+    const data = nextData();
+    for (const body of [{ ...data, sdt: undefined }, { ...data, sdt: '0201234567' }, { ...data, password: '        ' }, { ...data, password: 'ắ'.repeat(25) }, { ...data, role: 'ADMIN' }]) await api.post('/api/auth/register').send(body).expect(400);
+    const [[row]] = await pool.execute('SELECT COUNT(*) AS n FROM `user` WHERE email = ?', [data.email]); assert.equal(row.n, 0);
   });
   it('concurrent registration is protected by MySQL UNIQUE', async () => {
     const data = nextData(); const rs = await Promise.all([api.post('/api/auth/register').send(data), api.post('/api/auth/register').send(data)]);

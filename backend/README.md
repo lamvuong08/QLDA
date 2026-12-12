@@ -63,3 +63,7 @@ Unit/HTTP không cần MySQL. Setup/integration/coverage cần .env.test và DB 
 Đăng ký, đăng nhập, quên/reset/đổi mật khẩu, hồ sơ, JWT và RBAC. Không quản trị tài khoản hoặc API module khác, không sửa Frontend.
 JWT đã cấp chưa bị thu hồi khi đổi mật khẩu; role/status đọc lại DB. Xem giới hạn bảo mật trong tài liệu API.
 SQL/ERD V3 mang nguyên bản từ QLDA-27 chưa merge vào develop lúc bắt đầu. QLDA-32 có bộ khung riêng chưa merge; cần đối chiếu wiring config/middleware khi tích hợp.
+
+## Đồng bộ đăng ký QLDA-12
+
+`POST /api/auth/register` yêu cầu `sdt`: chuẩn hóa +84 và dấu phân cách, kiểm tra `^0[35789][0-9]{8}$`, lưu 10 chữ số đầu 0. Đăng ký từ chối mật khẩu toàn khoảng trắng, giữ quy tắc tối thiểu 8 ký tự Unicode / tối đa 72 byte UTF-8. Schema SQL, bcrypt, xác thực tài khoản cũ và validation PATCH hồ sơ giữ nguyên. OpenAPI/Postman đã cập nhật; xem [hướng dẫn QLDA-12](../docs/04-testing/QLDA-12-huong-dan-setup-va-kiem-thu.md).

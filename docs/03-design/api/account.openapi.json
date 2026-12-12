@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "QLDA-28 Account API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Database V3, WBS 1.5.3.2 / 1.5.3.3. JWT HS256, current account status/role read from DB. Password changes DO NOT revoke existing JWTs; they expire after configured lifetime. All user responses are allowlisted."
   },
   "servers": [
@@ -610,7 +610,7 @@
           "password": {
             "type": "string",
             "minLength": 8,
-            "description": "8+ Unicode characters, at most 72 UTF-8 bytes. No trimming or normalization."
+            "description": "8+ Unicode characters, at most 72 UTF-8 bytes. No trimming or normalization. Registration rejects whitespace-only passwords."
           },
           "ho_ten": {
             "type": "string",
@@ -619,14 +619,16 @@
           },
           "sdt": {
             "type": "string",
-            "maxLength": 20,
-            "pattern": "^\\+?[0-9]{9,15}$"
+            "minLength": 1,
+            "example": "+84 (901) 234-567",
+            "description": "Required mobile. Remove spaces, parentheses, dots and hyphens, replace leading +84 with 0, then require ^0[35789][0-9]{8}$. Persist the normalized 10 digits. No uniqueness or OTP."
           }
         },
         "required": [
           "email",
           "password",
-          "ho_ten"
+          "ho_ten",
+          "sdt"
         ]
       },
       "Login": {

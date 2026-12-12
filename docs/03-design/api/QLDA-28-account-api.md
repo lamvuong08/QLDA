@@ -20,8 +20,8 @@ Không endpoint quản trị user, không logout/refresh-token và không API mo
 
 ## Dữ liệu và quy tắc
 
-- Register `{email,password,ho_ten,sdt?}`. Email trim/lowercase, max254; họ tên trim 1–100; sdt tùy chọn, 9–15 chữ số, thêm dấu + đầu nếu cần. Không nhận role/trang_thai/password_hash.
-- Password >=8 ký tự Unicode, <=72 byte UTF-8; không trim/normalize password. bcryptjs cost12. Chính sách này là lựa chọn triển khai cần nhóm duyệt trước release.
+- Register `{email,password,ho_ten,sdt}` (đồng bộ QLDA-12): email trim/lowercase, max254; họ tên trim 1–100; điện thoại bắt buộc. Bỏ khoảng trắng, `().-`, đổi đầu `+84` thành `0`, rồi kiểm tra `^0[35789][0-9]{8}$`. Lưu 10 chữ số đã chuẩn hóa, không UNIQUE điện thoại, không OTP. Không nhận role/trang_thai/password_hash/confirmPassword. Validation điện thoại của PATCH hồ sơ giữ nguyên.
+- Password >=8 ký tự Unicode, <=72 byte UTF-8; không trim/normalize password. Riêng đăng ký từ chối mật khẩu toàn khoảng trắng; không thay cách xác thực tài khoản cũ. bcryptjs cost12. Chính sách này là lựa chọn triển khai cần nhóm duyệt trước release.
 - Login `{email,password}`. Tài khoản không tồn tại, sai mật khẩu, bị khóa cùng mã/thông báo 401. Không trả reset hash hoặc password hash.
 - Forgot `{email}`. Token crypto32bytes, hash SHA256, thời hạn mặc định15 phút theo NOW MySQL +07:00. URL từ FRONTEND_URL cấu hình, không từ Host header. Không trả/log token. Lỗi SMTP dọn đúng token tương ứng và giữ response trung tính.
 - Reset `{token,password}`. UPDATE có điều kiện hạn dùng, trạng thái và hash, tiêu thụ token nguyên tử một lần. Không dùng SELECT rồi UPDATE không có điều kiện.

@@ -13,6 +13,7 @@ type DemoSession = {
 const DemoSessionContext = createContext<DemoSession | null>(null);
 
 function initialProfile() {
+  if (!import.meta.env.DEV) return null;
   try { return readDemoProfile(window.sessionStorage); } catch { return null; }
 }
 
@@ -20,6 +21,7 @@ export function DemoSessionProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<ProfileValues | null>(initialProfile);
 
   function saveProfile(values: ProfileValues) {
+    if (!import.meta.env.DEV) return false;
     try {
       writeDemoProfile(window.sessionStorage, values);
       setProfile({ ...values });

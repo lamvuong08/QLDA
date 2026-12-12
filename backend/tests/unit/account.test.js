@@ -11,7 +11,7 @@ import { hashPassword, comparePassword } from '../../src/utils/password.js';
 import { assertTestDatabase } from '../../scripts/test-database.js';
 import { memoryRepository, captureMailer, config, passwordTools } from '../helpers/memory.js';
 
-const input = { email: 'account@example.test', password: 'TestPassword123!', ho_ten: 'Test User' };
+const input = { email: 'account@example.test', password: 'TestPassword123!', ho_ten: 'Test User', sdt: '0901234567' };
 function fixture() {
   const repository = memoryRepository(), mailer = captureMailer(), tokens = createTokens(config);
   const auth = createAuthService({ repository, mailer, tokens, config, passwordTools });
@@ -123,4 +123,16 @@ test('profile supports missing row and updating account/profile', async () => {
 test('test DB guard rejects main DB, development mode and arbitrary names', () => {
   for (const c of [{ nodeEnv: 'development', db: { database: 'web_spa_test' } }, { nodeEnv: 'test', db: { database: 'web_spa_v3' } }, { nodeEnv: 'test', db: { database: 'test;DROP TABLE user' } }]) assert.throws(() => assertTestDatabase(c));
   assert.doesNotThrow(() => assertTestDatabase({ nodeEnv: 'test', db: { database: 'web_spa_test_qlda28' } }));
+});
+
+test('QLDA-12 registration requires and normalizes phone; profile policy stays unchanged', () => {
+  for (const sdt of ['0301234567','0501234567','0701234567','0801234567','0901234567','+84901234567','+84 (901) 234-567']) assert.match(registerSchema.parse({ ...input, sdt }).sdt, /^0[35789][0-9]{8}$/);
+  assert.equal(registerSchema.parse({ ...input, sdt: '+84 (901) 234-567' }).sdt, '0901234567');
+  for (const sdt of [undefined,null,'','0201234567','0601234567','+840901234567','090123456','09012345678','++84901234567','090/1234567']) assert.equal(registerSchema.safeParse({ ...input, sdt }).success, false);
+  assert.equal(profileSchema.parse({ sdt: '+12025550123' }).sdt, '+12025550123');
+  assert.equal(profileSchema.parse({ sdt: null }).sdt, null);
+});
+test('QLDA-12 registration uses Unicode count and UTF-8 bytes without changing password', () => {
+  for (const password of ['a'.repeat(72),'ắ'.repeat(24),'😀'.repeat(8),' Mật khẩu123! ']) assert.equal(registerSchema.parse({ ...input, password }).password, password);
+  for (const password of ['1234567','😀'.repeat(7),'a'.repeat(73),'ắ'.repeat(25),'        ','\t'.repeat(8)]) assert.equal(registerSchema.safeParse({ ...input, password }).success, false);
 });

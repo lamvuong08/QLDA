@@ -6,7 +6,7 @@ import jwt from 'jsonwebtoken';
 import { createApp } from '../../src/app.js';
 import { authorize } from '../../src/middlewares/authorize.js';
 import { memoryRepository, captureMailer, config } from '../helpers/memory.js';
-const data = { email: 'http@example.test', password: 'HttpPassword123!', ho_ten: 'HTTP Test' };
+const data = { email: 'http@example.test', password: 'HttpPassword123!', ho_ten: 'HTTP Test', sdt: '0901234567' };
 function setup(overrides = {}) {
   const repository = memoryRepository(), mailer = captureMailer();
   const app = createApp({ config: { ...config, ...overrides }, repository, mailer, testRoutes(app, authenticate) {
@@ -71,4 +71,22 @@ test('HTTP rate limits register/login/forgot/reset/change', async () => {
 });
 test('production never mounts injected debug routes', async () => {
   const f = setup({ nodeEnv: 'production' }); await f.api.get('/test/admin').expect(404);
+});
+
+test('QLDA-12 HTTP registration validates before persistence and normalizes +84', async () => {
+  const f = setup({ rateLimits: { register: 100 } });
+  for (const body of [{ ...data, sdt: undefined },{ ...data, sdt: '' },{ ...data, sdt: '0201234567' },{ ...data, password: '        ' },{ ...data, password: 'a'.repeat(73) },{ ...data, password: 'ắ'.repeat(25) },{ ...data, confirmPassword: data.password }]) {
+    const r = await f.api.post('/api/auth/register').send(body).expect(400); assert.equal(r.body.code,'VALIDATION_ERROR');
+  }
+  assert.equal(f.repository.rows.size,0);
+  const r = await f.api.post('/api/auth/register').send({ ...data,sdt:'+84 (901) 234-567',password:'ắ'.repeat(24) }).expect(201);
+  assert.equal(r.body.data.sdt,'0901234567'); assert.equal(r.body.data.role,'CUSTOMER');
+  await f.api.post('/api/auth/login').send({ email:data.email,password:'ắ'.repeat(24) }).expect(200);
+});
+test('QLDA-12 CORS preflight exposes only the configured origin', async () => {
+  const f = setup();
+  const r = await f.api.options('/api/auth/register').set('Origin',config.corsOrigin).set('Access-Control-Request-Method','POST').set('Access-Control-Request-Headers','content-type').expect(204);
+  assert.equal(r.headers['access-control-allow-origin'],config.corsOrigin);
+  const other = await f.api.options('/api/auth/register').set('Origin','http://untrusted.example.test').set('Access-Control-Request-Method','POST').expect(204);
+  assert.notEqual(other.headers['access-control-allow-origin'],'http://untrusted.example.test');
 });
