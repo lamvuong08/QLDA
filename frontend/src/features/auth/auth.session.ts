@@ -10,25 +10,26 @@ export function createAuthStore(api = { me: getCurrentUser, login: loginAccount,
   let generation = 0, restoring: Promise<void> | null = null, activeAction = false;
   const publish = (next: AuthSnapshot) => { state = next; listeners.forEach(listener => listener()); };
   const anonymous = () => publish({ status: 'anonymous', user: null, error: '' });
+  const invalidate = () => { restoring = null; return ++generation; };
   return {
     getSnapshot: () => state,
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
-    restore(): Promise<void> {
+    restore({ background = false }: { background?: boolean } = {}): Promise<void> {
       if (activeAction) return Promise.resolve();
       if (restoring) return restoring;
       const current = ++generation;
-      publish({ status: 'loading', user: null, error: '' });
+      if (!background || state.status !== 'authenticated') publish({ status: 'loading', user: null, error: '' });
       restoring = api.me().then(user => {
         if (generation === current) publish({ status: 'authenticated', user, error: '' });
       }).catch(error => {
         if (generation !== current) return;
         if (error instanceof ApiError && error.status === 401) anonymous();
         else publish({ status: 'error', user: null, error: 'Chưa kiểm tra được phiên đăng nhập. Vui lòng thử lại.' });
-      }).finally(() => { restoring = null; });
+      }).finally(() => { if (generation === current) restoring = null; });
       return restoring;
     },
     async login(values: LoginValues) {
-      const current = ++generation;
+      const current = invalidate();
       activeAction = true;
       try {
         await api.login(values);
@@ -39,11 +40,11 @@ export function createAuthStore(api = { me: getCurrentUser, login: loginAccount,
       finally { activeAction = false; }
     },
     async logout() {
-      const current = ++generation;
+      const current = invalidate();
       activeAction = true;
       try { await api.logout(); if (generation === current) anonymous(); }
       finally { activeAction = false; }
     },
-    unauthorized() { ++generation; anonymous(); },
+    unauthorized() { invalidate(); anonymous(); },
   };
 }

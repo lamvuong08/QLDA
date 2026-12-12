@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiError, createApiClient } from '../src/services/apiClient.ts';
-import { getCurrentUser, loginAccount, logoutAccount, parseAccountUser } from '../src/features/auth/auth.api.ts';
+import { getCurrentUser, getWorkspace, loginAccount, logoutAccount, parseAccountUser } from '../src/features/auth/auth.api.ts';
 import { createAuthStore } from '../src/features/auth/auth.session.ts';
 import { accountNavigation, canAccess, roleHome, loginDestination } from '../src/features/auth/authorization.ts';
 import { validateLogin } from '../src/features/auth/validation.ts';
@@ -98,5 +98,51 @@ test('account navigation exposes only the authenticated role workspace and own p
   const links = accountNavigation(role);
   assert.deepEqual(links, [{href,label},{href:'/ho-so',label:'Hồ sơ của tôi'}]);
   assert.equal(canAccess(role, [role === 'STAFF' ? 'ADMIN' : 'STAFF']), false);
+ }
+});
+
+test('background revalidation updates role from the server without remounting a denied workspace', async () => {
+ const gate=deferred();let calls=0;
+ const store=createAuthStore({me:()=>++calls===1?Promise.resolve({...user,role:'STAFF'}):gate.promise,login:async()=>user,logout:async()=>{}});
+ await store.restore();const states=[];store.subscribe(()=>states.push(store.getSnapshot().status));
+ const pending=store.restore({background:true});assert.equal(store.getSnapshot().status,'authenticated');
+ gate.resolve({...user,role:'ADMIN'});await pending;
+ assert.deepEqual(states,['authenticated']);assert.equal(store.getSnapshot().user.role,'ADMIN');
+ assert.equal(canAccess(store.getSnapshot().user.role,['STAFF']),false);
+ assert.equal(roleHome(store.getSnapshot().user.role),'/quan-tri');
+});
+
+test('background revalidation revokes a locked session and blocks access when the server is unavailable', async () => {
+ for(const error of [new ApiError(401,'UNAUTHORIZED'),new ApiError(0,'NETWORK_ERROR')]){
+  let calls=0;const store=createAuthStore({me:async()=>{if(++calls===1)return user;throw error},login:async()=>user,logout:async()=>{}});
+  await store.restore();await store.restore({background:true});
+  assert.equal(store.getSnapshot().status,error.status===401?'anonymous':'error');assert.equal(store.getSnapshot().user,null);
+ }
+});
+
+test('an old restore neither blocks revalidation after login nor clears its pending request', async () => {
+ const old=deferred(),fresh=deferred();let calls=0;
+ const store=createAuthStore({me:()=>{calls++;return calls===1?old.promise:calls===2?Promise.resolve(user):fresh.promise},login:async()=>user,logout:async()=>{}});
+ const stale=store.restore();await store.login(values);
+ const latest=store.restore({background:true});assert.equal(calls,3);
+ old.reject(new ApiError(401,'UNAUTHORIZED'));await stale;
+ const coalesced=store.restore({background:true});assert.equal(calls,3);
+ fresh.resolve({...user,role:'ADMIN'});await Promise.all([latest,coalesced]);
+ assert.equal(store.getSnapshot().user.role,'ADMIN');
+});
+
+test('a late restore cannot prevent checking a new anonymous session after logout', async () => {
+ const old=deferred();let calls=0;
+ const store=createAuthStore({me:async()=>{if(++calls===1)return old.promise;throw new ApiError(401,'UNAUTHORIZED')},login:async()=>user,logout:async()=>{}});
+ const stale=store.restore();await store.logout();await store.restore();assert.equal(calls,2);
+ old.resolve(user);await stale;assert.equal(store.getSnapshot().status,'anonymous');
+});
+
+test('workspace response must confirm the requested role', async () => {
+ for(const role of ['STAFF','ADMIN']){
+  let path;const request=async value=>{path=value;return {status:200,body:{success:true,data:{...user,role},message:'ok'}}};
+  assert.equal((await getWorkspace(role,request)).role,role);
+  assert.equal(path,'/auth/workspaces/'+role.toLowerCase());
+  await assert.rejects(getWorkspace(role,async()=>({status:200,body:{success:true,data:user,message:'ok'}})),{status:403,code:'FORBIDDEN'});
  }
 });

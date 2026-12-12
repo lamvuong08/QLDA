@@ -37,5 +37,7 @@ export async function logoutAccount(request: ApiRequest = apiRequest) {
   await request('/auth/logout', { method: 'POST', body: {} });
 }
 export async function getWorkspace(role: 'STAFF' | 'ADMIN', request: ApiRequest = apiRequest) {
-  return parseAccountUser((await request<unknown>('/auth/workspaces/' + (role === 'STAFF' ? 'staff' : 'admin'))).body.data);
+  const user = parseAccountUser((await request<unknown>('/auth/workspaces/' + (role === 'STAFF' ? 'staff' : 'admin'))).body.data);
+  if (user.role !== role) throw new ApiError(403, 'FORBIDDEN');
+  return user;
 }
