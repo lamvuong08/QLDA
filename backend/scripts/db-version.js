@@ -1,16 +1,19 @@
 import { hostname } from 'node:os';
 import mysql from 'mysql2/promise';
 import { catalogStatements, checksum, createBaseline, readBaseline, useDatabase, validateTarget, verifyBaseline } from './database-baseline.js';
-import { seedLocalBookingDemo } from './seed-local-booking-demo.js';
-import { localAccounts as localAccountFixtures, localBookingAccounts, seedTestAccounts, validateFixturePassword } from './seed-test-accounts.js';
+import { seedBookingTestFixtures, seedLocalBookingDemo } from './seed-local-booking-demo.js';
+import { bookingTestAccounts, localAccounts as localAccountFixtures, localBookingAccounts, seedTestAccounts, validateFixturePassword } from './seed-test-accounts.js';
 
 const baselineVersion = '001-v3-baseline';
 
-export async function runDatabaseCommand(config, command, { allowMain = false, accounts = false, localAccounts = false, localSeedEnabled = false, password } = {}) {
+export async function runDatabaseCommand(config, command, { allowMain = false, accounts = false, booking = false, localAccounts = false, localSeedEnabled = false, password } = {}) {
   if (!['status', 'migrate', 'seed', 'setup-local'].includes(command)) throw new Error('Lệnh DB không hợp lệ.');
   const name = validateTarget(config.db.database);
   const test = config.nodeEnv === 'test';
   if (test && name === 'web_spa_v3') throw new Error('Chế độ test không được kết nối DB chính.');
+  if (booking && (command !== 'seed' || !test || accounts || localAccounts || allowMain || config.mailMode !== 'disabled')) {
+    throw new Error('Seed đặt lịch yêu cầu seed --test --booking và MAIL_MODE=disabled.');
+  }
   const localSetup = command === 'setup-local';
   const localFixtures = localAccounts || localSetup;
   if (localFixtures) {
@@ -30,7 +33,7 @@ export async function runDatabaseCommand(config, command, { allowMain = false, a
   if (command === 'seed' && ((name === 'web_spa_v3' && !localFixtures) || config.nodeEnv === 'production')) {
     throw new Error('Chỉ seed dữ liệu demo trên schema test/dev riêng.');
   }
-  if (accounts) validateFixturePassword(password);
+  if (accounts || booking) validateFixturePassword(password);
 
   const metadata = name + '_meta';
   const lock = 'qlda85:' + name;
@@ -82,11 +85,14 @@ export async function runDatabaseCommand(config, command, { allowMain = false, a
           skipExisting: true,
           entries: localSetup ? localBookingAccounts : localAccountFixtures,
         });
+      } else if (booking) {
+        await seedTestAccounts(connection, password, { skipExisting: true, entries: bookingTestAccounts });
       } else if (accounts) {
         await seedTestAccounts(connection, password);
       }
       if (!localAccounts) await connection.query(await catalogStatements());
       if (localSetup) bookingFixture = await seedLocalBookingDemo(connection);
+      if (booking) bookingFixture = await seedBookingTestFixtures(connection);
       await connection.commit();
     } catch (error) {
       await connection.rollback();
@@ -95,6 +101,7 @@ export async function runDatabaseCommand(config, command, { allowMain = false, a
     if (localSetup) {
       return { schema: name, version: baselineVersion, applied: !ledger.length, catalog: 'DEMO29', ...bookingFixture };
     }
+    if (booking) return { schema: name, catalog: 'DEMO29', accounts: true, ...bookingFixture };
     if (localAccounts) return { schema: name, localAccounts: true };
     return { schema: name, catalog: 'DEMO29', accounts };
   } finally {

@@ -77,6 +77,49 @@ Runner hiện có một phiên bản `001-v3-baseline`. Nó tạo bảng nếu s
 
    Integration dùng `.env.test` và tạo schema ngẫu nhiên riêng để xác minh DB trống, DB có dữ liệu và phát hiện sai cấu trúc. Các schema test được giữ để xem kết quả. Chỉ chạy trên MySQL local dành cho test.
 
+## QLDA-92 · Ca làm mẫu và nghiệm thu đặt lịch
+
+Khung giờ trống được tính động theo ca và lịch của STAFF. Trong V3, `lichlamviec` lưu ca theo ngày và nhân viên, `lichhen` lưu khoảng thời gian đã đặt, `nhaclich` lưu công việc xác nhận và nhắc lịch kèm thời điểm dự kiến, trạng thái. Kiểm tra cấu trúc bằng `db:status`. Việc gửi thông báo do luồng nhắc lịch xử lý.
+
+Trong `backend/.env.test`, đặt `DB_NAME=web_spa_test_qlda92_manual`, `NODE_ENV=test`, `PORT=5001`, `MAIL_MODE=disabled` và một `TEST_ACCOUNT_PASSWORD` riêng. Từ thư mục `backend` chạy:
+
+```powershell
+npm.cmd run db:migrate -- --test
+npm.cmd run db:seed -- --test --booking
+npm.cmd run db:status -- --test
+npm.cmd run start:test
+```
+
+Seed dùng catalog DEMO29, thêm hai khách, hai STAFF và một ADMIN trong schema test. Mật khẩu dùng giá trị trong `.env.test`. Trên schema mới, kết quả `scenarios` theo giờ Việt Nam gồm ngày mai có **1 STAFF**, ngày kế tiếp có **2 STAFF** (ca 09:00–12:00) và ngày thứ ba **không có ca**. Xem `active_staff` để biết số STAFF thực tế nếu đã có dữ liệu. Chạy lại trong cùng ngày giữ nguyên tài khoản, mật khẩu và mọi ca đã có. Các ngày mẫu dịch theo ngày chạy lệnh. Seed chuẩn bị ca, không tạo trước lịch hoặc bản ghi nhắc.
+
+Dùng `booking_service_id`, ngày trong `scenarios` và hai email khách trong kết quả. Với collection Appointment API, đặt `base_url=http://localhost:5001`, `booking_customer_email` và `fixture_password` theo tài khoản mẫu. Kiểm tra GET giờ trống cho cả ba ngày. Trên ngày có một STAFF, nếu hai khách cùng đặt một giờ còn trống thì một yêu cầu trả `201` và yêu cầu kia trả `409 SLOT_UNAVAILABLE`. Sau khi hủy hợp lệ, giờ có thể xuất hiện lại. Ngày có hai STAFF cho phép hai khách đặt cùng giờ nếu cả hai nhân viên còn khả dụng.
+
+Trong MySQL Workbench, chọn schema test và đối chiếu dữ liệu trước/sau đặt hoặc hủy:
+
+```sql
+USE web_spa_test_qlda92_manual;
+SELECT DATABASE();
+SELECT nhanvien_id, ngay, gio_bat_dau, gio_ket_thuc, trang_thai
+FROM lichlamviec ORDER BY ngay, nhanvien_id;
+SELECT l.lichhen_id, l.nhanvien_id, l.ngay_gio_bat_dau, l.ngay_gio_ket_thuc,
+       l.trang_thai AS lich, o.trang_thai AS don
+FROM lichhen l
+JOIN ct_donhang c ON c.ctdh_id = l.ctdh_id
+JOIN donhang o ON o.donhang_id = c.donhang_id
+ORDER BY l.lichhen_id DESC LIMIT 10;
+SELECT lichhen_id, JSON_UNQUOTE(JSON_EXTRACT(noi_dung, '$.kind')) AS loai,
+       thoi_gian_du_kien, trang_thai
+FROM nhaclich ORDER BY nhaclich_id DESC LIMIT 20;
+```
+
+Chạy unit/HTTP không cần MySQL bằng `npm.cmd test`. Chạy hồi quy đặt lịch và seed bằng:
+
+```powershell
+node --test --test-concurrency=1 tests/integration/appointments.test.js tests/integration/booking-fixtures.test.js tests/integration/database-version.test.js
+```
+
+Các test tích hợp tạo schema test riêng. Để nghiệm thu, ghi lại đầu ra seed, kết quả giờ trống ở ba ngày, trạng thái lịch/đơn/nhắc trước và sau hủy, cùng tổng số test đạt.
+
 ## Setup website trên máy mới
 
 ### Có sẵn dữ liệu demo trên MySQL local
