@@ -16,9 +16,52 @@ import { BookingDetailCard } from '../features/booking/BookingDetailCard';
 import { clearContactDraft, readContactDraft, saveContactDraft } from '../features/booking/contactDraft';
 import { bookingHref, parseSelection, saveReceipt, slotState } from '../features/booking/model';
 
+import { getAvailability, getBookingService, isFutureSlot } from '../features/booking/availability';
+import type { BookingService } from '../features/booking/availability';
+import type { BookingSelection } from '../features/booking/model';
+import { apiRequest } from '../services/apiClient';
+
 const serviceIds = services.map(item => item.id);
 
 export function BookingConfirmationPage() {
+  const params = new URLSearchParams(window.location.search);
+  const serviceId = params.get('service') ?? '';
+  if (!/^[1-9]\d*$/.test(serviceId)) return <DemoBookingConfirmationPage />;
+  return <BookingPreview serviceId={serviceId} date={params.get('date') ?? ''} time={params.get('time') ?? ''} />;
+}
+
+function BookingPreview({ serviceId, date, time }: BookingSelection) {
+  const [preview, setPreview] = useState<{ service?: BookingService; message: string } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!isFutureSlot(date, time, new Date())) return;
+    Promise.all([getBookingService(apiRequest, serviceId), getAvailability(apiRequest, serviceId, date)]).then(([service, availability]) => {
+      if (!active) return;
+      if (!availability.times.includes(time) || !isFutureSlot(date, time, new Date())) {
+        setPreview({ message: 'Khung giờ vừa chọn hiện không khả dụng. Vui lòng chọn giờ khác.' });
+        return;
+      }
+      setPreview({
+        service: { ...service, price: availability.price, duration: availability.duration },
+        message: 'Đây là bản xem trước. Lịch hẹn chưa được tạo và khung giờ chưa được giữ.',
+      });
+    }).catch(() => { if (active) setPreview({ message: 'Không tải được thông tin lịch hẹn. Vui lòng quay lại và thử lại.' }); });
+    return () => { active = false; };
+  }, [serviceId, date, time]);
+
+  const selection = { serviceId, date, time };
+  const message = preview?.message ?? (isFutureSlot(date, time, new Date()) ? 'Đang kiểm tra khung giờ…' : 'Ngày hoặc khung giờ đã chọn không hợp lệ.');
+  const back = <Button className="booking-confirm-back" variant="secondary" label="Quay lại chọn ngày và giờ" href={bookingHref('/dat-lich', selection)} />;
+  return <BookingLayout kind="confirm" title="Xem trước lịch hẹn" subtitle="Kiểm tra dịch vụ, ngày và khung giờ đã chọn.">
+    {preview?.service ? <BookingDetailCard service={preview.service} selection={selection}>
+      <Text as="p" className="booking-muted">{message}</Text>
+      {back}
+    </BookingDetailCard> : <Stack className="booking-result-card"><Text as="p" role="status">{message}</Text>{back}</Stack>}
+  </BookingLayout>;
+}
+
+function DemoBookingConfirmationPage() {
   const [selection] = useState(() => parseSelection(new URLSearchParams(window.location.search), serviceIds));
   const { user } = useAuth();
   const contactEdited = useRef(false);
@@ -103,7 +146,7 @@ export function BookingConfirmationPage() {
     }
   }
 
-  return <BookingLayout kind="confirm" title="Xác nhận đặt lịch" subtitle="Kiểm tra thông tin của bạn trước khi xác nhận lịch hẹn.">
+  return <BookingLayout kind="confirm" title="Xác nhận đặt lịch" subtitle="Đây là luồng minh họa. Thao tác ở trang này không tạo lịch hẹn.">
     {selection && service ? <>
       <Stack className="booking-confirm-grid">
         <form id="booking-contact-form" className="booking-contact-card" aria-labelledby="booking-contact-title" onSubmit={submit} onBlur={blur} noValidate>
@@ -117,7 +160,7 @@ export function BookingConfirmationPage() {
         </form>
         <BookingDetailCard service={service} selection={selection}>
           <Stack className="booking-confirm-actions">
-            <Button className="spa-button booking-confirm-submit" label="Xác nhận đặt lịch" type="submit" form="booking-contact-form" isDisabled={!canSubmit} />
+            <Button className="spa-button booking-confirm-submit" label="Xác nhận minh họa" type="submit" form="booking-contact-form" isDisabled={!canSubmit} />
             <Button className="booking-confirm-back" variant="secondary" icon={<ArrowLeft size={18} aria-hidden="true" />} label="Quay lại chọn ngày và giờ" onClick={back} />
             {!slotAvailable ? <Text as="p" className="booking-error" role="status">Khung giờ đã qua. Vui lòng quay lại chọn lịch khác.</Text>
               : !canSubmit && <Text as="p" className="booking-muted">Điền đầy đủ thông tin liên hệ hợp lệ để xác nhận.</Text>}
