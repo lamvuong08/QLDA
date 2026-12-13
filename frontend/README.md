@@ -67,17 +67,13 @@ Kiểm thử tự động hợp đồng FE–BE: chạy `npm.cmd run test:auth:c
 
 Phạm vi tích hợp này là tài khoản và phân quyền. Dữ liệu minh họa của danh mục và gói liệu trình nằm ngoài luồng xác thực; luồng đặt lịch đã tích hợp API ở mục Đặt lịch hẹn bên dưới.
 
-## Lịch hẹn của tôi — giao diện QLDA-18
+## Lịch hẹn của tôi — xem và hủy lịch thật
 
-- Thiết kế nguồn: [C13 desktop](https://www.figma.com/design/OPpLak7caLuzGUMG80PGvG/AnMocSpa_v1?node-id=1-469), [M09 mobile](https://www.figma.com/design/OPpLak7caLuzGUMG80PGvG/AnMocSpa_v1?node-id=3-1255). Trang danh sách tại `/lich-hen`; header và nút “Xem lịch của tôi” sau đặt lịch đã dẫn đến trang này.
-- Trang đã được cải thiện UI/UX: tiêu đề và mô tả mới, nút Đặt lịch mới, header active, ba tab lớn có số lượng, thẻ gồm khối ngày / thông tin dịch vụ / trạng thái và thao tác. Nút Xem chi tiết và Hủy lịch nằm trong từng thẻ. Mobile xếp thẻ dọc, giữ nguyên tên và ngày giờ, có bộ lọc đầy đủ.
-- Tab Sắp tới dùng `BOOKED` (Đã đặt lịch), tab hoàn thành dùng `COMPLETED`, tab đã hủy dùng `CANCELLED`, đúng các giá trị hiện có trong schema lịch hẹn. Không dùng `CONFIRMED` của đơn hàng làm trạng thái lịch. Sắp tới sắp tăng dần ngày/giờ; hai tab lịch sử sắp giảm dần; bộ lọc không đổi thứ tự dữ liệu gốc.
-- `/lich-hen/LH-001` mở trang chi tiết hiện có. Hộp thoại hủy dùng chung, mặc định focus vào Giữ lịch hẹn, hỗ trợ Escape và trả focus về nút mở. Chỉ lịch `BOOKED` có cờ `cancellationAllowed=true` từ nguồn dữ liệu mới hiển thị thao tác hủy. Không tự đặt thời hạn hủy theo giờ; lịch hoàn thành/đã hủy không được hủy, kể cả khi cờ nguồn bị sai.
-- Nguồn mock tách tại `src/features/appointments/data.ts`, giữ ba ví dụ Figma và chỉ hiển thị các trường đã có; ngày mẫu được tính tương đối theo ngày Việt Nam để lịch Sắp tới không nằm trong quá khứ. Không hiển thị ghi chú kỹ thuật/mock trên UI khách hàng. Dữ liệu vẫn là mẫu, không phải lịch cá nhân hoặc lịch vừa đặt trong DB.
-- BE chưa có API danh sách, chi tiết hoặc hủy lịch hẹn cho khách hàng. Sau xác nhận hủy, FE thông báo chưa thể hủy trực tuyến và giữ nguyên dữ liệu, không giả lập thành công hoặc gọi endpoint tự đặt. Cần hợp đồng API và điều kiện hủy từ BE trước khi vận hành thực tế.
-- `useAppointments` có trạng thái loading/error/ready, hỗ trợ hủy yêu cầu khi unmount và thử lại. Có skeleton, empty state riêng từng tab và error state an toàn. Mock không tạo độ trễ hoặc lỗi ngẫu nhiên; các trạng thái này được kiểm tra với nguồn dữ liệu tiêm vào khi kiểm thử.
-- Footer giữ nội dung và kiểu hiển thị cũ, hiện cả trên mobile; layout flex đẩy footer xuống đáy viewport mà không fixed hoặc đặt chiều cao trang cố định. CSS chỉ tác động phạm vi lịch hẹn.
-- Không thêm dependency hoặc sửa BE. Kiểm tra: `npm.cmd test`, `npm.cmd run build`; riêng logic lịch hẹn: `node --experimental-strip-types --test tests/appointments.test.mjs`. Dự án chưa cấu hình lint. [Báo cáo thay đổi và phối hợp BE](docs/appointments-ui-review.md).
+- Mở `/lich-hen` bằng tài khoản CUSTOMER để xem các lịch của chính mình. Trang danh sách và chi tiết lấy từ `GET /api/appointments` và `GET /api/appointments/:id`. URL chi tiết dùng ID số. Giao diện hiển thị mã lịch do API trả về.
+- Tab Sắp tới gồm lịch đã đặt, đã tiếp nhận và đang thực hiện. Tab Đã kết thúc gồm lịch hoàn thành và không đến. Tab Đã hủy hiển thị lịch đã hủy.
+- Nút **Hủy lịch hẹn** chỉ hiện cho lịch `BOOKED` có `cancellationAllowed=true`. Hộp thoại gửi `POST /api/appointments/:id/cancel` qua API client sử dụng cookie và CSRF. Chỉ cập nhật giao diện khi Backend trả lịch `CANCELLED`. Lỗi mạng hoặc từ chối hủy hiển thị ngay trong hộp thoại.
+- Nghiệm thu QLDA-18 trên [schema test riêng](../docs/03-design/api/appointments-api.md#nghiệm-thu-trên-windows). Nối Frontend với Backend test qua `VITE_API_BASE_URL=http://localhost:5001/api`, đăng nhập CUSTOMER test, tạo lịch chưa thanh toán còn ít nhất 2 giờ và hủy tại danh sách hoặc chi tiết. Kiểm tra Network trả `200`, lịch xuất hiện ở tab Đã hủy, đơn và nhắc lịch chờ chuyển `CANCELLED`, và giờ khả dụng trở lại nếu ca còn trống. Kiểm tra đường dẫn lịch của khách khác với tài khoản test thứ hai.
+- Hồi quy Frontend chạy `npm.cmd test` và `npm.cmd run build`. Kiểm thử MySQL chạy từ Backend bằng `node --test tests/integration/appointments.test.js`.
 
 ## Đặt lịch hẹn — tích hợp API (QLDA-36 + QLDA-95)
 
@@ -87,7 +83,7 @@ Luồng đặt lịch dịch vụ lẻ gọi API thật của QLDA-30 theo [cont
 - `/dat-lich/xac-nhan`: cần đăng nhập tài khoản **CUSTOMER** (API chỉ cho CUSTOMER đặt lịch). Chưa đăng nhập → nút "Đăng nhập để đặt lịch" với `next` giữ nguyên lựa chọn; tài khoản STAFF/ADMIN được báo không đặt được. Thông tin liên hệ hiển thị từ tài khoản (API dùng email tài khoản để gửi xác nhận/nhắc lịch), sửa tại `/ho-so`.
 - Xác nhận gửi `POST /api/appointments` kèm `Idempotency-Key`. Cùng một lựa chọn dùng lại cùng key (lưu trong `sessionStorage`, khóa `an-moc:booking-idempotency:v1`, chỉ gồm lựa chọn và key) nên bấm lại sau lỗi mạng/timeout không tạo hai lịch; lựa chọn mới dùng key mới.
 - Lỗi: `409 SLOT_UNAVAILABLE` → `/dat-lich/khung-gio-da-kin` (C25/M22) gợi ý tối đa 3 giờ trống thật cùng ngày; `CUSTOMER_SCHEDULE_CONFLICT`, `BOOKING_BUSY`, `IDEMPOTENCY_KEY_CONFLICT`, lỗi mạng… hiển thị thông báo tiếng Việt ngay dưới nút; 401 chuyển sang đăng nhập.
-- `/dat-lich/thanh-cong?id=<id>` (C12/M21): đọc lại lịch bằng `GET /api/appointments/:id` (chỉ chủ lịch xem được) và hiện mã lịch, dịch vụ, ngày giờ, kỹ thuật viên, chi phí. Nút "Xem lịch của tôi" dẫn tới `/lich-hen` (danh sách của QLDA-93, hiện vẫn là dữ liệu mẫu — tích hợp danh sách/hủy lịch thuộc nhiệm vụ khác).
+- `/dat-lich/thanh-cong?id=<id>` (C12/M21): đọc lại lịch bằng `GET /api/appointments/:id` (chỉ chủ lịch xem được) và hiện mã lịch, dịch vụ, ngày giờ, kỹ thuật viên, chi phí. Nút "Xem lịch của tôi" dẫn tới `/lich-hen` (danh sách lịch thật của tài khoản).
 - `BookingDetailCard` và `BookingSummary` hiển thị dịch vụ từ API. Danh mục chưa có ảnh (`hinh_anh` NULL) dùng ảnh minh họa theo danh mục (`serviceImage.ts`).
 - Thanh toán 100% tại spa; trang không thu tiền. Không còn chế độ minh họa (`LH-DEMO-`, `demoControls`, bản nháp liên hệ đã bỏ).
 - `npm test` (`tests/booking.test.mjs`) kiểm tra múi giờ, URL, nhóm giờ, map dữ liệu dịch vụ/giờ trống/lịch hẹn qua allowlist, CSRF + `Idempotency-Key` khi đặt, tái sử dụng key và thông báo lỗi.

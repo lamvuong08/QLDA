@@ -11,7 +11,7 @@ import type { Appointment, AppointmentsState, AppointmentTab } from './model';
 
 const emptyMessages = {
   upcoming: { title: 'Bạn chưa có lịch hẹn sắp tới', description: 'Dành một khoảng thời gian chăm sóc bản thân tại An Mộc Spa.' },
-  completed: { title: 'Chưa có lịch hẹn đã hoàn thành', description: 'Các buổi chăm sóc đã hoàn thành sẽ được lưu lại tại đây.' },
+  completed: { title: 'Chưa có lịch hẹn đã kết thúc', description: 'Các lịch đã hoàn thành hoặc khách không đến sẽ hiển thị tại đây.' },
   cancelled: { title: 'Chưa có lịch hẹn đã hủy', description: 'Các lịch hẹn bạn đã hủy sẽ được hiển thị tại đây.' },
 };
 type Props = { state: AppointmentsState; tab: AppointmentTab; onCancel: (item: Appointment) => void; onRetry: () => void };

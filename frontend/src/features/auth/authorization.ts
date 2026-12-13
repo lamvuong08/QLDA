@@ -10,6 +10,7 @@ export function loginDestination(next: string | null, role: UserRole) {
   const path = url.pathname.replace(/\/+$/, '') || '/';
   if (path === '/quan-tri' && role !== 'ADMIN') return roleHome(role);
   if (path === '/nhan-vien' && role !== 'STAFF') return roleHome(role);
+  if (path === '/lich-hen' || /^\/lich-hen\/[1-9]\d*$/.test(path)) return role === 'CUSTOMER' ? path + url.search : roleHome(role);
   if (!['/', '/ho-so', '/nhan-vien', '/quan-tri', '/dich-vu', '/goi-lieu-trinh', '/dat-lich', '/dat-lich/xac-nhan'].includes(path) && !/^\/(?:dich-vu|goi-lieu-trinh)\/[^/]+$/.test(path)) return roleHome(role);
   return path + url.search;
 }

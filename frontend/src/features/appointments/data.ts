@@ -1,32 +1,62 @@
-import type { Appointment, AppointmentLoader } from './model.ts';
+import { ApiError, apiRequest } from '../../services/apiClient.ts';
+import type { ApiRequest } from '../../services/apiClient.ts';
+import { getAppointment, parseAppointment } from '../booking/booking.api.ts';
+import type { Appointment as ApiAppointment } from '../booking/booking.api.ts';
+import { appointmentStatuses } from './model.ts';
+import type { Appointment, AppointmentStatus } from './model.ts';
 
-function vietnamToday() {
-  const parts = new Intl.DateTimeFormat('en', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
-  const get = (name: string) => parts.find(part => part.type === name)!.value;
-  return `${get('year')}-${get('month')}-${get('day')}`;
-}
-
-export function createAppointmentExamples(today = vietnamToday()): readonly Appointment[] {
-  const dateAt = (offset: number) => {
-    const date = new Date(`${today}T12:00:00Z`);
-    date.setUTCDate(date.getUTCDate() + offset);
-    return date.toISOString().slice(0, 10);
+function toAppointment(row: ApiAppointment): Appointment {
+  if (!Object.hasOwn(appointmentStatuses, row.status)) throw new ApiError(200, 'INVALID_RESPONSE');
+  return {
+    id: String(row.id), code: row.code, service: row.serviceName, date: row.date, time: row.time,
+    endTime: row.endTime, durationMinutes: row.durationMinutes, staffName: row.staffName, price: row.price,
+    status: row.status as AppointmentStatus, cancellationAllowed: row.cancellationAllowed,
   };
-  // Existing Figma examples, isolated from real account/booking data. Relative
-  // dates keep the upcoming sample in the future. Unknown fields stay absent.
-  return [
-    {
-      id: 'LH-001', service: 'Massage thư giãn', date: dateAt(2), time: '09:00', status: 'BOOKED',
-      durationMinutes: 60, endTime: '10:00', staffName: 'Nguyễn An', roomName: 'Phòng 01', price: '450.000 đ', cancellationAllowed: true,
-    },
-    { id: 'LH-002', service: 'Dưỡng sinh', date: dateAt(-8), time: '14:00', status: 'COMPLETED' },
-    { id: 'LH-003', service: 'Chăm sóc da', date: dateAt(-11), time: '10:30', status: 'CANCELLED' },
-  ];
 }
 
-// No invented endpoint or artificial delay. Replace this source when a
-// customer appointment API contract is available in BE.
-export const loadAppointments: AppointmentLoader = async signal => {
-  signal.throwIfAborted();
-  return createAppointmentExamples();
-};
+type AppointmentPage = { items: unknown[]; page: number; hasMore: boolean };
+const pageLimit = 100;
+
+export async function loadAppointments(signal: AbortSignal, request: ApiRequest = apiRequest): Promise<Appointment[]> {
+  const items = new Map<string, Appointment>();
+  for (let page = 1; page <= 10000; page++) {
+    signal.throwIfAborted();
+    const result = await request<AppointmentPage>('/appointments?page=' + page + '&limit=' + pageLimit);
+    signal.throwIfAborted();
+    const data = result.body.data;
+    if (data?.page !== page || !Array.isArray(data.items) || typeof data.hasMore !== 'boolean'
+      || (data.hasMore && data.items.length !== pageLimit)) throw new ApiError(result.status, 'INVALID_RESPONSE');
+    for (const value of data.items) {
+      const item = toAppointment(parseAppointment(value));
+      items.set(item.id, item);
+    }
+    if (!data.hasMore) return [...items.values()];
+  }
+  throw new ApiError(200, 'INVALID_RESPONSE');
+}
+
+export async function loadAppointment(id: string, request: ApiRequest = apiRequest) {
+  const item = toAppointment(await getAppointment(id, request));
+  if (item.id !== id) throw new ApiError(200, 'INVALID_RESPONSE');
+  return item;
+}
+
+export async function cancelAppointment(id: string, request: ApiRequest = apiRequest) {
+  if (!/^[1-9]\d*$/.test(id)) throw new ApiError(404, 'NOT_FOUND');
+  const result = await request<unknown>('/appointments/' + id + '/cancel', { method: 'POST', body: {} });
+  const item = toAppointment(parseAppointment(result.body.data));
+  if (result.status !== 200 || item.id !== id || item.status !== 'CANCELLED') {
+    throw new ApiError(result.status, 'INVALID_RESPONSE');
+  }
+  return item;
+}
+
+export function cancellationErrorMessage(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.code === 'CANCELLATION_NOT_ALLOWED') return 'Lịch này không còn đủ điều kiện tự hủy. Vui lòng liên hệ An Mộc Spa.';
+    if (error.status === 401 || error.code.startsWith('CSRF_')) return 'Phiên làm việc đã thay đổi. Vui lòng tải lại trang và đăng nhập nếu được yêu cầu.';
+    if (error.status === 404) return 'Không tìm thấy lịch hẹn. Vui lòng tải lại danh sách.';
+    if (error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT') return 'Chưa nhận được kết quả hủy. Bạn có thể thử lại hoặc tải lại trang để kiểm tra trạng thái.';
+  }
+  return 'Chưa hủy được lịch hẹn. Vui lòng thử lại sau ít phút.';
+}

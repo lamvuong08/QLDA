@@ -27,9 +27,9 @@ export function App() {
   if (path === '/nhan-vien') return <ProtectedRoute roles={['STAFF']}>{() => <RoleHomePage role="STAFF" />}</ProtectedRoute>;
   if (path === '/quan-tri') return <ProtectedRoute roles={['ADMIN']}>{() => <RoleHomePage role="ADMIN" />}</ProtectedRoute>;
   if (path === '/ho-so') return <ProfileGate />;
-  if (path === '/lich-hen') return <AppointmentsPage />;
+  if (path === '/lich-hen') return <ProtectedRoute roles={['CUSTOMER']}>{user => <AppointmentsPage key={user.user_id} />}</ProtectedRoute>;
   const appointmentMatch = /^\/lich-hen\/([^/]+)$/.exec(path);
-  if (appointmentMatch) return <AppointmentDetailPage id={appointmentMatch[1]} />;
+  if (appointmentMatch) return <ProtectedRoute roles={['CUSTOMER']}>{user => <AppointmentDetailPage key={user.user_id + ':' + appointmentMatch[1]} id={appointmentMatch[1]} />}</ProtectedRoute>;
   if (path === '/dat-lich') return <Suspense fallback={<p role="status">Đang tải lịch hẹn…</p>}><BookingPage /></Suspense>;
   if (path === '/dat-lich/xac-nhan') return <BookingConfirmationPage />;
   if (path === '/dat-lich/thanh-cong') return <BookingSuccessPage />;
