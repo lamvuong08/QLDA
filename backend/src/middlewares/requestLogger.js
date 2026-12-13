@@ -6,13 +6,16 @@ const apiRoutes = new Set([
   '/api/health', '/auth/csrf', '/auth/register', '/auth/login', '/auth/logout',
   '/auth/forgot-password', '/auth/reset-password', '/auth/workspaces/staff', '/auth/workspaces/admin',
   '/users/me', '/users/me/password', '/categories', '/categories/:id',
-  '/services', '/services/:id', '/packages', '/packages/:id',
+  '/services', '/services/:id', '/packages', '/packages/:id', '/services/:id/available-slots',
+  '/appointments', '/appointments/:id', '/appointments/:id/cancel',
 ]);
 const errorCodes = new Set([
   'VALIDATION_ERROR', 'INVALID_JSON', 'BODY_TOO_LARGE', 'DUPLICATE_EMAIL',
   'UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND', 'RATE_LIMITED', 'INTERNAL_ERROR',
   'INVALID_AUTH_COOKIES', 'INVALID_AUTH_MODE', 'AMBIGUOUS_AUTH', 'CSRF_ORIGIN',
   'CSRF_INVALID', 'JSON_REQUIRED', 'COOKIE_MODE_REQUIRED', 'MAIL_UNAVAILABLE', 'INVALID_RESET_TOKEN',
+  'SLOT_UNAVAILABLE', 'BOOKING_BUSY', 'CUSTOMER_SCHEDULE_CONFLICT',
+  'CANCELLATION_NOT_ALLOWED', 'IDEMPOTENCY_KEY_CONFLICT',
 ]);
 
 export const writeRequestLog = entry => console.log(JSON.stringify(entry));

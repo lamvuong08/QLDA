@@ -100,3 +100,7 @@ Trong VS Code, mở đúng thư mục `New folder (2)\QLDA`. Dùng `git rev-pars
 | 1.5.3.6 · 2 giờ | Swagger UI mở được trong Chrome headless. Hai OpenAPI tương ứng 11 operation tài khoản và 6 operation catalog. HTTP test xác nhận CSP, tài nguyên local, production 404, log tương quan request và bảo vệ dữ liệu nhạy cảm. |
 
 Kết quả chạy trên nền QLDA-85 `f56cef9` với thay đổi QLDA-86. Coverage Backend 99,86% dòng, 93,80% nhánh, 96,90% hàm. Newman 88 request, 348 assertion đạt. Frontend 79/79. Postman Desktop GUI và nhóm Postman tùy chọn chưa chạy trong lượt này. Phạm vi Swagger dựa trên route có thật ở nền kiểm thử; QLDA-89 nằm ở nhánh riêng.
+
+## QLDA-30 · API khung giờ và lịch hẹn
+
+Xem [contract và hướng dẫn nghiệm thu QLDA-30](../docs/03-design/api/appointments-api.md) để chạy Swagger, Postman và MySQL Integration trên schema test.

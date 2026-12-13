@@ -26,14 +26,15 @@ export function createDocsRouter() {
   for (const file of ['swagger-ui.css', 'swagger-ui-bundle.js', 'swagger-ui-standalone-preset.js']) {
     router.get('/' + file, (_req, res) => res.sendFile(join(assets, file)));
   }
-  for (const file of ['account.openapi.json', 'service-catalog.openapi.json']) {
+  for (const file of ['account.openapi.json', 'service-catalog.openapi.json', 'appointments.openapi.json']) {
     router.get('/' + file, (_req, res) => res.sendFile(join(docs, file)));
   }
   router.get('/init.js', (_req, res) => res.type('js').send(`SwaggerUIBundle({
   dom_id: '#swagger-ui',
   urls: [
     { url: '/api/docs/account.openapi.json', name: 'Tài khoản và phân quyền' },
-    { url: '/api/docs/service-catalog.openapi.json', name: 'Danh mục, dịch vụ và gói' }
+    { url: '/api/docs/service-catalog.openapi.json', name: 'Danh mục, dịch vụ và gói' },
+    { url: '/api/docs/appointments.openapi.json', name: 'Khung giờ và lịch hẹn' }
   ],
   presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
   layout: 'StandaloneLayout',

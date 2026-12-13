@@ -79,6 +79,22 @@ Runner hiện có một phiên bản `001-v3-baseline`. Nó tạo bảng nếu s
 
 ## Setup website trên máy mới
 
+### Có sẵn dữ liệu demo trên MySQL local
+
+Ở thư mục `backend`, cài dependency bằng `npm.cmd ci`. Tạo `.env` từ `.env.example` nếu chưa có. Giữ `NODE_ENV=development`, `DB_NAME=web_spa_v3`, `DB_HOST=127.0.0.1`, `PORT=5000` và điền thông tin MySQL cùng JWT secret riêng. Bật `ALLOW_LOCAL_ACCOUNT_SEED=true` và giữ `MAIL_MODE=disabled`. Với tài khoản mẫu mới, `.env.example` đặt `LOCAL_ACCOUNT_SEED_PASSWORD=12345678`; có thể thay nếu muốn mật khẩu demo riêng.
+
+```powershell
+npm.cmd run setup:local
+npm.cmd run dev
+```
+
+`setup:local` kiểm tra hoặc tạo baseline V3, thêm catalog DEMO29, hai CUSTOMER mẫu (`custom@gmail.com`, `custom2@gmail.com`), một STAFF, một ADMIN và ca STAFF 09:00–12:00 ngày mai theo giờ Việt Nam. Lệnh chỉ chạy trên MySQL development trực tiếp trên máy cá nhân. Chạy lại trong cùng ngày giữ mật khẩu, vai trò, giá và ca làm đã có. Nếu tài khoản mẫu đã có, mật khẩu hiện tại tiếp tục được dùng. Mỗi lần chạy vào ngày khác chuẩn bị ca cho ngày mai của ngày đó.
+
+Kết quả in `booking_date`, `booking_service_id`, `customer_email` và `second_customer_email` để nhóm nhập vào Postman. Khi thử hai khách tranh chỗ, dùng `race_email_b=custom2@gmail.com` và `race_password_b` bằng mật khẩu mẫu local. Dùng `base_url=http://localhost:5000`, `booking_customer_email=custom@gmail.com` và đặt `fixture_password` theo mật khẩu tài khoản CUSTOMER local. Giữ các biến này trong environment local riêng. Nếu chạy collection trên schema này, các lượt đặt/hủy sẽ lưu lịch sử trong `web_spa_v3` local. Dùng schema test riêng ở phần trên khi cần tách dữ liệu nghiệm thu khỏi dữ liệu dev.
+
+### Setup từng phần
+
+
 1. Clone hoặc pull nhánh đã tích hợp QLDA-85. Chuẩn bị Node.js 22 trở lên và bật MySQL local. Mở PowerShell tại thư mục gốc của repo.
 
    ```powershell
@@ -104,7 +120,7 @@ Runner hiện có một phiên bản `001-v3-baseline`. Nó tạo bảng nếu s
 
    ```env
    ALLOW_LOCAL_ACCOUNT_SEED=true
-   LOCAL_ACCOUNT_SEED_PASSWORD=
+   LOCAL_ACCOUNT_SEED_PASSWORD=12345678
    ```
 
    Sau khi migration thành công, chạy ở thư mục `backend`.
@@ -116,7 +132,7 @@ Runner hiện có một phiên bản `001-v3-baseline`. Nó tạo bảng nếu s
 
    Nếu không cần tài khoản mẫu, chỉ chạy `npm.cmd run dev`.
 
-   Chế độ này chỉ nhận `NODE_ENV=development`, `DB_NAME=web_spa_v3` và địa chỉ MySQL loopback. MySQL phải chạy trực tiếp trên cùng máy và báo hostname trùng với máy đang chạy lệnh. Không bật cờ trên staging hoặc production. Có thể đặt lại `ALLOW_LOCAL_ACCOUNT_SEED=false` sau khi tạo tài khoản.
+   Chế độ này chỉ nhận `NODE_ENV=development`, `DB_NAME=web_spa_v3` và địa chỉ MySQL loopback. MySQL phải chạy trực tiếp trên cùng máy và báo hostname trùng với máy đang chạy lệnh. Seed yêu cầu `MAIL_MODE=disabled`. Không bật cờ trên staging hoặc production. Có thể đặt lại `ALLOW_LOCAL_ACCOUNT_SEED=false` sau khi tạo tài khoản.
 
    Lệnh chỉ thêm tài khoản còn thiếu, băm mật khẩu bằng bcrypt và giữ nguyên mọi bản ghi trùng email. Nếu tài khoản mẫu đã có, dùng mật khẩu và vai trò hiện tại của tài khoản đó. Catalog DEMO29 vẫn dùng quy trình schema test ở trên.
 
@@ -134,9 +150,9 @@ Runner hiện có một phiên bản `001-v3-baseline`. Nó tạo bảng nếu s
 
    | Vai trò | Email mẫu | Trang sau đăng nhập |
    |---|---|---|
-   | CUSTOMER | `qlda28-fixture-customer@example.test` | `/ho-so` |
-   | STAFF | `qlda28-fixture-staff@example.test` | `/nhan-vien` |
-   | ADMIN | `qlda28-fixture-admin@example.test` | `/quan-tri` |
+   | CUSTOMER | `custom@gmail.com` | `/ho-so` |
+   | STAFF | `staff@gmail.com` | `/nhan-vien` |
+   | ADMIN | `admin@gmail.com` | `/quan-tri` |
 
 
 **Lưu ý cấu hình test.** `--test` chọn file `backend/.env.test` và yêu cầu `NODE_ENV=test` cùng tên schema `web_spa_test[_suffix]`. Biến môi trường đã có trong terminal vẫn ưu tiên hơn file, kể cả host và port MySQL. Dùng terminal mới với môi trường sạch và kiểm tra `db:status -- --test` trước khi ghi. File cấu hình thật giữ ở local. Các file `.env.example` và `.env.test.example` chỉ chứa mẫu, giá trị bí mật để trống.
