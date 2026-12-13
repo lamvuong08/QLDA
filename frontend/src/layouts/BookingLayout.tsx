@@ -24,9 +24,6 @@ export function BookingLayout({ kind, title, mobileTitle, subtitle, mobileSubtit
         </Stack>
         {(kind === 'select' || kind === 'confirm') && <BookingStepper currentStep={currentStep ?? (kind === 'confirm' ? 3 : 2)} />}
         {children}
-        <aside className="booking-demo-note" aria-label="Chế độ minh họa">
-          <Text as="p">{kind === 'confirm' ? 'Bản xem trước · Lịch hẹn chỉ được mô phỏng, chưa được lưu vào hệ thống.' : 'Chế độ minh họa · Khung giờ và kết quả chỉ để xem thử. Chưa tạo lịch thật, chưa gửi email. Chỉ dùng thông tin thử nghiệm.'}</Text>
-        </aside>
       </main>
     </CustomerLayout>
     <FeatureNotice dialogRef={notice.dialogRef} message={notice.message} />
