@@ -1,0 +1,29 @@
+import { hashPassword } from '../src/utils/password.js';
+
+export function validateFixturePassword(password, variable = 'TEST_ACCOUNT_PASSWORD', file = '.env.test') {
+  if (!password || !password.trim() || [...password].length < 8 || Buffer.byteLength(password) > 72) {
+    throw new Error('Điền ' + variable + ' hợp lệ trong ' + file);
+  }
+}
+
+export async function seedTestAccounts(connection, password, { reset = false, skipExisting = false } = {}) {
+  validateFixturePassword(password);
+  const hash = await hashPassword(password);
+  const emails = [];
+  for (const role of ['CUSTOMER', 'STAFF', 'ADMIN']) {
+    const email = 'qlda28-fixture-' + role.toLowerCase() + '@example.test';
+    const phone = '0901234567';
+    const values = [email, hash, 'QLDA28 fixture ' + role, phone, role];
+    const suffix = reset
+      ? ' ON DUPLICATE KEY UPDATE password_hash = ?, sdt = ?, role = ?, trang_thai = 1, reset_token_hash = NULL, reset_token_expires_at = NULL'
+      : ' ON DUPLICATE KEY UPDATE user_id = user_id';
+    if (reset) values.push(hash, phone, role);
+    if (skipExisting) {
+      const [rows] = await connection.execute('SELECT user_id FROM `user` WHERE email = ?', [email]);
+      if (rows.length) continue;
+    }
+    await connection.execute('INSERT INTO `user` (email, password_hash, ho_ten, sdt, role, trang_thai) VALUES (?, ?, ?, ?, ?, 1)' + (skipExisting ? '' : suffix), values);
+    emails.push({ role, email });
+  }
+  return emails;
+}
