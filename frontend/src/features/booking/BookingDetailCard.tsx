@@ -3,17 +3,18 @@ import { CalendarDays, Clock, Info, Wallet } from 'lucide-react';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Text } from '@astryxdesign/core/Text';
-import type { SpaService } from '../catalog/data';
+import type { BookingService } from './booking.api';
+import { serviceImage } from './serviceImage';
 import { displayDate, endTime } from './model';
 import type { BookingSelection } from './model';
 
 export function BookingDetailCard({ service, selection, children }: {
-  service: SpaService; selection: BookingSelection; children: ReactNode;
+  service: BookingService; selection: BookingSelection; children: ReactNode;
 }) {
   return <section className="booking-details-card" aria-labelledby="booking-details-title">
     <Heading level={2} id="booking-details-title" className="booking-details-title">Chi tiết lịch hẹn</Heading>
     <Stack className="booking-detail-service">
-      <img src={service.image} alt={service.alt} width="88" height="80" />
+      <img src={serviceImage(service)} alt="" width="88" height="80" />
       <Stack className="booking-service-copy">
         <Heading level={3} className="booking-service-name">{service.title}</Heading>
         <Text className="booking-muted">{service.duration} phút</Text>

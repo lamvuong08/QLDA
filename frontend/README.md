@@ -65,7 +65,7 @@ Mở địa chỉ local mà Vite in ra (mặc định http://localhost:5173, c�
 
 Kiểm thử tự động hợp đồng FE–BE: chạy `npm.cmd run test:auth:contract` trong `frontend`. Lệnh cần dependency của cả hai thư mục đã được cài bằng `npm.cmd ci`; chỉ đọc và sử dụng app/handler BE hiện có, chạy HTTP trên cổng ngẫu nhiên với repository kiểm thử trong bộ nhớ. Các ca kiểm tra bao gồm đăng ký, email trùng, sai mật khẩu, cookie/CSRF, khôi phục phiên, đăng xuất, ba vai trò, thay đổi quyền và khóa tài khoản. Không kết nối MySQL, không đọc `.env`, không tạo tài khoản trong DB thật. Đây là kiểm thử hợp đồng qua HTTP, chưa thay thế kiểm thử giao diện trên trình duyệt với MySQL thật.
 
-Phạm vi tích hợp này là tài khoản và phân quyền. Dữ liệu minh họa của danh mục, gói liệu trình và luồng đặt lịch nằm ngoài luồng xác thực; API đặt lịch chưa có trong BE hiện tại.
+Phạm vi tích hợp này là tài khoản và phân quyền. Dữ liệu minh họa của danh mục và gói liệu trình nằm ngoài luồng xác thực; luồng đặt lịch đã tích hợp API ở mục Đặt lịch hẹn bên dưới.
 
 ## Lịch hẹn của tôi — giao diện QLDA-18
 
@@ -79,25 +79,26 @@ Phạm vi tích hợp này là tài khoản và phân quyền. Dữ liệu minh 
 - Footer giữ nội dung và kiểu hiển thị cũ, hiện cả trên mobile; layout flex đẩy footer xuống đáy viewport mà không fixed hoặc đặt chiều cao trang cố định. CSS chỉ tác động phạm vi lịch hẹn.
 - Không thêm dependency hoặc sửa BE. Kiểm tra: `npm.cmd test`, `npm.cmd run build`; riêng logic lịch hẹn: `node --experimental-strip-types --test tests/appointments.test.mjs`. Dự án chưa cấu hình lint. [Báo cáo thay đổi và phối hợp BE](docs/appointments-ui-review.md).
 
-## Đặt lịch hẹn — giao diện minh họa
+## Đặt lịch hẹn — tích hợp API (QLDA-36 + QLDA-95)
 
-- `/dat-lich`: chọn dịch vụ, ngày và giờ theo C10/M07. Calendar dùng Astryx, bắt đầu tuần từ thứ Hai, hỗ trợ chuyển tháng và bàn phím. Desktop có lịch và giờ cạnh nhau, thanh tóm tắt bên dưới; mobile xếp một cột. Tái sử dụng `CustomerHeader`, `CustomerFooter` và ảnh dịch vụ hiện có.
-- `/dat-lich/xac-nhan`: form liên hệ bên trái và chi tiết lịch hẹn bên phải theo tỷ lệ 60:40; dưới 896px xếp form trước, chi tiết sau. Prefill từ bản nháp của tab hoặc thông tin tài khoản CUSTOMER thật nếu có; không ghi đè dữ liệu khách đang sửa. Giữ họ tên/email/điện thoại trên cả mobile để kiểm tra và sửa đủ thông tin.
-- `/dat-lich/thanh-cong`: kết quả theo C12/M21, chỉ hiện khi tab có kết quả minh họa đã xác nhận. Mã có tiền tố `LH-DEMO-`; tải lại trang không tạo thêm kết quả. Nút Xem lịch của tôi dẫn tới `/lich-hen`; danh sách mẫu hiện chưa đồng bộ biên nhận đặt lịch của tab hoặc DB.
-- `/dat-lich/khung-gio-da-kin`: nhánh C25/M22, cho chọn giờ thay thế và giữ dịch vụ/ngày. Công cụ mô phỏng chỉ có trong development khi thêm `&demoControls=1` vào URL xác nhận hợp lệ, sau đó mở “Công cụ kiểm thử giao diện”. Mặc định và bản production không hiển thị checkbox. Không giả lập lỗi ngẫu nhiên hoặc khẳng định tồn kho giờ thực tế.
-- Ngày/giờ hiện tại lấy theo `Asia/Ho_Chi_Minh`. Ngày đã qua, giờ đã qua và giờ kín bị chặn; truy cập trực tiếp bước xác nhận với tham số thiếu/sai hiển thị hướng dẫn chọn lại. Ngày trong Figma là dữ liệu mẫu, không hardcode làm ngày đặt mặc định.
-- Lưới giờ mẫu 09:00–22:30, cách 30 phút; giờ kín mẫu từ Figma. Chưa xác định chính sách giờ hoạt động thật. Thời lượng/giá lấy từ danh mục hiện có, giờ kết thúc tính theo dịch vụ.
-- **Chỉ frontend demo:** chưa tạo lịch thật, chưa gửi email, chưa tích hợp API đặt lịch hay thanh toán; QLDA-13 chỉ bổ sung nguồn liên hệ từ tài khoản thật. Kết quả gần nhất của tab lưu ở `sessionStorage`, khóa `an-moc:demo-booking:v1`, chỉ gồm chế độ demo/mã/dịch vụ/ngày/giờ; kết quả không chứa thông tin liên hệ. Nếu trình duyệt chặn lưu trữ, hiển thị lỗi thay vì báo thành công.
-- Bản nháp liên hệ riêng tại `an-moc:booking-contact-draft:v1` trong `sessionStorage` của tab, chỉ giữ họ tên/email/điện thoại khi chỉnh form để quay lại bước trước không mất dữ liệu (kể cả nhập chưa xong). Bản nháp được xóa khi xác nhận mô phỏng thành công; không thay đổi hồ sơ, không đưa liên hệ vào URL, không dùng LocalStorage. Nếu lưu trữ bị chặn, nút quay lại hiển thị lỗi và giữ nguyên form.
-- `BookingDetailCard` gom ảnh dịch vụ, thời lượng, ngày/giờ, thanh toán tại spa và tổng chi phí. Nút xác nhận ở cuối card liên kết với form bằng thuộc tính `form`, khóa khi dữ liệu không hợp lệ hoặc giờ đã qua; lỗi từng trường xuất hiện khi rời ô nhập. Tái sử dụng `AccountField`, `validateProfile`, `BookingStepper`, dữ liệu và cách định dạng giá hiện có.
-- Logic tại `src/features/booking/model.ts`, bố cục tại `src/layouts/BookingLayout.tsx`, các trang `Booking*.tsx`, CSS riêng `src/styles/booking.css`. `npm test` kiểm tra múi giờ, ngày hợp lệ, khung giờ, điều kiện chuyển bước, thời lượng và giới hạn dữ liệu lưu.
+Luồng đặt lịch dịch vụ lẻ gọi API thật của QLDA-30 theo [contract](../docs/03-design/api/appointments-api.md). Adapter tại `src/features/booking/booking.api.ts`; cookie và CSRF do `apiClient` xử lý.
+
+- `/dat-lich` (C10/M07): danh sách dịch vụ lấy từ `GET /api/services` (QLDA-29) với ID số thật `dichvu_id`; giờ trống lấy từ `GET /api/services/:id/available-slots?date=`. Chỉ hiển thị giờ còn trống (bước 30 phút, nằm trọn trong ca làm), nhóm sáng/chiều/tối; giờ đã qua bị loại theo `Asia/Ho_Chi_Minh` và danh sách được tải lại khi quay lại tab. Ngày không còn giờ trống hiện hướng dẫn chọn ngày khác. URL `?service=<id>&date=&time=` giữ lựa chọn; ID không có trong danh mục thì chọn dịch vụ đầu tiên.
+- `/dat-lich/xac-nhan`: cần đăng nhập tài khoản **CUSTOMER** (API chỉ cho CUSTOMER đặt lịch). Chưa đăng nhập → nút "Đăng nhập để đặt lịch" với `next` giữ nguyên lựa chọn; tài khoản STAFF/ADMIN được báo không đặt được. Thông tin liên hệ hiển thị từ tài khoản (API dùng email tài khoản để gửi xác nhận/nhắc lịch), sửa tại `/ho-so`.
+- Xác nhận gửi `POST /api/appointments` kèm `Idempotency-Key`. Cùng một lựa chọn dùng lại cùng key (lưu trong `sessionStorage`, khóa `an-moc:booking-idempotency:v1`, chỉ gồm lựa chọn và key) nên bấm lại sau lỗi mạng/timeout không tạo hai lịch; lựa chọn mới dùng key mới.
+- Lỗi: `409 SLOT_UNAVAILABLE` → `/dat-lich/khung-gio-da-kin` (C25/M22) gợi ý tối đa 3 giờ trống thật cùng ngày; `CUSTOMER_SCHEDULE_CONFLICT`, `BOOKING_BUSY`, `IDEMPOTENCY_KEY_CONFLICT`, lỗi mạng… hiển thị thông báo tiếng Việt ngay dưới nút; 401 chuyển sang đăng nhập.
+- `/dat-lich/thanh-cong?id=<id>` (C12/M21): đọc lại lịch bằng `GET /api/appointments/:id` (chỉ chủ lịch xem được) và hiện mã lịch, dịch vụ, ngày giờ, kỹ thuật viên, chi phí. Nút "Xem lịch của tôi" dẫn tới `/lich-hen` (danh sách của QLDA-93, hiện vẫn là dữ liệu mẫu — tích hợp danh sách/hủy lịch thuộc nhiệm vụ khác).
+- `BookingDetailCard` và `BookingSummary` hiển thị dịch vụ từ API. Danh mục chưa có ảnh (`hinh_anh` NULL) dùng ảnh minh họa theo danh mục (`serviceImage.ts`).
+- Thanh toán 100% tại spa; trang không thu tiền. Không còn chế độ minh họa (`LH-DEMO-`, `demoControls`, bản nháp liên hệ đã bỏ).
+- `npm test` (`tests/booking.test.mjs`) kiểm tra múi giờ, URL, nhóm giờ, map dữ liệu dịch vụ/giờ trống/lịch hẹn qua allowlist, CSRF + `Idempotency-Key` khi đặt, tái sử dụng key và thông báo lỗi.
+- Chạy thật: backend `develop` (có QLDA-30) + MySQL có ca làm (`lichlamviec`) cho ngày cần đặt; xem [setup local](../database/README.md).
 
 ## Cải thiện giao diện đặt lịch
 
 - Stepper ba bước dùng chung ở trang chọn lịch và xác nhận; bước dịch vụ cập nhật khi dropdown được focus. Card dịch vụ hiển thị ảnh, tên, thời lượng, giá và lựa chọn thay đổi.
-- Calendar tháng giữ component Astryx, mũi tên trái/phải, viền ngày hôm nay và giới hạn ngày đã qua. Khung giờ được nhóm sáng/chiều/tối, giữ nguyên 28 giờ mẫu; legend có biểu tượng và chữ.
-- Booking Summary hiển thị trên mọi kích thước, cập nhật giá/thời lượng/ngày/giờ kết thúc. Đổi ngày giữ giờ còn hợp lệ hoặc xóa giờ không hợp lệ để người dùng chọn lại; nút tiếp tục bị khóa khi thiếu giờ khả dụng. Giờ hiện tại được kiểm tra lại mỗi giây và khi quay lại tab.
-- Thành phần riêng tại `src/features/booking/BookingStepper.tsx`, `TimeSlotPicker.tsx`, `BookingSummary.tsx`. Không thêm dependency, không thay đổi Header/Footer dùng chung, không bổ sung API hoặc dữ liệu lịch thật.
+- Calendar tháng giữ component Astryx, mũi tên trái/phải, viền ngày hôm nay và giới hạn ngày đã qua. Khung giờ được nhóm sáng/chiều/tối; legend có biểu tượng và chữ.
+- Booking Summary hiển thị trên mọi kích thước, cập nhật giá/thời lượng/ngày/giờ kết thúc. Đổi ngày giữ giờ còn hợp lệ hoặc xóa giờ không hợp lệ để người dùng chọn lại; nút tiếp tục bị khóa khi thiếu giờ khả dụng. Giờ hiện tại được kiểm tra lại định kỳ và khi quay lại tab.
+- Thành phần riêng tại `src/features/booking/BookingStepper.tsx`, `TimeSlotPicker.tsx`, `BookingSummary.tsx`. Không thêm dependency, không thay đổi Header/Footer dùng chung.
 - Kiểm tra logic bằng `npm test`; kiểm tra TypeScript và bundle bằng `npm run build`. Dự án chưa cấu hình ESLint.
 
 ## Cấu trúc dự kiến

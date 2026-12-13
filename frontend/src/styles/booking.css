@@ -119,15 +119,8 @@
 .booking-confirm-page .booking-confirm-back .astryx-text { color: inherit; font: inherit; }
 .home-page.booking-confirm-page .booking-payment-note { display: flex; align-items: flex-start; gap: .5rem; padding: .75rem; background: var(--spa-cream); border-radius: .5rem; color: var(--spa-muted); font-size: .8125rem; line-height: 1.6; }
 .booking-payment-note svg { flex: none; margin-top: .0625rem; }
-.booking-demo-controls { padding: 1rem; border: 1px dashed var(--spa-border); border-radius: .75rem; font-size: .875rem; }
-.booking-demo-controls summary { cursor: pointer; color: var(--spa-muted); }
-.booking-demo-controls .booking-demo-option { margin-top: 1rem; }
-.booking-demo-note { padding: .875rem 1rem; border: 1px solid var(--spa-border); border-radius: .75rem; background: var(--spa-sage); }
-.home-page.booking-page .booking-demo-note .astryx-text { color: var(--spa-muted); font-size: .8125rem; line-height: 1.6; }
 .home-page.booking-page .booking-error, .home-page.booking-page .account-field-error { color: var(--color-text-error, var(--spa-ink)); font-size: .8125rem; line-height: 1.5; }
 .booking-back { align-self: flex-start; color: var(--spa-green); font-size: .875rem; font-weight: 600; text-decoration: underline; text-underline-offset: .25rem; }
-.booking-demo-option { display: flex; align-items: center; gap: .625rem; color: var(--spa-muted); font-size: .8125rem; line-height: 1.5; cursor: pointer; }
-.booking-demo-option input { flex: none; width: 1.125rem; height: 1.125rem; accent-color: var(--spa-green); }
 .booking-success-page .booking-main, .booking-conflict-page .booking-main { width: min(100%, 55rem); align-self: center; padding-top: .5rem; }
 .booking-result-card { padding: 1.5rem 1.75rem; }
 .home-page.booking-page .booking-status-badge { align-self: flex-start; padding: .375rem .625rem; border-radius: 1.25rem; color: var(--spa-green); background: var(--spa-sage); font-size: .75rem; font-weight: 600; line-height: .9375rem; }
@@ -162,3 +155,9 @@
   .booking-result-card .spa-button { align-self: stretch; width: 100%; }
 }
 
+
+/* QLDA-95: account contact summary and slot loading/error states (booking API integration). */
+.booking-contact-summary { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: .75rem; margin: 0; font-size: .875rem; line-height: 1.5; }
+.booking-contact-summary dt { color: var(--spa-muted); }
+.booking-contact-summary dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.booking-slot-error { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; }
