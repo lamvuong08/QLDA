@@ -1,3 +1,4 @@
+import { authModeErrors, errorResponses } from './openapi-errors.js';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 const root=new URL('../../',import.meta.url);
 async function save(path,value){const url=new URL(path,root);await mkdir(new URL('.',url),{recursive:true});await writeFile(url,typeof value==='string'?value:JSON.stringify(value,null,2)+'\n');}
@@ -33,6 +34,43 @@ const env=JSON.parse(await readFile(new URL('tests/postman/Local.postman_environ
 for(const key of ['category_id','service_id','package_id','hidden_category_id','hidden_service_id','hidden_package_id','first_page_ids'])if(!env.values.some(v=>v.key===key))env.values.push({key,value:'',enabled:true});
 await save('tests/postman/Local.postman_environment.json',env);
 const parameters=[['search','string'],['category_id','integer'],['min_price','string'],['max_price','string'],['min_duration','integer'],['max_duration','integer'],['sort_by','string'],['sort_order','string'],['page','integer'],['limit','integer']];
+const integer = { type: 'integer' };
+const text = { type: 'string' };
+const optionalText = { type: 'string', nullable: true };
+const money = { type: 'string', pattern: '^\\d+\\.\\d{2}$', example: '450000.00' };
+const object = properties => ({
+  type: 'object', properties, required: Object.keys(properties), additionalProperties: false,
+});
+const category = { danhmuc_id: integer, ten_danh_muc: text };
+const service = { dichvu_id: integer, ten_dich_vu: text, thoi_luong: integer };
+const schemas = {
+  categories: object({ ...category, mo_ta: optionalText, hinh_anh: optionalText }),
+  services: object({
+    ...category, ...service, mo_ta_ngan: optionalText, mo_ta_chi_tiet: optionalText,
+    loi_ich: optionalText, quy_trinh: optionalText, luu_y: optionalText, don_gia: money, hinh_anh: optionalText,
+  }),
+  packages: object({
+    ...category, ...service, goi_id: integer, ten_goi: text, mo_ta: optionalText,
+    so_buoi: integer, don_gia: money, thoi_han_ngay: integer, chinh_sach: optionalText, hinh_anh: optionalText,
+  }),
+  Error: object({ success: { type: 'boolean', enum: [false] }, data: { type: 'object', nullable: true }, code: text, message: text }),
+};
+const pagination = object({ page: integer, limit: integer, total: integer, total_pages: integer });
+const success = (kind, list) => {
+  const row = { $ref: '#/components/schemas/' + kind };
+  return { description: 'Thành công', content: { 'application/json': { schema: object({
+    success: { type: 'boolean', enum: [true] },
+    message: text,
+    data: list ? { type: 'array', items: row } : row,
+    ...(list ? { pagination } : {}),
+  }) } } };
+};
+const errors = detail => errorResponses({
+  400: [...authModeErrors, 'VALIDATION_ERROR'],
+  ...(detail ? { 404: ['NOT_FOUND'] } : {}),
+  429: ['RATE_LIMITED'],
+  500: ['INTERNAL_ERROR'],
+});
 const paths={};
 for(const kind of ['categories','services','packages']){
  const ps=kind==='categories'?parameters.filter(([n])=>['search','page','limit'].includes(n)):[...parameters,...(kind==='packages'?[['service_id','integer'],['min_sessions','integer'],['max_sessions','integer']]:[])];
@@ -43,8 +81,20 @@ for(const kind of ['categories','services','packages']){
   if(name.includes('price'))return{type,pattern:'^\\d{1,13}(?:\\.\\d{1,2})?$'};
   return{type,minimum:name.includes('duration')||name.includes('sessions')?0:1,maximum:name==='limit'?100:name==='page'?1000000:name.includes('duration')?1440:2147483647,...(name==='page'?{default:1}:name==='limit'?{default:12}:{})};
  };
- paths['/api/'+kind]={get:{summary:'List '+kind,security:[],parameters:ps.map(([name,type])=>({name,in:'query',schema:parameterSchema(name,type),description:'See service-catalog-api.md for range validation and output fields'})),responses:{200:{description:'{success,message,data:[],pagination:{page,limit,total,total_pages}}. DECIMAL prices are strings.'},400:{description:'VALIDATION_ERROR'},500:{description:'INTERNAL_ERROR, no SQL leak'}}}};
- paths['/api/'+kind+'/{id}']={get:{summary:'Active '+kind+' detail',security:[],parameters:[{name:'id',in:'path',required:true,schema:{type:'integer',minimum:1,maximum:2147483647}}],responses:{200:{description:'{success,message,data:object}'},400:{description:'Invalid ID'},404:{description:'Hidden or absent, including hidden ancestors'},500:{description:'Internal error'}}}};
+ paths['/api/' + kind] = { get: {
+  summary: 'Danh sách ' + kind,
+  description: 'Dữ liệu đang kinh doanh. Bộ lọc kết hợp AND, cận min/max bao gồm. Quota chung 120 lượt/phút/IP.',
+  security: [],
+  parameters: ps.map(([name, type]) => ({ name, in: 'query', schema: parameterSchema(name, type) })),
+  responses: { 200: success(kind, true), ...errors(false) },
+ } };
+ paths['/api/' + kind + '/{id}'] = { get: {
+  summary: 'Chi tiết ' + kind,
+  description: 'Trả 404 nếu tài nguyên hoặc tài nguyên cha bị ẩn.',
+  security: [],
+  parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', minimum: 1, maximum: 2147483647, example: 1 } }],
+  responses: { 200: success(kind, false), ...errors(true) },
+ } };
 }
-await save('docs/03-design/api/service-catalog.openapi.json',{openapi:'3.0.3',info:{title:'QLDA-29 Public Service Catalog',version:'1.0.0',description:'Read only. No booking, orders, payment or package activation. See Markdown contract for exact output fields and validation.'},servers:[{url:'http://localhost:5000'}],paths});
+await save('docs/03-design/api/service-catalog.openapi.json',{openapi:'3.0.3',info:{title:'QLDA-29 Public Service Catalog',version:'1.1.0',description:'Read only. No booking, orders, payment or package activation. DECIMAL trả về chuỗi, giá gói là giá toàn gói.'},servers:[{url:'/'}],paths,components:{schemas}});
 console.log('Catalog artifacts generated');

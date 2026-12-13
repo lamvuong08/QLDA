@@ -4,9 +4,10 @@ export function createPool(config) {
   pool.pool.on('connection', connection => connection.query("SET time_zone = '+07:00'"));
   return pool;
 }
-export async function runInTransaction(pool, work) {
+export async function runInTransaction(pool, work, { readCommitted = false } = {}) {
   const connection = await pool.getConnection();
   try {
+    if (readCommitted) await connection.query('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     await connection.beginTransaction();
     const result = await work(connection);
     await connection.commit();

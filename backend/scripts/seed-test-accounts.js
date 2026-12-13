@@ -1,17 +1,29 @@
 import { hashPassword } from '../src/utils/password.js';
 
+const testAccounts = ['CUSTOMER', 'STAFF', 'ADMIN'].map(role => ({
+  role, email: 'qlda28-fixture-' + role.toLowerCase() + '@example.test',
+}));
+
+export const localAccounts = [
+  { role: 'CUSTOMER', email: 'custom@gmail.com' },
+  { role: 'STAFF', email: 'staff@gmail.com' },
+  { role: 'ADMIN', email: 'admin@gmail.com' },
+];
+
+export const secondLocalCustomer = { role: 'CUSTOMER', email: 'custom2@gmail.com' };
+export const localBookingAccounts = [...localAccounts, secondLocalCustomer];
+
 export function validateFixturePassword(password, variable = 'TEST_ACCOUNT_PASSWORD', file = '.env.test') {
   if (!password || !password.trim() || [...password].length < 8 || Buffer.byteLength(password) > 72) {
     throw new Error('Điền ' + variable + ' hợp lệ trong ' + file);
   }
 }
 
-export async function seedTestAccounts(connection, password, { reset = false, skipExisting = false } = {}) {
+export async function seedTestAccounts(connection, password, { reset = false, skipExisting = false, entries = testAccounts } = {}) {
   validateFixturePassword(password);
   const hash = await hashPassword(password);
   const emails = [];
-  for (const role of ['CUSTOMER', 'STAFF', 'ADMIN']) {
-    const email = 'qlda28-fixture-' + role.toLowerCase() + '@example.test';
+  for (const { role, email } of entries) {
     const phone = '0901234567';
     const values = [email, hash, 'QLDA28 fixture ' + role, phone, role];
     const suffix = reset

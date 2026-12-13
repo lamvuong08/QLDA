@@ -75,3 +75,32 @@ SQL/ERD V3 mang nguyên bản từ QLDA-27 chưa merge vào develop lúc bắt �
 - POST /api/auth/logout body {} xóa đúng hai cookie. GET /api/auth/workspaces/staff chỉ STAFF, /admin chỉ ADMIN; danh tính từ DB, không có dashboard/API quản trị user mới.
 - Cookie dev/test spa_access, spa_csrf; production __Host-spa_access, __Host-spa_csrf, Secure. Luôn HttpOnly/Strict/Path=/, không Domain. Access cookie hết hạn cùng JWT; CSRF 15 phút và xoay khi login. Không Remember Me, refresh token, blacklist hay schema mới.
 - npm.cmd run test:auth; npm.cmd run start:test đọc .env.test và chặn DB chính. Hướng dẫn thực hành: [QLDA-13](../docs/04-testing/QLDA-13-huong-dan-setup-va-kiem-thu.md).
+
+## QLDA-86 · Swagger UI, kiểm thử và log API
+
+Trong VS Code, mở đúng thư mục `New folder (2)\QLDA`. Dùng `git rev-parse --show-toplevel`, `git branch --show-current` và `git status -sb` để kiểm tra repo và nhánh. Giữ cấu hình MySQL và tài khoản đã chuẩn bị ở QLDA-85.
+
+1. Trong terminal Backend, chạy `npm.cmd ci` để cài tài nguyên Swagger UI theo lockfile. Chạy `npm.cmd run dev` với cấu hình local sẵn có hoặc `npm.cmd run start:test` với `.env.test` nếu dùng fixture. Mở **http://localhost:5000/api/docs** cho Backend thông thường hoặc **http://localhost:5001/api/docs** nếu Backend test dùng cổng 5001. Swagger UI có ở development/test; production trả 404 cho các đường dẫn này.
+
+2. Trong Swagger UI, chọn bộ **Tài khoản và phân quyền** hoặc **Danh mục, dịch vụ và gói** ở đầu trang. Chọn `GET /api/services`, bấm **Try it out → Execute** và xem response 200. Thử `limit=101` để xem lỗi 400, hoặc mở `GET /api/packages/{id}` với ID không tồn tại để xem 404. UI chỉ bật thử GET. API ghi được mô tả đầy đủ trong tài liệu và dùng website hoặc Postman để gửi request theo Origin và CSRF thực tế.
+
+3. Đăng nhập website bằng từng tài khoản CUSTOMER, STAFF, ADMIN đã tạo ở QLDA-85. Mở Swagger qua cùng hostname với website, rồi thử `GET /api/users/me` và hai endpoint workspace. Cookie HttpOnly do trình duyệt gửi. CUSTOMER nhận 403 ở cả hai workspace, STAFF nhận 200 ở staff và 403 ở admin, ADMIN nhận kết quả ngược lại. Chưa đăng nhập thì nhận 401. Nếu thử Bearer qua nút **Authorize**, lấy JWT từ Postman chạy luồng Bearer, dùng cửa sổ riêng không có cookie xác thực và nhập token tạm thời. Không trộn Bearer với cookie trong một request. `GET /api/auth/csrf` yêu cầu Origin frontend do trình duyệt tự gửi hoặc cấu hình từ Postman như trong collection.
+
+4. Terminal Backend ghi một dòng JSON cho mỗi request hoàn tất. So khớp header `X-Request-ID` với `requestId` trong log khi thử 200, 400, 401, 403, 404, 429 hoặc 500. Các trường gồm thời điểm, method, mẫu route, status, thời gian xử lý, mức độ và mã lỗi khi có. `unmatched` dùng cho request chưa vào route chuẩn. Logger không lưu URL thô, query, headers, body, dữ liệu SQL hoặc stack. Log hiện chỉ xuất stdout, chưa có lưu file, xoay vòng hoặc thời hạn lưu. Khi chụp minh chứng, che token, cookie, mật khẩu và email thật.
+
+5. Trong Workbench, ở chế độ test chạy `SELECT DATABASE();` sau khi chọn đúng schema `web_spa_test[_suffix]`. Có thể truy vấn `SELECT role, COUNT(*) FROM user GROUP BY role;` để kiểm tra vai trò của fixture. Giữ nguyên DB chính khi chạy kiểm thử hồi quy.
+
+6. Tại Backend, dùng `npm.cmd run test:unit`, `npm.cmd run test:http`, `npm.cmd run test:integration` hoặc chạy gộp bằng `npm.cmd run test:coverage`. Integration và coverage cần `.env.test` trỏ tới MySQL test đúng như QLDA-85. Trong Postman Desktop, tái sử dụng collection Account nhóm 01/05/06/07 và Catalog nhóm 01–09. Chọn URL của Backend test, đặt `frontend_origin` đúng và dùng fixture riêng. Tham khảo cấu hình cookie, CSRF và Bearer ở [hướng dẫn QLDA-13](../docs/04-testing/QLDA-13-huong-dan-setup-va-kiem-thu.md).
+
+7. Chụp trang Swagger, status và response lỗi, Request ID khớp log, kết quả test/coverage và Postman. Trước khi commit, chạy `git diff --stat`, `git diff --check` và `git status --short`. Dùng nguyên lệnh Create branch và Create commit của Jira. Push bằng `git push -u origin HEAD` và chọn PR base `develop`. Kiểm tra Files changed chỉ gồm QLDA-86.
+
+| WBS | Kết quả nghiệm thu |
+|---|---|
+| 1.5.3.1 · 3 giờ | Dùng lại các ca tài khoản và phân quyền cho JWT, bcrypt, validation, quyền sở hữu, cookie, CSRF, reset và ba role. Unit 32/32, HTTP 30/30, MySQL Integration 35/35. |
+| 1.5.3.6 · 2 giờ | Swagger UI mở được trong Chrome headless. Hai OpenAPI tương ứng 11 operation tài khoản và 6 operation catalog. HTTP test xác nhận CSP, tài nguyên local, production 404, log tương quan request và bảo vệ dữ liệu nhạy cảm. |
+
+Kết quả chạy trên nền QLDA-85 `f56cef9` với thay đổi QLDA-86. Coverage Backend 99,86% dòng, 93,80% nhánh, 96,90% hàm. Newman 88 request, 348 assertion đạt. Frontend 79/79. Postman Desktop GUI và nhóm Postman tùy chọn chưa chạy trong lượt này. Phạm vi Swagger dựa trên route có thật ở nền kiểm thử; QLDA-89 nằm ở nhánh riêng.
+
+## QLDA-30 · API khung giờ và lịch hẹn
+
+Xem [contract và hướng dẫn nghiệm thu QLDA-30](../docs/03-design/api/appointments-api.md) để chạy Swagger, Postman và MySQL Integration trên schema test.
