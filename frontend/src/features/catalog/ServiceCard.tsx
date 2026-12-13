@@ -4,12 +4,13 @@ import { Button } from '@astryxdesign/core/Button';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { Clock3 } from 'lucide-react';
-import type { SpaService } from './data';
+import type { BookingService } from '../booking/booking.api';
+import { serviceImage } from '../booking/serviceImage';
 
-export function ServiceCard({ service }: { service: SpaService }) {
+export function ServiceCard({ service }: { service: BookingService }) {
   return (
     <article className="service-card catalog-service-card" aria-labelledby={`service-${service.id}`}>
-      <img className="service-image" src={service.image} alt={service.alt} width="400" height="230" />
+      <img className="service-image" src={serviceImage(service)} alt="" width="400" height="230" />
       <Stack className="catalog-card-heading">
         <Text className="catalog-card-category">{service.categoryLabel}</Text>
         <Heading level={2} id={`service-${service.id}`} className="service-title">{service.title}</Heading>

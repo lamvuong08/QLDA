@@ -1,4 +1,4 @@
-import type { ServiceCategory, SpaService } from './data';
+import type { BookingService } from '../booking/booking.api';
 
 export type ServiceRanges = { minPrice: string; maxPrice: string; minDuration: string; maxDuration: string };
 export const emptyRanges: ServiceRanges = { minPrice: '', maxPrice: '', minDuration: '', maxDuration: '' };
@@ -29,11 +29,11 @@ function normalizeSearch(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLocaleLowerCase('vi').trim();
 }
 
-export function filterServices(services: SpaService[], query: string, category: ServiceCategory, ranges: ServiceRanges) {
+export function filterServices(services: BookingService[], query: string, category: string, ranges: ServiceRanges) {
   const search = normalizeSearch(query);
   return services.filter(service =>
     normalizeSearch(service.title).includes(search)
-    && (category === 'all' || service.category === category)
+    && (category === 'all' || service.categoryId === category)
     && (ranges.minPrice === '' || service.priceValue >= Number(ranges.minPrice))
     && (ranges.maxPrice === '' || service.priceValue <= Number(ranges.maxPrice))
     && (ranges.minDuration === '' || service.duration >= Number(ranges.minDuration))

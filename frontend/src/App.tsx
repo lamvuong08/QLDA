@@ -2,7 +2,6 @@ import { lazy, Suspense } from 'react';
 import { HomePage } from './pages/HomePage';
 import { ServicesPage } from './pages/ServicesPage';
 import { ServiceDetailPage } from './pages/ServiceDetailPage';
-import { services } from './features/catalog/data';
 import { TreatmentPackagesPage } from './pages/TreatmentPackagesPage';
 import { TreatmentPackageDetailPage } from './pages/TreatmentPackageDetailPage';
 import { treatmentPackages } from './features/packages/data';
@@ -39,5 +38,5 @@ export function App() {
   const packageMatch = /^\/goi-lieu-trinh\/([^/]+)$/.exec(path);
   if (packageMatch) return <TreatmentPackageDetailPage item={treatmentPackages.find(item => item.id === packageMatch[1])} />;
   const match = /^\/dich-vu\/([^/]+)$/.exec(path);
-  return <ServiceDetailPage service={match ? services.find(service => service.id === match[1]) : undefined} />;
+  return <ServiceDetailPage key={match?.[1]} serviceId={match?.[1]} />;
 }

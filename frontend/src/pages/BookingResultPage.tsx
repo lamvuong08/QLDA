@@ -61,23 +61,25 @@ export function BookingSuccessPage() {
 export function BookingConflictPage() {
   const [selection] = useState(() => parseSelection(new URLSearchParams(window.location.search)));
   const [alternatives, setAlternatives] = useState<string[] | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!selection) return;
     let active = true;
     getAvailableSlots(selection.serviceId, selection.date)
       .then(result => { if (active) setAlternatives(futureTimes(selection.date, result.times).filter(time => time !== selection.time).slice(0, 3)); })
-      .catch(() => { if (active) setAlternatives([]); });
+      .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [selection]);
 
   return <BookingLayout kind="conflict" title="Khung giờ không còn trống" mobileTitle="Khung giờ đã kín" subtitle="Hệ thống kiểm tra lại trước khi tạo lịch hẹn." mobileSubtitle="Chưa tạo lịch mới.">
     <Stack className="booking-result-card">
       <Heading level={2} className="booking-conflict-title">{selection ? `Không thể đặt lịch ${selection.time}` : 'Chưa có khung giờ để kiểm tra'}</Heading>
-      <Text as="p" className="booking-conflict-message">{selection ? 'Khung giờ này vừa được khách khác đặt. Chưa có lịch mới nào được tạo.' : 'Vui lòng quay lại chọn dịch vụ, ngày và giờ.'}</Text>
+      <Text as="p" className="booking-conflict-message">{selection ? 'Khung giờ này không còn khả dụng. Vui lòng chọn giờ khác.' : 'Vui lòng quay lại chọn dịch vụ, ngày và giờ.'}</Text>
       {selection && <>
         <Heading level={3} className="booking-card-title">Khung giờ thay thế</Heading>
-        {alternatives === null ? <Text as="p" className="booking-muted" role="status">Đang tìm khung giờ còn trống…</Text>
+        {failed ? <Text as="p" role="alert">Chưa tải được khung giờ thay thế. Quay lại trang đặt lịch để thử lại.</Text>
+          : alternatives === null ? <Text as="p" className="booking-muted" role="status">Đang tìm khung giờ còn trống…</Text>
           : alternatives.length ? <Stack className="booking-alternatives">
             {alternatives.map(time => <a className="booking-status-badge" key={time} href={bookingHref('/dat-lich', { ...selection, time })}>{time} · Còn trống</a>)}
           </Stack> : <Text as="p" className="booking-muted">Ngày {displayDate(selection.date)} không còn khung giờ trống. Vui lòng chọn ngày khác.</Text>}
