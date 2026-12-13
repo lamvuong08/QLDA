@@ -4,9 +4,9 @@ import { emptyRanges, filterServices, validateServiceRanges } from '../src/featu
 import { formatPrice } from '../src/features/catalog/format.ts';
 
 const catalog = [
-  { id: 'massage', title: 'Massage thư giãn', priceValue: 450000, duration: 60, category: 'massage' },
-  { id: 'skin', title: 'Chăm sóc da cơ bản', priceValue: 550000, duration: 75, category: 'skin' },
-  { id: 'hair', title: 'Gội đầu dưỡng sinh', priceValue: 280000, duration: 45, category: 'hair' },
+  { id: 'massage', title: 'Massage thư giãn', priceValue: 450000, duration: 60, categoryId: 'massage' },
+  { id: 'skin', title: 'Chăm sóc da cơ bản', priceValue: 550000, duration: 75, categoryId: 'skin' },
+  { id: 'hair', title: 'Gội đầu dưỡng sinh', priceValue: 280000, duration: 45, categoryId: 'hair' },
 ];
 const ids = result => result.map(service => service.id);
 

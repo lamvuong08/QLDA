@@ -60,7 +60,10 @@ test('URL selection: real numeric IDs, today or later, well-formed time; unknown
 });
 
 test('catalog rows become bookable services with real IDs; malformed rows are rejected', async () => {
-  assert.deepEqual(parseService(serviceRow), { id: '7', title: 'Massage thư giãn', categoryLabel: 'Massage', duration: 60, price: '450.000 đ', imageUrl: null });
+  assert.deepEqual(parseService(serviceRow), {
+    id: '7', title: 'Massage thư giãn', categoryId: '2', categoryLabel: 'Massage', duration: 60,
+    price: '450.000 đ', priceValue: 450000, imageUrl: null, description: 'x', summary: 'x',
+  });
   assert.equal(parseService({ ...serviceRow, hinh_anh: 'https://cdn.example/a.jpg' }).imageUrl, 'https://cdn.example/a.jpg');
   assert.equal(parseService({ ...serviceRow, hinh_anh: 'javascript:alert(1)' }).imageUrl, null);
   for (const bad of [null, { ...serviceRow, dichvu_id: 0 }, { ...serviceRow, don_gia: 450000 }, { ...serviceRow, thoi_luong: '60' }]) assert.throws(() => parseService(bad), { code: 'INVALID_RESPONSE' });
@@ -69,6 +72,16 @@ test('catalog rows become bookable services with real IDs; malformed rows are re
   assert.equal((await getBookableService('7', request)).title, 'Massage thư giãn');
   assert.deepEqual(calls.map(c => c.url), ['/api/services?limit=100&sort_by=name&sort_order=asc', '/api/services/7']);
   await assert.rejects(getBookableService('massage', request), { code: 'VALIDATION_ERROR' });
+});
+
+test('catalog includes services beyond the first page for direct booking links', async () => {
+  const { request, calls } = fakeApi(url => {
+    const page = Number(new URL(url, 'http://localhost').searchParams.get('page') ?? '1');
+    return ok([{ ...serviceRow, dichvu_id: page === 1 ? 7 : 150 }], { pagination: { page, total_pages: 2 } });
+  });
+  const services = await listBookableServices(request);
+  assert.equal(calls.length, 2);
+  assert.equal(initialSelection(new URLSearchParams('service=150'), services.map(service => service.id)).serviceId, '150');
 });
 
 test('available slots are read without CSRF and validated', async () => {

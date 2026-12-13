@@ -8,11 +8,14 @@ import { CustomerHeader } from '../components/CustomerHeader';
 import { FeatureNotice } from '../components/FeatureNotice';
 import { useFeatureNotice } from '../hooks/useFeatureNotice';
 import { HomeBookingProcessSection, HomeExperienceSection } from '../features/home/HomeWellnessSections';
-import { faqs, highlights, homeImages, packages, services } from '../features/home/content';
+import { faqs, highlights, homeImages, packages } from '../features/home/content';
+import { useServices } from '../features/catalog/useServices';
+import { serviceImage } from '../features/booking/serviceImage';
 
-// C01 / QLDA-10, Figma node 1:21. Homepage only; no API requests.
+// C01 / QLDA-10, Figma node 1:21.
 export function HomePage() {
   const { dialogRef, message, showUpcoming, book } = useFeatureNotice();
+  const { items: services, status, retry } = useServices();
 
   return (
     <>
@@ -54,13 +57,19 @@ export function HomePage() {
           </section>
 
           <section id="dich-vu" className="services-section" aria-labelledby="services-title">
-            <SectionHeading id="services-title" label="DỊCH VỤ NỔI BẬT" title="Chọn khoảng thời gian dành riêng cho bạn" description="Ba trải nghiệm thư giãn và chăm sóc bản thân, với mức giá và thời lượng rõ ràng." />
+            <SectionHeading id="services-title" label="DỊCH VỤ NỔI BẬT" title="Chọn khoảng thời gian dành riêng cho bạn" description="Khám phá các dịch vụ đang nhận đặt lịch tại spa." />
+            {status === 'loading' && <Text as="p" role="status">Đang tải dịch vụ…</Text>}
+            {status === 'error' && <>
+              <Text as="p" role="alert">Chưa tải được danh sách dịch vụ.</Text>
+              <Button className="spa-button" label="Thử lại" onClick={retry} />
+            </>}
+            {status === 'ready' && !services.length && <Text as="p">Hiện chưa có dịch vụ nào nhận đặt lịch.</Text>}
             <Stack className="three-columns service-grid">
-              {services.map(service => (
+              {services.slice(0, 3).map(service => (
                 <article className="service-card" key={service.id}>
-                  <img className="service-image" src={service.image} alt={service.alt} width="400" height="230" loading="lazy" />
+                  <img className="service-image" src={serviceImage(service)} alt="" width="400" height="230" loading="lazy" />
                   <Heading level={3} className="service-title">{service.title}</Heading>
-                  <Text as="p" className="service-description">{service.description}</Text>
+                  <Text as="p" className="service-description">{service.duration} phút{service.description ? ` · ${service.description}` : ''}</Text>
                   <Text as="p" className="service-price">{service.price}</Text>
                   <Button className="spa-button" label="Xem chi tiết" variant="primary" href={`/dich-vu/${service.id}`} />
                 </article>

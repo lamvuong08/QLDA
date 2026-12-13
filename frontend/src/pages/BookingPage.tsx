@@ -11,52 +11,44 @@ import { BookingLayout } from '../layouts/BookingLayout';
 import { BookingSummary } from '../features/booking/BookingSummary';
 import { TimeSlotPicker } from '../features/booking/TimeSlotPicker';
 import type { SlotStatus } from '../features/booking/TimeSlotPicker';
-import { getAvailableSlots, listBookableServices } from '../features/booking/booking.api';
-import type { BookingService } from '../features/booking/booking.api';
+import { getAvailableSlots } from '../features/booking/booking.api';
+import { useServices } from '../features/catalog/useServices';
 import { serviceImage } from '../features/booking/serviceImage';
 import { bookingHref, displayDate, futureTimes, initialSelection, isFutureSlot, spaNow } from '../features/booking/model';
 import type { BookingSelection } from '../features/booking/model';
 
-type ServicesState = { status: 'loading' | 'ready' | 'error'; items: BookingService[] };
-
 export function BookingPage() {
-  const [services, setServices] = useState<ServicesState>({ status: 'loading', items: [] });
-  const [servicesAttempt, setServicesAttempt] = useState(0);
+  const services = useServices();
   const [selection, setSelection] = useState<BookingSelection>({ serviceId: '', date: spaNow().date, time: '' });
-  const [slots, setSlots] = useState<{ status: SlotStatus; times: string[] }>({ status: 'loading', times: [] });
+  const [slotResult, setSlots] = useState<{ key: string; status: SlotStatus; times: string[] }>();
   const [slotsAttempt, setSlotsAttempt] = useState(0);
   const [now, setNow] = useState(() => new Date());
   const [editingService, setEditingService] = useState(false);
   const [error, setError] = useState('');
   const service = services.items.find(item => item.id === selection.serviceId);
+  const slotKey = `${selection.serviceId}/${selection.date}/${slotsAttempt}`;
+  const slots = slotResult?.key === slotKey ? slotResult : { status: 'loading' as const, times: [] };
   const times = futureTimes(selection.date, slots.times, now);
   const canContinue = slots.status === 'ready' && times.includes(selection.time);
 
   // Real catalog IDs from QLDA-29; the URL may preselect a service, date and time.
   useEffect(() => {
-    let active = true;
-    setServices({ status: 'loading', items: [] });
-    listBookableServices().then(items => {
-      if (!active) return;
-      setServices({ status: 'ready', items });
-      setSelection(initialSelection(new URLSearchParams(window.location.search), items.map(item => item.id)));
-    }).catch(() => { if (active) setServices({ status: 'error', items: [] }); });
-    return () => { active = false; };
-  }, [servicesAttempt]);
+    setSelection(initialSelection(new URLSearchParams(window.location.search), services.items.map(item => item.id)));
+  }, [services.items]);
 
   // Free start times for the chosen service and date (QLDA-30). Keep the chosen time only if still free.
   useEffect(() => {
     if (!selection.serviceId) return;
     let active = true;
-    setSlots({ status: 'loading', times: [] });
     getAvailableSlots(selection.serviceId, selection.date).then(result => {
       if (!active) return;
-      setSlots({ status: 'ready', times: result.times });
+      setSlots({ key: slotKey, status: 'ready', times: result.times });
       const open = futureTimes(selection.date, result.times);
-      setSelection(previous => ({ ...previous, time: open.includes(previous.time) ? previous.time : open[0] ?? '' }));
-    }).catch(() => { if (active) setSlots({ status: 'error', times: [] }); });
+      setSelection(previous => previous.serviceId === selection.serviceId && previous.date === selection.date
+        ? { ...previous, time: open.includes(previous.time) ? previous.time : open[0] ?? '' } : previous);
+    }).catch(() => { if (active) setSlots({ key: slotKey, status: 'error', times: [] }); });
     return () => { active = false; };
-  }, [selection.serviceId, selection.date, slotsAttempt]);
+  }, [selection.serviceId, selection.date, slotKey]);
 
   useEffect(() => {
     const tick = () => setNow(new Date());
@@ -82,7 +74,7 @@ export function BookingPage() {
       <Stack className="booking-result-card" role={failed ? 'alert' : 'status'}>
         <Text as="p">{services.status === 'error' ? 'Chưa tải được danh sách dịch vụ. Vui lòng kiểm tra kết nối rồi thử lại.'
           : failed ? 'Hiện chưa có dịch vụ nào nhận đặt lịch.' : 'Đang tải dịch vụ…'}</Text>
-        {services.status === 'error' && <Button className="spa-button" label="Thử lại" onClick={() => setServicesAttempt(value => value + 1)} />}
+        {services.status === 'error' && <Button className="spa-button" label="Thử lại" onClick={services.retry} />}
       </Stack>
     </BookingLayout>;
   }

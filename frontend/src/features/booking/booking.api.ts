@@ -8,7 +8,10 @@ import type { BookingSelection } from './model.ts';
  * and the QLDA-29 public catalog. IDs are the real numeric `dichvu_id`, sent as strings in URLs.
  */
 // imageUrl is null when the catalog has no picture yet; serviceImage.ts picks an illustration.
-export type BookingService = { id: string; title: string; categoryLabel: string; duration: number; price: string; imageUrl: string | null };
+export type BookingService = {
+  id: string; title: string; categoryId: string; categoryLabel: string; duration: number;
+  price: string; priceValue: number; imageUrl: string | null; description: string; summary: string;
+};
 export type AvailableSlots = { serviceId: string; date: string; durationMinutes: number; price: string; times: string[] };
 export type Appointment = {
   id: number; code: string; serviceId: string; serviceName: string; staffName: string; durationMinutes: number; price: string;
@@ -25,19 +28,33 @@ const localDateTime = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):\d{2}\+07:00$/;
 
 export function parseService(value: unknown): BookingService {
   const row = record(value);
-  if (!row || !positiveInt(row.dichvu_id) || typeof row.ten_dich_vu !== 'string' || typeof row.ten_danh_muc !== 'string'
+  if (!row || !positiveInt(row.dichvu_id) || !positiveInt(row.danhmuc_id) || typeof row.ten_dich_vu !== 'string' || typeof row.ten_danh_muc !== 'string'
     || !money(row.don_gia) || !positiveInt(row.thoi_luong)) throw invalid();
+  const description = typeof row.mo_ta_ngan === 'string' ? row.mo_ta_ngan : '';
+  const priceValue = Number(row.don_gia);
   return {
-    id: String(row.dichvu_id), title: row.ten_dich_vu, categoryLabel: row.ten_danh_muc, duration: Number(row.thoi_luong),
-    price: formatPrice(Number(row.don_gia)), imageUrl: typeof row.hinh_anh === 'string' && /^https?:\/\//.test(row.hinh_anh) ? row.hinh_anh : null,
+    id: String(row.dichvu_id), title: row.ten_dich_vu, categoryId: String(row.danhmuc_id),
+    categoryLabel: row.ten_danh_muc, duration: Number(row.thoi_luong), price: formatPrice(priceValue), priceValue,
+    imageUrl: typeof row.hinh_anh === 'string' && /^https?:\/\//.test(row.hinh_anh) ? row.hinh_anh : null,
+    description, summary: typeof row.mo_ta_chi_tiet === 'string' ? row.mo_ta_chi_tiet : description,
   };
 }
 
-/** Bookable single services, sorted by name. 100 is the catalog API's page limit. */
+/** Bookable single services, sorted by name. */
 export async function listBookableServices(request: ApiRequest = apiRequest) {
-  const result = await request<unknown>('/services?limit=100&sort_by=name&sort_order=asc');
-  if (!Array.isArray(result.body.data)) throw invalid(result.status);
-  return result.body.data.map(parseService);
+  const services = new Map<string, BookingService>();
+  for (let page = 1; page <= 10000; page++) {
+    const result = await request<unknown>('/services?limit=100&sort_by=name&sort_order=asc' + (page > 1 ? `&page=${page}` : ''));
+    const pagination = record(record(result.body)?.pagination);
+    if (!Array.isArray(result.body.data) || pagination?.page !== page || !Number.isInteger(pagination.total_pages)
+      || Number(pagination.total_pages) < 0) throw invalid(result.status);
+    for (const row of result.body.data) {
+      const service = parseService(row);
+      services.set(service.id, service);
+    }
+    if (page >= Number(pagination.total_pages)) return [...services.values()];
+  }
+  throw invalid();
 }
 
 export async function getBookableService(id: string, request: ApiRequest = apiRequest) {
