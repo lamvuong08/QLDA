@@ -11,7 +11,10 @@ export function loadEnv(test = false) {
     DB_PORT: z.coerce.number().int().min(1).max(65535).default(3306),
     DB_USER: z.string().min(1), DB_PASSWORD: z.string().default(''), DB_NAME: z.string().min(1),
     JWT_SECRET: z.string().min(32), JWT_EXPIRES_IN: z.string().regex(/^[1-9]\d*(s|m|h|d)$/).default('1h'),
-    CORS_ORIGIN: z.string().url().default('http://localhost:5173'),
+    CORS_ORIGIN: z.string().url().refine(value => {
+      const url = URL.parse(value);
+      return url?.origin === value && ['http:', 'https:'].includes(url.protocol);
+    }).default('http://localhost:5173'),
     FRONTEND_URL: z.string().url().default('http://localhost:5173'),
     RESET_TOKEN_EXPIRES_MINUTES: z.coerce.number().int().min(1).max(60).default(15),
     MAIL_MODE: z.enum(['smtp', 'disabled']).default('disabled'),

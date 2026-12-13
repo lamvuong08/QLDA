@@ -23,7 +23,9 @@ export function createApp({ config, pool, mailer, repository = createUserReposit
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
-  app.use(cors({ origin: config.corsOrigin, credentials: true }));
+  app.use((_req, res, next) => { res.vary('Origin'); next(); });
+  app.use(cors({ origin: (origin, done) => done(null, origin === config.corsOrigin), credentials: true }));
+  app.options('/api/{*path}', (_req, res) => res.sendStatus(204));
   app.use(express.json({ limit: '32kb' }));
   app.use('/api', cookies.prepare, cookies.protect);
   app.use('/api', (req, res, next) => {
@@ -32,7 +34,7 @@ export function createApp({ config, pool, mailer, repository = createUserReposit
   });
   app.get('/api/health', (_req, res) => res.json({ success: true, data: { status: 'ok' }, message: 'API đang hoạt động' }));
   app.use('/api', createAuthRoutes({ controllers: createControllers(auth, users, cookies), authenticate, config, cookies }));
-  app.use('/api', createCatalogRoutes(catalogRepository));
+  app.use('/api', createCatalogRoutes(catalogRepository, config));
   // Injected ONLY by the automated tests: no production debug/RBAC endpoints.
   if (config.nodeEnv === 'test' && testRoutes) testRoutes(app, authenticate);
   app.use((_req, _res) => { throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy đường dẫn yêu cầu'); });
