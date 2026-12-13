@@ -12,7 +12,7 @@ Base URL mặc định http://localhost:5000. Sáu endpoint GET công khai, khô
 | /api/packages/:id | Chi tiết gói, tên dịch vụ/danh mục, số buổi, hạn và thời lượng mỗi buổi |
 
 Response list `{success:true,message:"Thành công",data:[],pagination:{page,limit,total,total_pages}}`; detail dùng data object. Lỗi theo error handler QLDA-28 `{success:false,data:null,code,message}`.
-200: thành công kể cả list rỗng; 400: VALIDATION_ERROR; 404: NOT_FOUND với ID không tồn tại/ẩn/cha ẩn; 500: INTERNAL_ERROR ẩn SQL. Chưa thêm rate limiter riêng cho catalog, không hứa trả429; limiter auth giữ nguyên.
+200: thành công kể cả list rỗng; 400: VALIDATION_ERROR; 404: NOT_FOUND với ID không tồn tại/ẩn/cha ẩn; 500: INTERNAL_ERROR ẩn SQL. Catalog dùng quota chung 120 lượt/phút/IP. Khi vượt ngưỡng, API trả 429 RATE_LIMITED và header Retry-After.
 
 ## Query contract
 

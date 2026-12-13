@@ -9,12 +9,14 @@ import { createAuthRoutes } from './modules/auth/auth.routes.js';
 import { createTokens } from './utils/jwt.js';
 import { createCookieSession } from './services/cookie-session.js';
 import { createAuthenticate } from './middlewares/authenticate.js';
+import { createDocsRouter } from './routes/docs.js';
+import { requestLogger, writeRequestLog } from './middlewares/requestLogger.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 import { AppError } from './utils/AppError.js';
 import { createCatalogRepository } from './modules/catalog/catalog.repository.js';
 import { createCatalogRoutes } from './modules/catalog/catalog.routes.js';
 
-export function createApp({ config, pool, mailer, repository = createUserRepository(pool), catalogRepository = createCatalogRepository(pool), testRoutes }) {
+export function createApp({ config, pool, mailer, repository = createUserRepository(pool), catalogRepository = createCatalogRepository(pool), testRoutes, logRequest = config.nodeEnv === 'test' ? undefined : writeRequestLog }) {
   const tokens = createTokens(config);
   const cookies = createCookieSession(config, tokens);
   const authenticate = createAuthenticate({ repository, tokens, cookies });
@@ -22,7 +24,9 @@ export function createApp({ config, pool, mailer, repository = createUserReposit
   const users = createUserService(repository);
   const app = express();
   app.disable('x-powered-by');
+  if (logRequest) app.use(requestLogger(logRequest));
   app.use(helmet());
+  if (config.nodeEnv !== 'production') app.use('/api/docs', createDocsRouter());
   app.use((_req, res, next) => { res.vary('Origin'); next(); });
   app.use(cors({ origin: (origin, done) => done(null, origin === config.corsOrigin), credentials: true }));
   app.options('/api/{*path}', (_req, res) => res.sendStatus(204));
