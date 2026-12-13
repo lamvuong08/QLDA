@@ -55,6 +55,8 @@ for(const role of ['CUSTOMER','STAFF','ADMIN'])test('role home and identity: '+r
 test('redirect allowlist rejects external URLs, encoded tricks and unauthorized role paths',()=>{
  for(const next of ['https://evil.test','//evil.test','/\\evil.test','/dang-nhap','/dang-ky','/api/auth/login','/quan-tri','/nhan-vien','/\n/evil.test'])assert.equal(loginDestination(next,'CUSTOMER'),'/ho-so',next);
  assert.equal(loginDestination('/dat-lich/xac-nhan?service=massage','CUSTOMER'),'/dat-lich/xac-nhan?service=massage');
+ assert.equal(loginDestination('/lich-hen/99', 'CUSTOMER'), '/lich-hen/99');
+ assert.equal(loginDestination('/lich-hen', 'STAFF'), '/nhan-vien');
  assert.equal(loginDestination('/quan-tri','ADMIN'),'/quan-tri');assert.equal(loginDestination('/nhan-vien','ADMIN'),'/quan-tri');
 });
 test('session restoration starts loading and authenticates only after the server responds',async()=>{
