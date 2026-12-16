@@ -21,12 +21,11 @@
 .home-page.account-page .account-field-error, .home-page.account-page .account-form-error { color: var(--color-text-error, var(--spa-ink)); font-size: .8125rem; font-weight: 400; line-height: 1.5; }
 .home-page.account-page .account-submit { width: 100%; align-self: stretch; justify-content: center; }
 .account-links { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; color: var(--spa-green); font-size: .9375rem; font-weight: 600; line-height: 1.125rem; }
-.account-links button, .account-change-link, .account-exit-demo { padding: 0; border: 0; background: transparent; color: var(--spa-green); font: inherit; }
-.account-links a:hover, .account-links button:hover, .account-change-link:hover, .account-exit-demo:hover { text-decoration: underline; text-underline-offset: .25rem; }
-.account-exit-demo { align-self: flex-start; font-size: .875rem; font-weight: 600; line-height: 1.5; }
-.account-demo-note { display: flex; flex-direction: column; gap: .5rem; padding: .875rem 1rem; border: 1px solid var(--spa-border); border-radius: .75rem; background: var(--spa-sage); }
-.home-page.account-page .account-demo-title { color: var(--spa-green); font-size: .8125rem; font-weight: 600; line-height: 1.6; }
-.home-page.account-page .account-demo-copy, .home-page.account-page .account-status { color: var(--spa-muted); font-size: .8125rem; font-weight: 400; line-height: 1.6; }
+.account-links button, .account-change-link { padding: 0; border: 0; background: transparent; color: var(--spa-green); font: inherit; }
+.account-links a:hover, .account-links button:hover, .account-change-link:hover { text-decoration: underline; text-underline-offset: .25rem; }
+.account-security-note { display: flex; flex-direction: column; gap: .5rem; padding: .875rem 1rem; border: 1px solid var(--spa-border); border-radius: .75rem; background: var(--spa-sage); }
+.home-page.account-page .account-security-title { color: var(--spa-green); font-size: .8125rem; font-weight: 600; line-height: 1.6; }
+.home-page.account-page .account-status { color: var(--spa-muted); font-size: .8125rem; font-weight: 400; line-height: 1.6; }
 @media (max-width: 42rem) {
   .home-page.account-page { min-height: 64rem; padding: 1.25rem 1rem 0; gap: .75rem; }
   .account-page .site-header { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .75rem; min-height: 4.25rem; padding: .5rem; border-radius: .625rem; }

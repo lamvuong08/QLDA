@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Bell, CalendarDays, ChartColumn, ClipboardList, Clock, LayoutDashboard, LogOut, Menu, MessageCircle, Package, Sparkles, Users, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import { LogoutButton } from '../features/auth/LogoutButton';
 
 type AdminNavItem = { key: string; label: string; icon: LucideIcon; href?: string };
 
@@ -46,7 +47,9 @@ export function AdminLayout({ activeItem, title, onUnavailable, children }: Admi
                 : <button key={key} type="button" onClick={() => onUnavailable(label)}>{content}</button>;
             })}
           </nav>
-          <button className="admin-logout" type="button" onClick={() => onUnavailable('Đăng xuất')}><LogOut size={18} aria-hidden="true" />Đăng xuất</button>
+          <div className="admin-sidebar-footer">
+            <LogoutButton className="admin-logout" icon={<LogOut size={18} aria-hidden="true" />} />
+          </div>
         </div>
       </aside>
       <main id="main-content" className="admin-main" tabIndex={-1}>

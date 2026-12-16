@@ -1,0 +1,856 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "QLDA-30 Khung giờ và lịch hẹn",
+  "version": "1.0.0",
+  "description": "Giờ Việt Nam. Dịch vụ lẻ. BOOKED tự xác nhận, đơn PENDING chưa thanh toán. API ghi dùng Bearer hoặc cookie với Origin và CSRF từ /api/auth/csrf."
+ },
+ "servers": [
+  {
+   "url": "/"
+  }
+ ],
+ "paths": {
+  "/api/services/{id}/available-slots": {
+   "get": {
+    "summary": "Khung giờ trống theo dịch vụ",
+    "security": [],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      },
+      "required": true
+     },
+     {
+      "name": "date",
+      "in": "query",
+      "schema": {
+       "type": "string",
+       "format": "date",
+       "example": "2031-07-04"
+      },
+      "required": true
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Availability"
+     },
+     "400": {
+      "$ref": "#/components/responses/Invalid"
+     },
+     "404": {
+      "$ref": "#/components/responses/Missing"
+     },
+     "429": {
+      "$ref": "#/components/responses/Rate"
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     }
+    }
+   }
+  },
+  "/api/appointments": {
+   "get": {
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "cookieAuth": []
+     }
+    ],
+    "summary": "Lịch của khách đang đăng nhập",
+    "parameters": [
+     {
+      "name": "page",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 10000,
+       "default": 1
+      },
+      "required": false
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "default": 20
+      },
+      "required": false
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/List"
+     },
+     "400": {
+      "$ref": "#/components/responses/Invalid"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/Forbidden"
+     },
+     "429": {
+      "$ref": "#/components/responses/Rate"
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     }
+    }
+   },
+   "post": {
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "cookieAuth": []
+     }
+    ],
+    "summary": "Đặt lịch dịch vụ lẻ",
+    "description": "CUSTOMER. Lặp cùng key và dữ liệu trả lại lịch cũ.",
+    "parameters": [
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      },
+      "required": true
+     },
+     {
+      "name": "Origin",
+      "in": "header",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "X-CSRF-Token",
+      "in": "header",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Book"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Appointment"
+     },
+     "201": {
+      "description": "Thành công",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "success": {
+           "type": "boolean",
+           "enum": [
+            true
+           ]
+          },
+          "data": {
+           "$ref": "#/components/schemas/Appointment"
+          },
+          "message": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "success",
+          "data",
+          "message"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "headers": {
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/InvalidWrite"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/CookieForbidden"
+     },
+     "404": {
+      "$ref": "#/components/responses/Missing"
+     },
+     "409": {
+      "$ref": "#/components/responses/BookingConflict"
+     },
+     "413": {
+      "$ref": "#/components/responses/Large"
+     },
+     "415": {
+      "$ref": "#/components/responses/Json"
+     },
+     "429": {
+      "$ref": "#/components/responses/Rate"
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     }
+    }
+   }
+  },
+  "/api/appointments/{id}": {
+   "get": {
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "cookieAuth": []
+     }
+    ],
+    "summary": "Chi tiết lịch của chính khách",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      },
+      "required": true
+     }
+    ],
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Appointment"
+     },
+     "400": {
+      "$ref": "#/components/responses/Invalid"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/Forbidden"
+     },
+     "404": {
+      "$ref": "#/components/responses/Missing"
+     },
+     "429": {
+      "$ref": "#/components/responses/Rate"
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     }
+    }
+   }
+  },
+  "/api/appointments/{id}/cancel": {
+   "post": {
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "cookieAuth": []
+     }
+    ],
+    "summary": "Hủy lịch chưa thanh toán trước ít nhất 2 giờ",
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      },
+      "required": true
+     },
+     {
+      "name": "Origin",
+      "in": "header",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     },
+     {
+      "name": "X-CSRF-Token",
+      "in": "header",
+      "schema": {
+       "type": "string"
+      },
+      "required": false
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "reason": {
+          "type": "string",
+          "maxLength": 500,
+          "example": "Đổi kế hoạch"
+         }
+        },
+        "required": [],
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "$ref": "#/components/responses/Appointment"
+     },
+     "400": {
+      "$ref": "#/components/responses/InvalidWrite"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/CookieForbidden"
+     },
+     "404": {
+      "$ref": "#/components/responses/Missing"
+     },
+     "409": {
+      "$ref": "#/components/responses/CancelConflict"
+     },
+     "413": {
+      "$ref": "#/components/responses/Large"
+     },
+     "415": {
+      "$ref": "#/components/responses/Json"
+     },
+     "429": {
+      "$ref": "#/components/responses/Rate"
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "securitySchemes": {
+   "bearerAuth": {
+    "type": "http",
+    "scheme": "bearer",
+    "bearerFormat": "JWT"
+   },
+   "cookieAuth": {
+    "type": "apiKey",
+    "in": "cookie",
+    "name": "spa_access",
+    "description": "HttpOnly. Production dùng __Host-spa_access."
+   }
+  },
+  "responses": {
+   "Availability": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean",
+         "enum": [
+          true
+         ]
+        },
+        "data": {
+         "$ref": "#/components/schemas/Availability"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "success",
+        "data",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    }
+   },
+   "Appointment": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean",
+         "enum": [
+          true
+         ]
+        },
+        "data": {
+         "$ref": "#/components/schemas/Appointment"
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "success",
+        "data",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    }
+   },
+   "List": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean",
+         "enum": [
+          true
+         ]
+        },
+        "data": {
+         "type": "object",
+         "properties": {
+          "items": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/Appointment"
+           }
+          },
+          "page": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 2147483647
+          },
+          "limit": {
+           "type": "integer",
+           "minimum": 1,
+           "maximum": 2147483647
+          },
+          "hasMore": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "items",
+          "page",
+          "limit",
+          "hasMore"
+         ],
+         "additionalProperties": false
+        },
+        "message": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "success",
+        "data",
+        "message"
+       ],
+       "additionalProperties": false
+      }
+     }
+    }
+   },
+   "Invalid": {
+    "description": "VALIDATION_ERROR, INVALID_AUTH_MODE, INVALID_AUTH_COOKIES hoặc AMBIGUOUS_AUTH",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "InvalidWrite": {
+    "description": "VALIDATION_ERROR, INVALID_JSON, INVALID_AUTH_MODE, INVALID_AUTH_COOKIES hoặc AMBIGUOUS_AUTH",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "Unauthorized": {
+    "description": "UNAUTHORIZED",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "Forbidden": {
+    "description": "FORBIDDEN",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "CookieForbidden": {
+    "description": "FORBIDDEN, CSRF_ORIGIN hoặc CSRF_INVALID",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "Missing": {
+    "description": "NOT_FOUND",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "Large": {
+    "description": "BODY_TOO_LARGE",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "Json": {
+    "description": "JSON_REQUIRED",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "BookingConflict": {
+    "description": "SLOT_UNAVAILABLE, CUSTOMER_SCHEDULE_CONFLICT, IDEMPOTENCY_KEY_CONFLICT hoặc BOOKING_BUSY",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "CancelConflict": {
+    "description": "CANCELLATION_NOT_ALLOWED hoặc BOOKING_BUSY",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   },
+   "Rate": {
+    "description": "RATE_LIMITED",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    },
+    "headers": {
+     "Retry-After": {
+      "schema": {
+       "type": "integer",
+       "minimum": 0
+      }
+     }
+    }
+   },
+   "Internal": {
+    "description": "INTERNAL_ERROR",
+    "content": {
+     "application/json": {
+      "schema": {
+       "$ref": "#/components/schemas/Error"
+      }
+     }
+    }
+   }
+  },
+  "schemas": {
+   "Book": {
+    "type": "object",
+    "properties": {
+     "serviceId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "example": "2031-07-04"
+     },
+     "time": {
+      "type": "string",
+      "pattern": "^(?:[01]\\d|2[0-3]):(?:00|30)$",
+      "example": "10:00"
+     }
+    },
+    "required": [
+     "serviceId",
+     "date",
+     "time"
+    ],
+    "additionalProperties": false
+   },
+   "Availability": {
+    "type": "object",
+    "properties": {
+     "serviceId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "date": {
+      "type": "string",
+      "format": "date",
+      "example": "2031-07-04"
+     },
+     "timeZone": {
+      "type": "string",
+      "enum": [
+       "Asia/Ho_Chi_Minh"
+      ]
+     },
+     "durationMinutes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1440
+     },
+     "price": {
+      "type": "string",
+      "example": "250000.00"
+     },
+     "slots": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "time": {
+         "type": "string",
+         "example": "10:00"
+        },
+        "startAt": {
+         "type": "string",
+         "format": "date-time",
+         "example": "2031-07-04T10:00:00+07:00"
+        },
+        "endAt": {
+         "type": "string",
+         "format": "date-time",
+         "example": "2031-07-04T10:00:00+07:00"
+        }
+       },
+       "required": [
+        "time",
+        "startAt",
+        "endAt"
+       ],
+       "additionalProperties": false
+      }
+     }
+    },
+    "required": [
+     "serviceId",
+     "date",
+     "timeZone",
+     "durationMinutes",
+     "price",
+     "slots"
+    ],
+    "additionalProperties": false
+   },
+   "Appointment": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "code": {
+      "type": "string"
+     },
+     "serviceId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "serviceName": {
+      "type": "string"
+     },
+     "staffName": {
+      "type": "string"
+     },
+     "durationMinutes": {
+      "type": "integer"
+     },
+     "price": {
+      "type": "string",
+      "example": "250000.00"
+     },
+     "startAt": {
+      "type": "string",
+      "format": "date-time",
+      "example": "2031-07-04T10:00:00+07:00"
+     },
+     "endAt": {
+      "type": "string",
+      "format": "date-time",
+      "example": "2031-07-04T10:00:00+07:00"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "BOOKED",
+       "CHECKED_IN",
+       "IN_SERVICE",
+       "COMPLETED",
+       "CANCELLED",
+       "NO_SHOW"
+      ]
+     },
+     "orderCode": {
+      "type": "string"
+     },
+     "orderStatus": {
+      "type": "string",
+      "enum": [
+       "PENDING",
+       "CONFIRMED",
+       "CANCELLED"
+      ]
+     },
+     "paymentStatus": {
+      "type": "string",
+      "enum": [
+       "PAID",
+       "UNPAID"
+      ]
+     },
+     "cancellationAllowed": {
+      "type": "boolean"
+     },
+     "cancellationReason": {
+      "type": "string",
+      "nullable": true
+     }
+    },
+    "required": [
+     "id",
+     "code",
+     "serviceId",
+     "serviceName",
+     "staffName",
+     "durationMinutes",
+     "price",
+     "startAt",
+     "endAt",
+     "status",
+     "orderCode",
+     "orderStatus",
+     "paymentStatus",
+     "cancellationAllowed",
+     "cancellationReason"
+    ],
+    "additionalProperties": false
+   },
+   "Error": {
+    "type": "object",
+    "properties": {
+     "success": {
+      "type": "boolean",
+      "enum": [
+       false
+      ]
+     },
+     "data": {
+      "type": "object",
+      "nullable": true
+     },
+     "code": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "success",
+     "data",
+     "code",
+     "message"
+    ],
+    "additionalProperties": false
+   }
+  }
+ }
+}

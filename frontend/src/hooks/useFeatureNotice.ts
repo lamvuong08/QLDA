@@ -9,5 +9,5 @@ export function useFeatureNotice() {
     dialogRef.current?.showModal();
   }
 
-  return { dialogRef, message, showUpcoming, book: () => showUpcoming('Chức năng đặt lịch') };
+  return { dialogRef, message, showUpcoming, book: () => window.location.assign('/dat-lich') };
 }

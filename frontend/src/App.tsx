@@ -1,14 +1,21 @@
+import { lazy, Suspense } from 'react';
 import { HomePage } from './pages/HomePage';
 import { ServicesPage } from './pages/ServicesPage';
 import { ServiceDetailPage } from './pages/ServiceDetailPage';
-import { services } from './features/catalog/data';
 import { TreatmentPackagesPage } from './pages/TreatmentPackagesPage';
 import { TreatmentPackageDetailPage } from './pages/TreatmentPackageDetailPage';
 import { treatmentPackages } from './features/packages/data';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { ProtectedRoute } from './features/auth/ProtectedRoute';
+import { RoleHomePage } from './pages/RoleHomePage';
 import { ProfileGate } from './features/auth/ProfileGate';
 import { AdminAccountsPage } from './pages/AdminAccountsPage';
+import { BookingConfirmationPage } from './pages/BookingConfirmationPage';
+import { BookingSuccessPage, BookingConflictPage } from './pages/BookingResultPage';
+import { AppointmentsPage, AppointmentDetailPage } from './pages/AppointmentsPage';
+
+const BookingPage = lazy(() => import('./pages/BookingPage').then(module => ({ default: module.BookingPage })));
 
 // Native links retain browser history and work with Vite's SPA fallback.
 // Production hosting must serve index.html for these frontend paths.
@@ -17,12 +24,21 @@ export function App() {
   if (path === '/') return <HomePage />;
   if (path === '/dang-nhap') return <LoginPage />;
   if (path === '/dang-ky') return <RegisterPage />;
+  if (path === '/nhan-vien') return <ProtectedRoute roles={['STAFF']}>{() => <RoleHomePage role="STAFF" />}</ProtectedRoute>;
+  if (path === '/quan-tri') return <ProtectedRoute roles={['ADMIN']}>{() => <RoleHomePage role="ADMIN" />}</ProtectedRoute>;
+  if (path === '/quan-tri/tai-khoan') return <ProtectedRoute roles={['ADMIN']}>{user => <AdminAccountsPage key={user.user_id} />}</ProtectedRoute>;
   if (path === '/ho-so') return <ProfileGate />;
-  if (path === '/quan-tri/tai-khoan') return <AdminAccountsPage />;
+  if (path === '/lich-hen') return <ProtectedRoute roles={['CUSTOMER']}>{user => <AppointmentsPage key={user.user_id} />}</ProtectedRoute>;
+  const appointmentMatch = /^\/lich-hen\/([^/]+)$/.exec(path);
+  if (appointmentMatch) return <ProtectedRoute roles={['CUSTOMER']}>{user => <AppointmentDetailPage key={user.user_id + ':' + appointmentMatch[1]} id={appointmentMatch[1]} />}</ProtectedRoute>;
+  if (path === '/dat-lich') return <Suspense fallback={<p role="status">Đang tải lịch hẹn…</p>}><BookingPage /></Suspense>;
+  if (path === '/dat-lich/xac-nhan') return <BookingConfirmationPage />;
+  if (path === '/dat-lich/thanh-cong') return <BookingSuccessPage />;
+  if (path === '/dat-lich/khung-gio-da-kin') return <BookingConflictPage />;
   if (path === '/dich-vu') return <ServicesPage />;
   if (path === '/goi-lieu-trinh') return <TreatmentPackagesPage />;
   const packageMatch = /^\/goi-lieu-trinh\/([^/]+)$/.exec(path);
   if (packageMatch) return <TreatmentPackageDetailPage item={treatmentPackages.find(item => item.id === packageMatch[1])} />;
   const match = /^\/dich-vu\/([^/]+)$/.exec(path);
-  return <ServiceDetailPage service={match ? services.find(service => service.id === match[1]) : undefined} />;
+  return <ServiceDetailPage key={match?.[1]} serviceId={match?.[1]} />;
 }

@@ -58,7 +58,9 @@
 
 .admin-nav a:hover, .admin-nav button:hover, .admin-logout:hover { background: var(--spa-sage); }
 .admin-nav a[aria-current="page"] { background: var(--spa-sage); color: var(--spa-green); font-weight: 600; }
-.admin-logout { width: 100%; margin-top: auto; border: 1px solid var(--spa-border); }
+.admin-sidebar-footer { display: grid; gap: .5rem; margin-top: auto; }
+.admin-sidebar .admin-logout { justify-content: flex-start; width: 100%; border: 1px solid var(--spa-border); }
+.admin-sidebar-footer .account-form-error { color: var(--admin-error-color); font-size: var(--spa-font-xs); line-height: 1.5; }
 
 .admin-main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: clamp(1rem, 2.5vw, 2rem); }
 .admin-page .admin-title { font-size: clamp(1.5rem, 3vw, var(--spa-font-title)); font-weight: 600; line-height: 1.2; }

@@ -28,9 +28,8 @@ export function AccountLayout({ kind, title, mobileTitle, subtitle, mobileSubtit
             <Text as="p" className="account-subtitle"><span className="account-desktop-only">{subtitle}</span><span className="account-mobile-only">{mobileSubtitle}</span></Text>
           </Stack>
           {children}
-          <aside className="account-demo-note" aria-label="Chế độ minh họa">
-            <Text as="p" className="account-demo-title">Chế độ minh họa · Không dùng thông tin hay mật khẩu thật.</Text>
-            <Text as="p" className="account-demo-copy">Thông tin không được xác thực, chỉ dùng để xem thử giao diện. Thay đổi hồ sơ chỉ lưu trong phiên minh họa của tab này.</Text>
+          <aside className="account-security-note" aria-label="Thông tin tài khoản">
+            <Text as="p" className="account-security-title">{kind === 'register' ? 'Thông tin đăng ký được lưu vào hệ thống.' : 'Vui lòng giữ bí mật thông tin đăng nhập của bạn.'}</Text>
           </aside>
         </main>
       </CustomerLayout>

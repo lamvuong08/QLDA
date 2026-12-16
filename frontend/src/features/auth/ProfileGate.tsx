@@ -1,11 +1,3 @@
-import { useEffect } from 'react';
-import { useDemoSession } from '../../context/DemoSessionContext';
+import { ProtectedRoute } from './ProtectedRoute';
 import { ProfilePage } from '../../pages/ProfilePage';
-
-export function ProfileGate() {
-  const { profile } = useDemoSession();
-  useEffect(() => {
-    if (!profile) window.location.replace('/dang-nhap?next=%2Fho-so');
-  }, [profile]);
-  return profile ? <ProfilePage profile={profile} /> : null;
-}
+export function ProfileGate() { return <ProtectedRoute>{user => <ProfilePage user={user} />}</ProtectedRoute>; }
