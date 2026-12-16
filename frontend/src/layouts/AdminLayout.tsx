@@ -1,47 +1,56 @@
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Heading } from '@astryxdesign/core/Heading';
-import { Text } from '@astryxdesign/core/Text';
+import { Bell, CalendarDays, ChartColumn, ClipboardList, Clock, LayoutDashboard, LogOut, Menu, MessageCircle, Package, Sparkles, Users, X } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
-type AdminNavItem = { key: string; label: string; href?: string };
+type AdminNavItem = { key: string; label: string; icon: LucideIcon; href?: string };
 
 // A11 sidebar. Only pages that exist get a link; the rest open the "coming soon" notice.
 const adminNavItems: AdminNavItem[] = [
-  { key: 'overview', label: 'Tổng quan' },
-  { key: 'appointments', label: 'Lịch hẹn' },
-  { key: 'schedules', label: 'Lịch làm việc' },
-  { key: 'services', label: 'Dịch vụ' },
-  { key: 'packages', label: 'Gói liệu trình' },
-  { key: 'orders', label: 'Đơn hàng' },
-  { key: 'accounts', label: 'Tài khoản', href: '/quan-tri/tai-khoan' },
-  { key: 'reports', label: 'Báo cáo' },
-  { key: 'ai-chat', label: 'Chatbot AI' },
-  { key: 'reminders', label: 'Nhắc lịch' },
+  { key: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
+  { key: 'appointments', label: 'Lịch hẹn', icon: CalendarDays },
+  { key: 'schedules', label: 'Lịch làm việc', icon: Clock },
+  { key: 'services', label: 'Dịch vụ', icon: Sparkles },
+  { key: 'packages', label: 'Gói liệu trình', icon: Package },
+  { key: 'orders', label: 'Đơn hàng', icon: ClipboardList },
+  { key: 'accounts', label: 'Tài khoản', icon: Users, href: '/quan-tri/tai-khoan' },
+  { key: 'reports', label: 'Báo cáo', icon: ChartColumn },
+  { key: 'ai-chat', label: 'Chatbot AI', icon: MessageCircle },
+  { key: 'reminders', label: 'Nhắc lịch', icon: Bell },
 ];
 
-type AdminLayoutProps = { activeItem: string; title: string; subtitle: string; onUnavailable: (feature: string) => void; children: ReactNode };
+type AdminLayoutProps = { activeItem: string; title: string; onUnavailable: (feature: string) => void; children: ReactNode };
 
-export function AdminLayout({ activeItem, title, subtitle, onUnavailable, children }: AdminLayoutProps) {
+export function AdminLayout({ activeItem, title, onUnavailable, children }: AdminLayoutProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <div className="admin-page">
       <a className="skip-link" href="#main-content">Đến nội dung chính</a>
       <aside className="admin-sidebar">
-        <a className="admin-brand" href="/quan-tri/tai-khoan" aria-label="An Mộc — Quản trị viên">
-          <span>AN MỘC</span><span className="admin-brand-role">QUẢN TRỊ VIÊN</span>
-        </a>
-        <nav className="admin-nav" aria-label="Điều hướng quản trị">
-          {adminNavItems.map(item => item.href
-            ? <a key={item.key} href={item.href} aria-current={item.key === activeItem ? 'page' : undefined}>{item.label}</a>
-            : <button key={item.key} type="button" onClick={() => onUnavailable(item.label)}>{item.label}</button>)}
-        </nav>
-        <button className="admin-logout" type="button" onClick={() => onUnavailable('Đăng xuất')}>Đăng xuất</button>
-      </aside>
-      <main id="main-content" className="admin-main">
-        <div className="admin-topbar">
-          <Text as="p" className="admin-eyebrow">Không gian vận hành</Text>
-          <Text as="p" className="admin-actor">Quản trị viên</Text>
+        <div className="admin-sidebar-header">
+          <a className="admin-brand" href="/quan-tri/tai-khoan" aria-label="An Mộc — Quản trị viên">
+            <span>AN MỘC</span><span className="admin-brand-role">Quản trị viên</span>
+          </a>
+          <button className="admin-menu-toggle" type="button" aria-label="Menu quản trị" aria-expanded={menuOpen} aria-controls="admin-sidebar-links" onClick={() => setMenuOpen(!menuOpen)}>
+            {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
+          </button>
         </div>
-        <Heading level={1} className="admin-title">{title}</Heading>
-        <Text as="p" className="admin-subtitle">{subtitle}</Text>
+        <div id="admin-sidebar-links" className={`admin-sidebar-links${menuOpen ? ' is-open' : ''}`}>
+          <nav className="admin-nav" aria-label="Điều hướng quản trị">
+            {adminNavItems.map(({ key, label, icon: ItemIcon, href }) => {
+              const content = <><ItemIcon size={18} aria-hidden="true" />{label}</>;
+              return href
+                ? <a key={key} href={href} aria-current={key === activeItem ? 'page' : undefined}>{content}</a>
+                : <button key={key} type="button" onClick={() => onUnavailable(label)}>{content}</button>;
+            })}
+          </nav>
+          <button className="admin-logout" type="button" onClick={() => onUnavailable('Đăng xuất')}><LogOut size={18} aria-hidden="true" />Đăng xuất</button>
+        </div>
+      </aside>
+      <main id="main-content" className="admin-main" tabIndex={-1}>
+        <header><Heading level={1} className="admin-title">{title}</Heading></header>
         {children}
       </main>
     </div>

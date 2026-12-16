@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createAccount, filterAccounts, formatAccountCode, updateAccess, validateAccessChange, validateNewAccount } from '../src/features/admin/accounts.ts';
+import { createAccount, filterAccounts, formatAccountCode, updateAccess, updateAccount, validateAccessChange, validateAccountEdit, validateNewAccount } from '../src/features/admin/accounts.ts';
 import { demoAccounts, demoAdminId } from '../src/features/admin/data.ts';
 
 const ids = list => list.map(account => account.id);
@@ -12,11 +12,18 @@ test('account codes follow the A11 U-01 format', () => {
 });
 
 test('search matches name or email, ignores case and Vietnamese marks, and combines with role', () => {
-  assert.deepEqual(ids(filterAccounts(demoAccounts, '', 'all')), [1, 2, 3]);
+  assert.deepEqual(ids(filterAccounts(demoAccounts, '', 'all')), [1, 2, 3, 4, 5]);
   assert.deepEqual(ids(filterAccounts(demoAccounts, '  NGUYEN an ', 'all')), [1]);
   assert.deepEqual(ids(filterAccounts(demoAccounts, 'STAFF@', 'all')), [2]);
   assert.deepEqual(ids(filterAccounts(demoAccounts, 'mẫu', 'ADMIN')), [3]);
   assert.deepEqual(filterAccounts(demoAccounts, 'an@example.com', 'STAFF'), []);
+});
+
+test('status combines with search and role and supports an empty list', () => {
+  assert.deepEqual(ids(filterAccounts(demoAccounts, '', 'all', 'active')), [1, 2, 3]);
+  assert.deepEqual(ids(filterAccounts(demoAccounts, 'TRAN', 'STAFF', 'locked')), [4]);
+  assert.deepEqual(filterAccounts(demoAccounts, 'TRAN', 'STAFF', 'active'), []);
+  assert.deepEqual(filterAccounts([], '', 'all', 'locked'), []);
 });
 
 test('new accounts need valid fields, a unique email, a valid role and an 8-72 byte password', () => {
@@ -31,10 +38,30 @@ test('new accounts need valid fields, a unique email, a valid role and an 8-72 b
 
 test('creating an account normalizes data, starts active and never keeps the password', () => {
   const { accounts, account } = createAccount(demoAccounts, { ...newAccount, email: ' Binh@Example.com ', phone: '+84 911 222 333' });
-  assert.deepEqual(account, { id: 4, fullName: 'Lê Bình', email: 'binh@example.com', phone: '0911222333', role: 'STAFF', active: true });
+  assert.deepEqual(account, { id: 6, fullName: 'Lê Bình', email: 'binh@example.com', phone: '0911222333', role: 'STAFF', active: true });
   assert.equal('password' in account, false);
-  assert.equal(accounts.length, 4);
-  assert.equal(demoAccounts.length, 3);
+  assert.equal(accounts.length, 6);
+  assert.equal(demoAccounts.length, 5);
+});
+
+test('editing validates name and email, permits an unchanged own email and preserves phone and status', () => {
+  const account = demoAccounts[3];
+  const edit = { fullName: ' Hà Trần ', email: ' HA@example.com ', role: 'CUSTOMER' };
+  assert.deepEqual(validateAccountEdit(demoAccounts, demoAdminId, account, edit), { fields: {}, message: undefined });
+  const { fields } = validateAccountEdit(demoAccounts, demoAdminId, account, { ...edit, fullName: '', email: ' ADMIN@example.com ' });
+  assert.match(fields.fullName, /họ tên/);
+  assert.match(fields.email, /đã được dùng/);
+  assert.match(validateAccountEdit(demoAccounts, demoAdminId, account, { ...edit, email: 'invalid' }).fields.email, /hợp lệ/);
+  const updated = updateAccount(demoAccounts, account.id, edit);
+  assert.deepEqual(updated[3], { ...account, fullName: 'Hà Trần', role: 'CUSTOMER' });
+  assert.equal(demoAccounts[3], account);
+});
+
+test('editing allows profile changes for the current admin but rejects self-demotion and no-op edits', () => {
+  const admin = demoAccounts[2];
+  assert.match(validateAccountEdit(demoAccounts, demoAdminId, admin, admin).message, /Chưa có thay đổi/);
+  assert.equal(validateAccountEdit(demoAccounts, demoAdminId, admin, { ...admin, fullName: 'Quản trị An Mộc' }).message, undefined);
+  assert.match(validateAccountEdit(demoAccounts, demoAdminId, admin, { ...admin, role: 'STAFF' }).message, /tự hạ quyền/);
 });
 
 test('admins can change role and lock other accounts without mutating the source list', () => {
@@ -57,4 +84,7 @@ test('the last active admin cannot be demoted or locked', () => {
   const lockedSelf = updateAccess(demoAccounts, demoAdminId, { role: 'ADMIN', active: false });
   const onlyOther = updateAccess(lockedSelf, 2, { role: 'ADMIN', active: true });
   assert.match(validateAccessChange(onlyOther, demoAdminId, 2, { role: 'ADMIN', active: false }), /ít nhất một tài khoản quản trị/);
+  assert.match(validateAccountEdit(onlyOther, demoAdminId, onlyOther[1], { ...onlyOther[1], role: 'STAFF' }).message, /ít nhất một tài khoản quản trị/);
+  assert.equal(validateAccessChange(onlyOther, demoAdminId, 4, { role: 'STAFF', active: true }), undefined);
+  assert.equal(updateAccess(onlyOther, 4, { role: 'STAFF', active: true })[3].active, true);
 });

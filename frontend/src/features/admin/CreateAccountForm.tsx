@@ -11,13 +11,13 @@ import type { AccountRole, AdminAccount, NewAccountValues } from './accounts';
 
 type CreateAccountFormProps = { accounts: AdminAccount[]; onCreate: (values: NewAccountValues) => void; onCancel: () => void };
 
-const emptyAccount: NewAccountValues = { fullName: '', email: '', phone: '', password: '', role: 'CUSTOMER' };
+const emptyAccount: NewAccountValues = { fullName: '', email: '', phone: '', password: '', role: 'STAFF' };
 
 export function CreateAccountForm({ accounts, onCreate, onCancel }: CreateAccountFormProps) {
   const [values, setValues] = useState<NewAccountValues>(emptyAccount);
   const [errors, setErrors] = useState<FormErrors<NewAccountValues>>({});
 
-  function change(name: keyof NewAccountValues, value: string) {
+  function change<Field extends keyof NewAccountValues>(name: Field, value: NewAccountValues[Field]) {
     setValues(previous => ({ ...previous, [name]: value }));
     setErrors(previous => ({ ...previous, [name]: undefined }));
   }
@@ -31,7 +31,7 @@ export function CreateAccountForm({ accounts, onCreate, onCancel }: CreateAccoun
   }
 
   return (
-    <form className="admin-form" aria-label="Tạo tài khoản" onSubmit={submit} noValidate>
+    <form className="admin-form" onSubmit={submit} noValidate>
       <AccountField id="new-account-name" name="fullName" label="Họ tên" value={values.fullName} autoComplete="off" error={errors.fullName} onChange={value => change('fullName', value)} />
       <AccountField id="new-account-email" name="email" label="Email" type="email" value={values.email} autoComplete="off" error={errors.email} onChange={value => change('email', value)} />
       <AccountField id="new-account-phone" name="phone" label="Số điện thoại" type="tel" value={values.phone} autoComplete="off" error={errors.phone} onChange={value => change('phone', value)} />
