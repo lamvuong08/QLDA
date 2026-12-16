@@ -8,7 +8,7 @@ import { Lock, LockOpen, Pencil, Plus, Search } from 'lucide-react';
 import { AdminLayout } from '../layouts/AdminLayout';
 import { FeatureNotice } from '../components/FeatureNotice';
 import { useFeatureNotice } from '../hooks/useFeatureNotice';
-import { AdminDialog } from '../features/admin/AdminDialog';
+import { WorkspaceDialog as AdminDialog } from '../components/WorkspaceDialog';
 import { CreateAccountForm } from '../features/admin/CreateAccountForm';
 import { accountRoles, createAccount, filterAccounts, formatAccountCode, roleLabels, statusLabel, updateAccess, updateAccount, validateAccessChange } from '../features/admin/accounts';
 import type { EditAccountValues, NewAccountValues, RoleFilter, StatusFilter } from '../features/admin/accounts';

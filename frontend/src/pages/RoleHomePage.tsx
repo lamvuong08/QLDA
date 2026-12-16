@@ -11,6 +11,8 @@ import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../services/apiClient';
 import { useFeatureNotice } from '../hooks/useFeatureNotice';
 import { FeatureNotice } from '../components/FeatureNotice';
+import { StaffLayout } from '../layouts/StaffLayout';
+import { staffOrdersPath } from '../features/staff-orders/routes';
 export function RoleHomePage({ role }: { role: 'STAFF' | 'ADMIN' }) {
   const notice = useFeatureNotice();
   const { user: currentUser, unauthorized, restore } = useAuth();
@@ -34,11 +36,23 @@ export function RoleHomePage({ role }: { role: 'STAFF' | 'ADMIN' }) {
   if (forbidden) return <ForbiddenPage role={currentUser?.role ?? role} />;
   if (failure) return <AuthMessage title="Chưa tải được khu vực làm việc" message={failure} action={<Button className="spa-button" label="Thử lại" onClick={() => setAttempt(v => v + 1)} />} />;
   if (!user) return <AuthMessage title="Đang tải thông tin tài khoản" message="Vui lòng chờ trong giây lát." />;
-  return <><AccountLayout kind="profile" title={role === 'STAFF' ? 'Khu vực nhân viên' : 'Khu vực quản trị'} subtitle="Thông tin tài khoản đã xác thực" mobileSubtitle="Thông tin tài khoản đã xác thực" onUnavailable={notice.showUpcoming} onBook={notice.book}>
+  if (role === 'STAFF') return (
+    <StaffLayout title="Khu vực nhân viên" staffName={user.ho_ten} activeItem="overview">
+      <section className="staff-panel staff-detail" aria-label="Tài khoản đã xác thực">
+        <Heading level={2}>Xin chào, {user.ho_ten}</Heading>
+        <p>{user.email}</p>
+        <div className="staff-actions"><Button className="staff-primary" variant="primary" href={staffOrdersPath} label="Xem đơn hàng" /></div>
+        <nav className="staff-profile-links" aria-label="Chức năng hiện có">
+          <a href="/ho-so">Hồ sơ của tôi</a><a href="/">Trang chủ</a><a href="/dich-vu">Dịch vụ</a><a href="/goi-lieu-trinh">Gói liệu trình</a>
+        </nav>
+      </section>
+    </StaffLayout>
+  );
+  return <><AccountLayout kind="profile" title="Khu vực quản trị" subtitle="Thông tin tài khoản đã xác thực" mobileSubtitle="Thông tin tài khoản đã xác thực" onUnavailable={notice.showUpcoming} onBook={notice.book}>
     <section className="account-form" aria-label="Tài khoản đã xác thực">
-      <Heading level={2}>Xin chào, {user.ho_ten}</Heading><Text as="p">{user.email}</Text><Text as="p">Vai trò: {role === 'STAFF' ? 'Nhân viên' : 'Quản trị'}</Text>
+      <Heading level={2}>Xin chào, {user.ho_ten}</Heading><Text as="p">{user.email}</Text><Text as="p">Vai trò: Quản trị</Text>
       <nav className="account-links" aria-label="Chức năng hiện có">
-        {role === 'ADMIN' && <a href="/quan-tri/tai-khoan">Quản trị tài khoản</a>}
+        <a href="/quan-tri/tai-khoan">Quản trị tài khoản</a>
         <a href="/ho-so">Hồ sơ của tôi</a><a href="/">Trang chủ</a><a href="/dich-vu">Dịch vụ</a><a href="/goi-lieu-trinh">Gói liệu trình</a>
       </nav>
       <LogoutButton />
