@@ -4,14 +4,16 @@ export const roleHome = (role: UserRole) => role === 'ADMIN' ? '/quan-tri' : rol
 export const canAccess = (role: UserRole, allowed?: readonly UserRole[]) => !allowed || allowed.includes(role);
 
 export function loginDestination(next: string | null, role: UserRole) {
-  if (!next || !next.startsWith('/') || next.startsWith('//') || [...next].some(c => c === String.fromCharCode(92) || c.charCodeAt(0) <= 32)) return roleHome(role);
+  const fallback = role === 'ADMIN' ? '/quan-tri/tai-khoan' : roleHome(role);
+  if (!next || !next.startsWith('/') || next.startsWith('//') || [...next].some(c => c === String.fromCharCode(92) || c.charCodeAt(0) <= 32)) return fallback;
   const url = new URL(next, 'https://spa.invalid');
-  if (url.origin !== 'https://spa.invalid') return roleHome(role);
+  if (url.origin !== 'https://spa.invalid') return fallback;
   const path = url.pathname.replace(/\/+$/, '') || '/';
-  if (path === '/quan-tri' && role !== 'ADMIN') return roleHome(role);
-  if (path === '/nhan-vien' && role !== 'STAFF') return roleHome(role);
-  if (path === '/lich-hen' || /^\/lich-hen\/[1-9]\d*$/.test(path)) return role === 'CUSTOMER' ? path + url.search : roleHome(role);
-  if (!['/', '/ho-so', '/nhan-vien', '/quan-tri', '/dich-vu', '/goi-lieu-trinh', '/dat-lich', '/dat-lich/xac-nhan'].includes(path) && !/^\/(?:dich-vu|goi-lieu-trinh)\/[^/]+$/.test(path)) return roleHome(role);
+  if (path === '/quan-tri' && role !== 'ADMIN') return fallback;
+  if (path === '/quan-tri/tai-khoan') return role === 'ADMIN' ? path + url.search : fallback;
+  if (path === '/nhan-vien' && role !== 'STAFF') return fallback;
+  if (path === '/lich-hen' || /^\/lich-hen\/[1-9]\d*$/.test(path)) return role === 'CUSTOMER' ? path + url.search : fallback;
+  if (!['/', '/ho-so', '/nhan-vien', '/quan-tri', '/dich-vu', '/goi-lieu-trinh', '/dat-lich', '/dat-lich/xac-nhan'].includes(path) && !/^\/(?:dich-vu|goi-lieu-trinh)\/[^/]+$/.test(path)) return fallback;
   return path + url.search;
 }
 

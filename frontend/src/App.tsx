@@ -10,6 +10,7 @@ import { RegisterPage } from './pages/RegisterPage';
 import { ProtectedRoute } from './features/auth/ProtectedRoute';
 import { RoleHomePage } from './pages/RoleHomePage';
 import { ProfileGate } from './features/auth/ProfileGate';
+import { AdminAccountsPage } from './pages/AdminAccountsPage';
 import { BookingConfirmationPage } from './pages/BookingConfirmationPage';
 import { BookingSuccessPage, BookingConflictPage } from './pages/BookingResultPage';
 import { AppointmentsPage, AppointmentDetailPage } from './pages/AppointmentsPage';
@@ -25,6 +26,7 @@ export function App() {
   if (path === '/dang-ky') return <RegisterPage />;
   if (path === '/nhan-vien') return <ProtectedRoute roles={['STAFF']}>{() => <RoleHomePage role="STAFF" />}</ProtectedRoute>;
   if (path === '/quan-tri') return <ProtectedRoute roles={['ADMIN']}>{() => <RoleHomePage role="ADMIN" />}</ProtectedRoute>;
+  if (path === '/quan-tri/tai-khoan') return <ProtectedRoute roles={['ADMIN']}>{user => <AdminAccountsPage key={user.user_id} />}</ProtectedRoute>;
   if (path === '/ho-so') return <ProfileGate />;
   if (path === '/lich-hen') return <ProtectedRoute roles={['CUSTOMER']}>{user => <AppointmentsPage key={user.user_id} />}</ProtectedRoute>;
   const appointmentMatch = /^\/lich-hen\/([^/]+)$/.exec(path);

@@ -37,7 +37,10 @@ export function RoleHomePage({ role }: { role: 'STAFF' | 'ADMIN' }) {
   return <><AccountLayout kind="profile" title={role === 'STAFF' ? 'Khu vực nhân viên' : 'Khu vực quản trị'} subtitle="Thông tin tài khoản đã xác thực" mobileSubtitle="Thông tin tài khoản đã xác thực" onUnavailable={notice.showUpcoming} onBook={notice.book}>
     <section className="account-form" aria-label="Tài khoản đã xác thực">
       <Heading level={2}>Xin chào, {user.ho_ten}</Heading><Text as="p">{user.email}</Text><Text as="p">Vai trò: {role === 'STAFF' ? 'Nhân viên' : 'Quản trị'}</Text>
-      <nav className="account-links" aria-label="Chức năng hiện có"><a href="/ho-so">Hồ sơ của tôi</a><a href="/">Trang chủ</a><a href="/dich-vu">Dịch vụ</a><a href="/goi-lieu-trinh">Gói liệu trình</a></nav>
+      <nav className="account-links" aria-label="Chức năng hiện có">
+        {role === 'ADMIN' && <a href="/quan-tri/tai-khoan">Quản trị tài khoản</a>}
+        <a href="/ho-so">Hồ sơ của tôi</a><a href="/">Trang chủ</a><a href="/dich-vu">Dịch vụ</a><a href="/goi-lieu-trinh">Gói liệu trình</a>
+      </nav>
       <LogoutButton />
     </section>
   </AccountLayout><FeatureNotice dialogRef={notice.dialogRef} message={notice.message} /></>;

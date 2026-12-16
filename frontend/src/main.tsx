@@ -15,6 +15,7 @@ import './styles/treatment-packages.css';
 import './styles/account.css';
 import './styles/booking.css';
 import './styles/appointments.css';
+import './styles/admin.css';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode><AuthProvider><App /></AuthProvider></StrictMode>,

@@ -47,7 +47,7 @@ Mở địa chỉ local mà Vite in ra (mặc định http://localhost:5173, c�
 
 - QLDA-12 đăng ký vẫn dùng API thật. QLDA-13 đã nối login với API QLDA-28, khôi phục tài khoản qua GET /api/users/me và logout qua POST /api/auth/logout. Không còn phiên xác thực demo hoặc tài khoản hardcode để cấp quyền.
 - JWT chỉ nằm trong cookie HttpOnly; frontend không lưu JWT vào localStorage/sessionStorage và không nhận access_token trong JSON cookie login. API client dùng credentials include, X-Auth-Mode cookie và lấy signed CSRF trước mỗi write.
-- AuthProvider chờ kiểm tra phiên trước khi mở trang bảo vệ, phân biệt 401 với lỗi mạng; không fallback demo. Header dùng tài khoản thật. CUSTOMER về /ho-so, STAFF về /nhan-vien, ADMIN về /quan-tri; ADMIN không kế thừa STAFF. Tham số next có allowlist nội bộ.
+- AuthProvider chờ kiểm tra phiên trước khi mở trang bảo vệ và phân biệt 401 với lỗi mạng. Header dùng tài khoản thật. Đích mặc định sau đăng nhập là `/ho-so` cho CUSTOMER, `/nhan-vien` cho STAFF và `/quan-tri/tai-khoan` cho ADMIN. Tham số `next` hợp lệ được ưu tiên. ADMIN không kế thừa quyền STAFF.
 - /ho-so hiển thị dữ liệu thật, tạm thời chỉ đọc; không lưu thay đổi giả. Hai trang vai trò chỉ hiển thị danh tính, vai trò, logout và liên kết có thật, không có dashboard/thống kê giả. Backend workspace endpoints cũng áp dụng authorize.
 - Giao diện login/register giữ layout, màu, font, CSS và breakpoint cũ. Bỏ ghi chú demo tài khoản, thêm trạng thái loading/error và trang từ chối quyền cùng phong cách. Quên mật khẩu/đổi mật khẩu trên UI chưa được tích hợp trong task này.
 - Đăng ký không tự đăng nhập. Form login giữ nguyên password bytes, không áp minimum của đăng ký để tránh chặn credential cũ hợp lệ. Logout xóa cookie nhưng chưa thu hồi JWT đã bị sao chép trước đó.
@@ -95,6 +95,17 @@ Luồng đặt lịch dịch vụ lẻ gọi API thật của QLDA-30 theo [cont
 - Booking Summary hiển thị trên mọi kích thước, cập nhật giá/thời lượng/ngày/giờ kết thúc. Đổi ngày giữ giờ còn hợp lệ hoặc xóa giờ không hợp lệ để người dùng chọn lại; nút tiếp tục bị khóa khi thiếu giờ khả dụng. Giờ hiện tại được kiểm tra lại định kỳ và khi quay lại tab.
 - Thành phần riêng tại `src/features/booking/BookingStepper.tsx`, `TimeSlotPicker.tsx`, `BookingSummary.tsx`. Không thêm dependency, không thay đổi Header/Footer dùng chung.
 - Kiểm tra logic bằng `npm test`; kiểm tra TypeScript và bundle bằng `npm run build`. Dự án chưa cấu hình ESLint.
+
+## Quản trị tài khoản và phân quyền
+
+- `/quan-tri/tai-khoan`: màn hình **A11 / QLDA-43** (WBS Excel 1.5.4.4, YC01) cho vai trò `ADMIN`. Mục Tài khoản mở trang quản trị và nút Đăng xuất ở cuối sidebar kết thúc phiên. Các mục quản trị khác hiển thị thông báo chờ triển khai.
+- Tìm theo tên hoặc email, kết hợp lọc theo vai trò và trạng thái. Bảng có thao tác chỉnh sửa, khóa và mở khóa trên từng dòng. Trên mobile, các dòng chuyển thành thẻ.
+- **Tạo tài khoản**: nhập họ tên, email, số điện thoại, mật khẩu tạm và vai trò. Mặc định chọn Nhân viên Spa. Validation dùng lại quy tắc hồ sơ ở `src/features/auth/validation.ts`. Mật khẩu được kiểm tra theo giới hạn 8 ký tự đến 72 byte UTF-8 và được bỏ khỏi dữ liệu tài khoản.
+- **Chỉnh sửa tài khoản**: cập nhật họ tên, email hoặc vai trò. Email phải hợp lệ và duy nhất trong danh sách. Thay đổi vai trò vẫn áp dụng quy tắc bảo vệ tài khoản quản trị.
+- **Khóa hoặc mở khóa**: kiểm tra mã, tên và email trong hộp thoại rồi xác nhận. Bản minh họa ngăn quản trị viên tự hạ quyền hoặc tự khóa và bảo vệ tài khoản quản trị hoạt động cuối cùng.
+- Giá trị vai trò dùng đúng enum `user.role` của CSDL: `CUSTOMER`, `STAFF`, `ADMIN`.
+- Route dùng phiên xác thực và kiểm tra quyền `ADMIN`. Các thao tác quản trị vẫn dùng dữ liệu mẫu tại `src/features/admin/data.ts`; thay đổi chỉ giữ trong trang và mất khi tải lại.
+- Trang tại `src/pages/AdminAccountsPage.tsx`, bố cục tại `src/layouts/AdminLayout.tsx`, nghiệp vụ và form tại `src/features/admin/`, CSS tại `src/styles/admin.css`. `npm test` kiểm tra tìm kiếm, lọc trạng thái, validation tạo và chỉnh sửa, cùng quy tắc đổi quyền và khóa.
 
 ## Cấu trúc dự kiến
 

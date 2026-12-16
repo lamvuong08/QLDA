@@ -80,7 +80,7 @@ for (const role of ['STAFF', 'ADMIN']) test(`FE uses server authorization for ${
   // registration endpoint must always create a CUSTOMER.
   const row = repository.rows.get(user.user_id);assert.equal(row.role, 'CUSTOMER');row.role = role;
   await store.login({ email: row.email, password: values.password });
-  assert.equal(loginDestination(null, store.getSnapshot().user.role), role === 'STAFF' ? '/nhan-vien' : '/quan-tri');
+  assert.equal(loginDestination(null, store.getSnapshot().user.role), role === 'STAFF' ? '/nhan-vien' : '/quan-tri/tai-khoan');
   assert.equal((await getWorkspace(role, request)).role, role);
   const other = role === 'STAFF' ? 'ADMIN' : 'STAFF';
   await assert.rejects(getWorkspace(other, request), { status: 403 });
