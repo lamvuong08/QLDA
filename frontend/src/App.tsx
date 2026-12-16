@@ -15,9 +15,11 @@ import { BookingConfirmationPage } from './pages/BookingConfirmationPage';
 import { BookingSuccessPage, BookingConflictPage } from './pages/BookingResultPage';
 import { AppointmentsPage, AppointmentDetailPage } from './pages/AppointmentsPage';
 import { matchStaffOrders } from './features/staff-orders/routes';
+import { matchAdminCatalog } from './features/admin-catalog/routes';
 
 const BookingPage = lazy(() => import('./pages/BookingPage').then(module => ({ default: module.BookingPage })));
 const StaffOrdersPage = lazy(() => import('./pages/StaffOrdersPage'));
+const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
 
 // Native links retain browser history and work with Vite's SPA fallback.
 // Production hosting must serve index.html for these frontend paths.
@@ -33,6 +35,12 @@ export function App() {
   )}</ProtectedRoute>;
   if (path === '/quan-tri') return <ProtectedRoute roles={['ADMIN']}>{() => <RoleHomePage role="ADMIN" />}</ProtectedRoute>;
   if (path === '/quan-tri/tai-khoan') return <ProtectedRoute roles={['ADMIN']}>{user => <AdminAccountsPage key={user.user_id} />}</ProtectedRoute>;
+  const adminCatalogSection = matchAdminCatalog(path);
+  if (adminCatalogSection) return <ProtectedRoute roles={['ADMIN']}>{user => (
+    <Suspense fallback={<p role="status">Đang tải danh mục…</p>}>
+      <AdminCatalogPage key={adminCatalogSection + ':' + user.user_id} section={adminCatalogSection} adminId={user.user_id} />
+    </Suspense>
+  )}</ProtectedRoute>;
   if (path === '/ho-so') return <ProfileGate />;
   if (path === '/lich-hen') return <ProtectedRoute roles={['CUSTOMER']}>{user => <AppointmentsPage key={user.user_id} />}</ProtectedRoute>;
   const appointmentMatch = /^\/lich-hen\/([^/]+)$/.exec(path);
