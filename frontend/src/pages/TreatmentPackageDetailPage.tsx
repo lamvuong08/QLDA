@@ -11,7 +11,6 @@ import { packageUsageSummary, packageValidityLabel } from '../features/packages/
 
 export function TreatmentPackageDetailPage({ item }: { item?: TreatmentPackage }) {
   const { dialogRef, message, showUpcoming, book } = useFeatureNotice();
-  const purchase = () => showUpcoming('Chức năng mua gói và thanh toán mô phỏng');
 
   return (
     <>
@@ -35,15 +34,15 @@ export function TreatmentPackageDetailPage({ item }: { item?: TreatmentPackage }
                   <Text className="treatment-package-badge"><span className="package-desktop-copy">{item.sessions} buổi</span><span className="package-mobile-copy">{item.sessions} buổi · {item.minutesPerSession} phút</span></Text>
                   <Text as="p" className="treatment-package-detail-price">{item.price}</Text>
                   <Text as="p" className="treatment-package-mobile-usage package-mobile-copy">{packageValidityLabel(item)} Đặt từng buổi theo khung giờ còn trống.</Text>
-                  <Button className="spa-button package-mobile-copy" label="Mua gói liệu trình" variant="primary" onClick={purchase} />
+                  <Button className="spa-button package-mobile-copy" label="Đặt lịch" variant="primary" href="/dat-lich" />
                 </Stack>
                 <section className="treatment-package-usage package-desktop-copy" aria-labelledby="package-usage-title">
                   <Heading level={2} id="package-usage-title" className="treatment-package-usage-title">Thông tin sử dụng</Heading>
                   <Text as="p" className="treatment-package-usage-summary">{packageUsageSummary(item)}</Text>
                   {item.validityDays === null && <Text as="p" className="treatment-package-usage-copy">{packageValidityLabel(item)}</Text>}
                   <Text as="p" className="treatment-package-usage-copy">Đặt từng buổi theo khung giờ còn trống.</Text>
-                  <Text as="p" className="treatment-package-payment-note">Thanh toán mô phỏng, không thu tiền thật.</Text>
-                  <Button className="spa-button" label="Mua gói liệu trình" variant="primary" onClick={purchase} />
+                  <Text as="p" className="treatment-package-payment-note">Gói liệu trình được tư vấn và bán tại quầy.</Text>
+                  <Button className="spa-button" label="Đặt lịch" variant="primary" href="/dat-lich" />
                 </section>
               </Stack>
             </>

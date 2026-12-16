@@ -6,19 +6,19 @@ import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { X } from 'lucide-react';
 
-type AdminDialogProps = {
+type WorkspaceDialogProps = {
   id: string;
   open: boolean;
   title: string;
   descriptionId?: string;
   showCloseButton?: boolean;
-  fallbackFocus: RefObject<HTMLInputElement | null>;
+  fallbackFocus: RefObject<HTMLElement | null>;
   onClose: () => void;
   children: ReactNode;
 };
 
 // Content is mounted only while open, so each opening starts with a fresh form.
-export function AdminDialog({ id, open, title, descriptionId, showCloseButton = false, fallbackFocus, onClose, children }: AdminDialogProps) {
+export function WorkspaceDialog({ id, open, title, descriptionId, showCloseButton = false, fallbackFocus, onClose, children }: WorkspaceDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
   useEffect(() => {

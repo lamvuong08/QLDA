@@ -24,7 +24,7 @@ export function TreatmentPackagesPage() {
           <Stack className="treatment-packages-grid">{treatmentPackages.map(item => <TreatmentPackageCard key={item.id} item={item} />)}</Stack>
           <section className="treatment-package-policy package-desktop-copy" aria-labelledby="package-policy-title">
             <Heading level={2} id="package-policy-title" className="treatment-package-policy-title">Chính sách gói</Heading>
-            <Text as="p" className="treatment-package-policy-copy">Số buổi, thời hạn và điều kiện sử dụng được hiển thị trước khi mua.</Text>
+            <Text as="p" className="treatment-package-policy-copy">Xem số buổi, thời hạn và điều kiện sử dụng của từng gói. Nhân viên tư vấn và bán gói tại quầy.</Text>
           </section>
         </main>
       </CustomerLayout>

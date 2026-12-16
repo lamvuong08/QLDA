@@ -40,7 +40,7 @@ Mở địa chỉ local mà Vite in ra (mặc định http://localhost:5173, c�
 - `/goi-lieu-trinh/an-nhien`, `/goi-lieu-trinh/rang-ro`, `/goi-lieu-trinh/thu-thai`: chi tiết theo bố cục C05 / M20. Figma có mẫu chi tiết riêng cho An nhiên; hai gói còn lại dùng cùng bố cục và thông tin đã được cung cấp.
 - Chỉ An nhiên có thời hạn **minh họa 90 ngày**. Thời hạn của Rạng rỡ và Thư thái chưa được xác định, hiển thị thông báo chờ cập nhật; không suy ra thời hạn từ gói khác.
 - Dữ liệu tại `src/features/packages/data.ts`, dùng chung cho trang chủ và trang gói. Ảnh tái sử dụng tại `src/assets/home/` đã đối chiếu trùng với tài nguyên Figma.
-- Nút mua gói mở thông báo chờ triển khai. Chưa tạo đơn, chưa triển khai thanh toán, không thu tiền và không gọi API.
+- Trang chi tiết gói có nút **Đặt lịch** mở luồng đặt lịch hiện tại. Gói liệu trình được tư vấn và bán tại quầy.
 - Trang gói có trường hợp không tìm thấy mã gói và liên kết quay lại danh sách. Menu giữ kiểu chữ thông thường, không thêm nền active như yêu cầu giao diện hiện tại.
 
 ## Đăng nhập, đăng ký, hồ sơ và phân quyền
@@ -106,6 +106,13 @@ Luồng đặt lịch dịch vụ lẻ gọi API thật của QLDA-30 theo [cont
 - Giá trị vai trò dùng đúng enum `user.role` của CSDL: `CUSTOMER`, `STAFF`, `ADMIN`.
 - Route dùng phiên xác thực và kiểm tra quyền `ADMIN`. Các thao tác quản trị vẫn dùng dữ liệu mẫu tại `src/features/admin/data.ts`; thay đổi chỉ giữ trong trang và mất khi tải lại.
 - Trang tại `src/pages/AdminAccountsPage.tsx`, bố cục tại `src/layouts/AdminLayout.tsx`, nghiệp vụ và form tại `src/features/admin/`, CSS tại `src/styles/admin.css`. `npm test` kiểm tra tìm kiếm, lọc trạng thái, validation tạo và chỉnh sửa, cùng quy tắc đổi quyền và khóa.
+
+## Staff bán gói và ghi nhận thanh toán tại quầy (QLDA-44)
+
+- Nhân viên đăng nhập vào `/nhan-vien` rồi chọn **Đơn hàng**. Các route bán gói thuộc `/nhan-vien/don-hang` và dùng `ProtectedRoute` với vai trò `STAFF`. Xác thực và đăng xuất dùng luồng hiện có.
+- Luồng minh họa gồm danh sách đơn, lập đơn, chi tiết đơn, xác nhận thu tiền và kết quả. Đơn mới chờ thanh toán. Nhân viên chọn Tiền mặt hoặc Chuyển khoản tại quầy rồi xác nhận đã nhận đủ tiền. Kết quả ghi nhận đơn đã thanh toán và gói đã kích hoạt.
+- `src/features/staff-orders/mockOrders.ts` đọc, lập đơn và ghi nhận thanh toán bằng dữ liệu hư cấu trong `sessionStorage`, theo tài khoản Staff và tab hiện tại. Giá và số buổi lấy từ danh mục gói dùng chung với Customer rồi lưu theo đơn. Phiên xác thực tiếp tục do `AuthProvider` quản lý.
+- Khi tích hợp API, thay lớp đọc và ghi trong `mockOrders.ts` và nguồn tìm khách hàng. Backend khi đó cần xác nhận giá, quyền Staff, số tiền và chống ghi nhận trùng. Điều hướng và các màn hình dùng lại được với dữ liệu trả về.
 
 ## Cấu trúc dự kiến
 
