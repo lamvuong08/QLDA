@@ -23,6 +23,8 @@ npm.cmd run db:check
 npm.cmd run dev
 ```
 
+Nếu MySQL local báo `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` sau khi khởi động lại, đặt `DB_SERVER_PUBLIC_KEY_PATH` trong `.env` (hoặc `.env.test` cho MySQL test) trỏ đến `public_key.pem` lấy từ thư mục dữ liệu của dịch vụ MySQL. Có thể dùng đường dẫn tuyệt đối hoặc tương đối từ `backend/`. Sau đó chạy lại `npm.cmd run db:check` và `npm.cmd run dev`.
+
 Mặc định http://localhost:5000, GET /api/health. MAIL_MODE=disabled trả503 cho forgot-password. Không commit .env.
 
 ## Tài liệu
