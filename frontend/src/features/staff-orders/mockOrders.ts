@@ -9,7 +9,7 @@ export const counterCustomers: CounterCustomer[] = [
   { id: 102, fullName: 'Phạm Minh Anh', email: 'minhanh@example.test', phone: '0900000102', active: true },
 ];
 
-function seedOrders() {
+export function seedOrders() {
   const orders: CounterOrder[] = [];
   const seeds = [
     { customerId: 102, packageId: 'thu-thai', status: 'CANCELLED', date: '2026-12-09T03:00:00Z' },
