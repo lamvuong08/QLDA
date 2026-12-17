@@ -1,78 +1,89 @@
 import type { CatalogSection } from './routes.ts';
 
-export const serviceCategories = ['Massage', 'Chăm sóc da', 'Dưỡng sinh'] as const;
-
-type CatalogDetails = {
-  name: string;
-  price: number;
-  visible: boolean;
+export type CatalogOption = { id: number; name: string; visible: boolean };
+type CommonDetails = { name: string; price: string; visible: boolean; image: string };
+export type ServiceDetails = CommonDetails & {
+  section: 'services'; categoryId: number; minutes: number; description: string;
+  detailedDescription: string; benefits: string; process: string; notes: string;
 };
+export type PackageDetails = CommonDetails & {
+  section: 'packages'; serviceId: number; sessions: number; validityDays: number; description: string; policy: string;
+};
+export type CatalogEntryDetails = ServiceDetails | PackageDetails;
+export type CatalogEntry = (ServiceDetails & { categoryName: string; categoryVisible: boolean }
+  | PackageDetails & { serviceName: string; serviceVisible: boolean }) & { id: number };
+export type CatalogField = 'name' | 'categoryId' | 'serviceId' | 'price' | 'minutes' | 'sessions' | 'validityDays'
+  | 'description' | 'detailedDescription' | 'benefits' | 'process' | 'notes' | 'policy' | 'image';
 
-export type CatalogEntryDetails = CatalogDetails & (
-  | { section: 'services'; category: string; minutes: number; description: string }
-  | { section: 'packages'; serviceId: string; sessions: number; policy: string }
-);
+const vietnamesePrice = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 });
 
-export type CatalogEntry = CatalogEntryDetails & { id: string };
-export type CatalogField = 'name' | 'category' | 'serviceId' | 'price' | 'minutes' | 'sessions' | 'description' | 'policy';
-export type CatalogFields = { get(name: CatalogField | 'visible'): unknown };
-
-function searchText(value: string) {
-  return value.trim().toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd');
+export function formatCatalogPrice(price: string) {
+  return `${vietnamesePrice.format(Number(price))} đ`;
 }
 
-export function filterCatalog(entries: readonly CatalogEntry[], section: CatalogSection, query: string) {
-  const needle = searchText(query);
-  return entries.filter(entry => entry.section === section
-    && [entry.id, entry.name].some(value => searchText(value).includes(needle)));
+export function catalogCode(section: CatalogSection, id: number) {
+  return `${section === 'services' ? 'DV' : 'GL'}${String(id).padStart(2, '0')}`;
 }
 
-function positiveInteger(value: string) {
-  return /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) && Number(value) > 0;
+export function optionLabel(option: CatalogOption) {
+  return option.visible ? option.name : `${option.name} (Đã ẩn)`;
 }
 
-export function validateCatalogEntry(section: CatalogSection, fields: CatalogFields, entries: readonly CatalogEntry[]) {
-  const read = (name: CatalogField) => String(fields.get(name) ?? '').trim();
+function isImageUrl(value: string) {
+  try {
+    return ['http:', 'https:'].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}
+
+export function validateCatalogEntry(
+  section: CatalogSection, fields: { get(name: CatalogField | 'visible'): unknown }, options: readonly CatalogOption[],
+) {
   const errors: Partial<Record<CatalogField, string>> = {};
-  const name = read('name');
-  const price = read('price');
-  if (!name) errors.name = 'Vui lòng nhập tên.';
-  if (!positiveInteger(price)) errors.price = 'Nhập giá bằng số nguyên dương (VNĐ).';
-
-  const common = { name, price: Number(price), visible: fields.get('visible') === 'on' };
-  let details: CatalogEntryDetails;
-
-  if (section === 'services') {
-    const category = read('category');
-    const minutes = read('minutes');
-    const description = read('description');
-    if (!serviceCategories.some(option => option === category)) errors.category = 'Vui lòng chọn loại dịch vụ.';
-    if (!positiveInteger(minutes)) errors.minutes = 'Nhập thời lượng bằng số nguyên dương.';
-    if (!description) errors.description = 'Vui lòng nhập mô tả.';
-    details = { ...common, section, category, minutes: Number(minutes), description };
-  } else {
-    const serviceId = read('serviceId');
-    const sessions = read('sessions');
-    if (!entries.some(entry => entry.section === 'services' && entry.id === serviceId)) {
-      errors.serviceId = 'Vui lòng chọn dịch vụ liên kết.';
+  const read = (name: CatalogField) => String(fields.get(name) ?? '').trim();
+  function readText(field: CatalogField, max: number) {
+    const value = read(field);
+    if (value.length > max) errors[field] = `Nhập tối đa ${max} ký tự.`;
+    return value;
+  }
+  function readInteger(field: CatalogField, min: number, max: number) {
+    const raw = read(field);
+    const value = Number(raw);
+    if (!/^\d+$/.test(raw) || value < min || value > max) {
+      errors[field] = `Nhập số nguyên từ ${min} đến ${max}.`;
     }
-    if (!positiveInteger(sessions)) errors.sessions = 'Nhập số buổi bằng số nguyên dương.';
-    details = { ...common, section, serviceId, sessions: Number(sessions), policy: read('policy') };
+    return value;
+  }
+  function readParent(field: 'categoryId' | 'serviceId', message: string) {
+    const id = readInteger(field, 1, 2147483647);
+    if (errors[field] || !options.some(option => option.id === id)) errors[field] = message;
+    return id;
   }
 
-  return { errors, details: Object.keys(errors).length ? null : details };
-}
-
-export function saveCatalogEntry(entries: readonly CatalogEntry[], details: CatalogEntryDetails, existingId?: string) {
-  if (existingId) {
-    return entries.map(entry => entry.id === existingId && entry.section === details.section ? { ...details, id: existingId } : entry);
+  const name = readText('name', 150);
+  if (!name) errors.name = 'Vui lòng nhập tên.';
+  const price = read('price');
+  if (!/^\d{1,13}(?:\.\d{1,2})?$/.test(price) || Number(price) <= 0) {
+    errors.price = 'Nhập giá lớn hơn 0, tối đa 13 chữ số nguyên và 2 chữ số thập phân sau dấu chấm.';
   }
-  const prefix = details.section === 'services' ? 'DV' : 'GL';
-  const last = entries.reduce((max, entry) => entry.section === details.section
-    ? Math.max(max, Number(entry.id.slice(prefix.length)) || 0) : max, 0);
-  return [...entries, { ...details, id: prefix + String(last + 1).padStart(2, '0') }];
-}
+  const image = readText('image', 500);
+  if (image && !isImageUrl(image)) {
+    errors.image = 'Nhập đường dẫn ảnh bắt đầu bằng http:// hoặc https://.';
+  }
+  const common = { name, price, image, visible: fields.get('visible') === 'on' };
 
-export function setCatalogVisibility(entries: readonly CatalogEntry[], id: string, visible: boolean) {
-  return entries.map(entry => entry.id === id ? { ...entry, visible } : entry);
+  const details: CatalogEntryDetails = section === 'services'
+    ? {
+        ...common, section, categoryId: readParent('categoryId', 'Vui lòng chọn loại dịch vụ.'),
+        minutes: readInteger('minutes', 1, 1440), description: readText('description', 500),
+        detailedDescription: readText('detailedDescription', 5000), benefits: readText('benefits', 5000),
+        process: readText('process', 5000), notes: readText('notes', 5000),
+      }
+    : {
+        ...common, section, serviceId: readParent('serviceId', 'Vui lòng chọn dịch vụ liên kết.'),
+        sessions: readInteger('sessions', 2, 1000), validityDays: readInteger('validityDays', 1, 3650),
+        description: readText('description', 5000), policy: readText('policy', 5000),
+      };
+  return { details: Object.keys(errors).length ? null : details, errors };
 }

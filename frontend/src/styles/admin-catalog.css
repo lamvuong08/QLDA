@@ -13,13 +13,26 @@
 .admin-workspace-label span:last-child { color: var(--spa-green); font-weight: 600; }
 .admin-catalog-page .admin-catalog-subtitle { color: var(--spa-muted); font-size: var(--spa-font-sm); }
 .admin-catalog-toolbar .admin-search { flex: 0 1 22.5rem; }
+.admin-catalog-page .admin-select { color-scheme: only light; }
+.admin-catalog-page .admin-select option { background: var(--spa-white); color: var(--spa-ink); }
 .admin-catalog-list, .admin-catalog-form, .admin-catalog-confirm { padding: 1.25rem; }
 .admin-catalog-list .admin-card-title { margin-block-end: 1rem; }
+.admin-page .admin-catalog-list .admin-empty { border-top: 0; }
 .admin-catalog-list .admin-table th:nth-child(3) { width: auto; }
 .admin-catalog-list .admin-table td:last-child { width: 1%; }
 .admin-catalog-list .admin-row-actions button { width: 2.5rem; height: 2.5rem; }
+.admin-catalog-linked-service { color: var(--spa-muted); font-size: var(--spa-font-xs); font-weight: 400; }
 
 .admin-catalog-form { gap: 1rem; }
+.admin-catalog-fields { display: grid; gap: inherit; min-width: 0; margin: 0; padding: 0; border: 0; }
+.admin-catalog-list .admin-catalog-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  margin-block-start: 1rem;
+}
 .admin-catalog-field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .admin-catalog-form .account-field-group { display: grid; gap: .375rem; min-width: 0; }
 .admin-catalog-form .account-field-shell {
@@ -78,6 +91,7 @@
   .admin-catalog-list .admin-table td:last-child { width: auto; }
   .admin-catalog-field-row { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
   .admin-catalog-form { gap: .75rem; }
+  .admin-catalog-pagination > :last-child { margin-inline-start: auto; }
   .admin-catalog-form .account-field-shell {
     text-align: center;
   }
