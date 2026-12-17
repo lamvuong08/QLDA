@@ -40,7 +40,7 @@ export function App() {
   const adminCatalogSection = matchAdminCatalog(path);
   if (adminCatalogSection) return <ProtectedRoute roles={['ADMIN']}>{user => (
     <Suspense fallback={<p role="status">Đang tải danh mục…</p>}>
-      <AdminCatalogPage key={adminCatalogSection + ':' + user.user_id} section={adminCatalogSection} adminId={user.user_id} />
+      <AdminCatalogPage key={adminCatalogSection + ':' + user.user_id} section={adminCatalogSection} />
     </Suspense>
   )}</ProtectedRoute>;
   if (path === '/ho-so') return <ProfileGate />;
