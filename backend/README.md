@@ -106,3 +106,7 @@ Kết quả chạy trên nền QLDA-85 `f56cef9` với thay đổi QLDA-86. Cove
 ## QLDA-30 · API khung giờ và lịch hẹn
 
 Xem [contract và hướng dẫn nghiệm thu QLDA-30](../docs/03-design/api/appointments-api.md) để chạy Swagger, Postman và MySQL Integration trên schema test.
+
+## QLDA-22 API quản trị dịch vụ và gói liệu trình
+
+`/api/admin/categories` (đọc), `/api/admin/services` và `/api/admin/packages` (GET danh sách/chi tiết gồm cả mục đã ẩn, POST thêm, PATCH sửa hoặc ẩn/hiện bằng `trang_thai`), chỉ ADMIN. Code `src/modules/catalog/catalog.admin.*.js`; không xóa cứng, không đổi schema, không sửa API catalog công khai. Gói đã có đơn không được đổi dịch vụ liên kết (`409 PACKAGE_IN_USE`). Xem [contract QLDA-22](../docs/03-design/api/QLDA-22-admin-catalog-api.md); test `tests/{unit,http,integration}/catalog-admin.test.js`.
