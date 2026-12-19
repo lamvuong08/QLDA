@@ -4,6 +4,8 @@ PM cập nhật theo bản phát hành khi gắn tag.
 
 ## [Unreleased]
 
+- QLDA-32 (WBS 1.10.3.1). Bật API lịch sử và chi tiết đơn hàng của khách đã xác thực.
+
 - Cập nhật TV3 Đỗ Đặng Lâm Vương thành Tech Lead kiêm Frontend/UI/UX; đồng bộ trách nhiệm điều phối kỹ thuật, review và tích hợp FE/BE trong tài liệu.
 
 - Khởi tạo cấu trúc dự án (project skeleton).
