@@ -64,7 +64,6 @@
 
 .admin-main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: clamp(1rem, 2.5vw, 2rem); }
 .admin-page .admin-title { font-size: clamp(1.5rem, 3vw, var(--spa-font-title)); font-weight: 600; line-height: 1.2; }
-.admin-page .admin-demo-note { color: var(--spa-muted); font-size: var(--spa-font-xs); }
 
 .admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .admin-search, .admin-toolbar-filter select, .admin-page .admin-create-button {
@@ -112,6 +111,7 @@
 .admin-page .admin-card-title { font-size: var(--spa-font-lg); font-weight: 600; }
 .admin-page .admin-result-count, .admin-page .admin-empty { color: var(--spa-muted); font-size: var(--spa-font-sm); }
 .admin-page .admin-empty { padding: 1.5rem 1rem; border-top: 1px solid var(--spa-border); text-align: center; }
+.admin-account-pagination { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .75rem; padding: 1rem; border-top: 1px solid var(--spa-border); }
 .admin-page .admin-feedback { padding: .75rem 1rem; border-radius: .5rem; background: var(--spa-sage); color: var(--spa-green); font-size: var(--spa-font-sm); }
 
 .admin-table { width: 100%; border-collapse: collapse; font-size: .875rem; }
