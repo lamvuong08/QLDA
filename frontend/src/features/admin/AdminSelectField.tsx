@@ -8,15 +8,16 @@ type AdminSelectFieldProps = {
   value: string;
   options: { value: string; label: string }[];
   error?: string;
+  disabled?: boolean;
   onChange: (value: string) => void;
 };
 
-export function AdminSelectField({ id, name, label, value, options, error, onChange }: AdminSelectFieldProps) {
+export function AdminSelectField({ id, name, label, value, options, error, disabled, onChange }: AdminSelectFieldProps) {
   return (
     <Stack className="account-field-group">
       <Stack className={`account-field-shell${error ? ' has-error' : ''}`}>
         <label htmlFor={id}><Text>{label}</Text></label>
-        <select id={id} name={name} className="admin-select" value={value} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onChange={event => onChange(event.target.value)}>
+        <select id={id} name={name} className="admin-select" value={value} disabled={disabled} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} onChange={event => onChange(event.target.value)}>
           {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
       </Stack>
