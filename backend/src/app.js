@@ -18,8 +18,22 @@ import { createAppointmentsRoutes } from './modules/appointments/appointments.ro
 import { createCatalogRoutes } from './modules/catalog/catalog.routes.js';
 import { createCatalogAdminRepository } from './modules/catalog/catalog.admin.repository.js';
 import { createCatalogAdminRoutes } from './modules/catalog/catalog.admin.routes.js';
+import { createAdminRepository } from './modules/admin/admin.repository.js';
+import { createAdminRoutes } from './modules/admin/admin.routes.js';
 
-export function createApp({ config, pool, mailer, repository = createUserRepository(pool), catalogRepository = createCatalogRepository(pool), catalogAdminRepository = createCatalogAdminRepository(pool), testRoutes, appointmentClock, logRequest = config.nodeEnv === 'test' ? undefined : writeRequestLog }) {
+export function createApp({
+  config,
+  pool,
+  mailer,
+  repository = createUserRepository(pool),
+  catalogRepository = createCatalogRepository(pool),
+  catalogAdminRepository = createCatalogAdminRepository(pool),
+  adminRepository = createAdminRepository(pool),
+  adminHash,
+  testRoutes,
+  appointmentClock,
+  logRequest = config.nodeEnv === 'test' ? undefined : writeRequestLog,
+}) {
   const tokens = createTokens(config);
   const cookies = createCookieSession(config, tokens);
   const authenticate = createAuthenticate({ repository, tokens, cookies });
@@ -43,6 +57,7 @@ export function createApp({ config, pool, mailer, repository = createUserReposit
   app.use('/api', createAuthRoutes({ controllers: createControllers(auth, users, cookies), authenticate, config, cookies }));
   app.use('/api', createCatalogRoutes(catalogRepository, config));
   app.use('/api/admin', createCatalogAdminRoutes({ repository: catalogAdminRepository, authenticate }));
+  app.use('/api/admin/users', createAdminRoutes({ repository: adminRepository, authenticate, hash: adminHash }));
   app.use('/api', createAppointmentsRoutes({ pool, authenticate, config, clock: appointmentClock }));
   // Injected ONLY by the automated tests: no production debug/RBAC endpoints.
   if (config.nodeEnv === 'test' && testRoutes) testRoutes(app, authenticate);
