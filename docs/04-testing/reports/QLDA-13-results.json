@@ -1,0 +1,250 @@
+{
+  "date": "2026-12-12",
+  "timezone": "Asia/Bangkok",
+  "project": "C:/Users/nguye/OneDrive/Máy tính/New folder (2)/QLDA",
+  "branch": "develop",
+  "baseCommit": "1df92b0",
+  "uncommitted": true,
+  "node": "v24.21.0",
+  "mysql": "8.0.46",
+  "testDatabase": "web_spa_test_qlda13",
+  "jwtLifetimeExistingUnchanged": "1d",
+  "frontend": {
+    "tests": 78,
+    "pass": 78,
+    "fail": 0,
+    "baseline": 58,
+    "newTests": 20,
+    "baselineChanges": [
+      "Replaced 2 obsolete demo-storage tests with real identity allowlist/rejection tests",
+      "Login validation follows existing backend byte-preserving credential contract",
+      "API client now includes cookie credentials; raw transport mocks disable only CSRF bootstrap"
+    ]
+  },
+  "backend": {
+    "tests": 92,
+    "pass": 92,
+    "fail": 0,
+    "baselineUnitHttp": 37,
+    "unitHttp": 58,
+    "integration": 34,
+    "newIntegration": 8,
+    "coverage": {
+      "line": 99.83,
+      "branch": 93.64,
+      "functions": 96.55
+    }
+  },
+  "postman": {
+    "runner": "Newman",
+    "requests": 66,
+    "assertions": 276,
+    "failures": 0,
+    "folders": [
+      "01",
+      "05",
+      "06",
+      "07"
+    ],
+    "guiTested": false
+  },
+  "browser": {
+    "development": {
+      "date": "2026-12-12",
+      "browser": "Chrome headless",
+      "checks": [
+        {
+          "name": "Anonymous protected route redirects to login with safe return path",
+          "status": "PASS"
+        },
+        {
+          "name": "Legacy demo state cannot authenticate and is removed",
+          "status": "PASS"
+        },
+        {
+          "name": "Registration regression: real account created with cookie CSRF, no auto-login",
+          "status": "PASS"
+        },
+        {
+          "name": "Wrong password shows a generic error, clears password and grants no session",
+          "status": "PASS"
+        },
+        {
+          "name": "CUSTOMER login sends one request despite repeated submit and opens real read-only profile",
+          "status": "PASS"
+        },
+        {
+          "name": "Cookies are HttpOnly/Strict with JWT expiry; no token in JS storage or login JSON",
+          "status": "PASS"
+        },
+        {
+          "name": "F5 restores cookie identity; header uses the actual account",
+          "status": "PASS"
+        },
+        {
+          "name": "CUSTOMER cannot enter STAFF/ADMIN; actual API 403 does not log out",
+          "status": "PASS"
+        },
+        {
+          "name": "Cookie session alone cannot bypass missing CSRF for logout",
+          "status": "PASS"
+        },
+        {
+          "name": "Untrusted same-site origin cannot read credentialed CORS or perform CSRF logout",
+          "status": "PASS"
+        },
+        {
+          "name": "Booking confirmation prefills real customer contact without changing mock booking business",
+          "status": "PASS"
+        },
+        {
+          "name": "Logout clears cookies and protected page cannot reopen after reload",
+          "status": "PASS"
+        },
+        {
+          "name": "STAFF login redirects to its own real workspace; role inheritance is denied",
+          "status": "PASS"
+        },
+        {
+          "name": "ADMIN login redirects to its own real workspace; role inheritance is denied",
+          "status": "PASS"
+        },
+        {
+          "name": "Desktop/tablet/mobile login layout stays inside the viewport",
+          "status": "PASS"
+        },
+        {
+          "name": "Backend failure has no demo fallback and no false authenticated profile",
+          "status": "PASS"
+        }
+      ],
+      "exceptions": [],
+      "loginResponses": [
+        {
+          "status": 401,
+          "hasJwt": false
+        },
+        {
+          "status": 200,
+          "hasJwt": false
+        },
+        {
+          "status": 200,
+          "hasJwt": false
+        },
+        {
+          "status": 200,
+          "hasJwt": false
+        }
+      ]
+    },
+    "productionPreview": {
+      "date": "2026-12-12",
+      "browser": "Chrome headless",
+      "checks": [
+        {
+          "name": "Anonymous protected route redirects to login with safe return path",
+          "status": "PASS"
+        },
+        {
+          "name": "Legacy demo state cannot authenticate and is removed",
+          "status": "PASS"
+        },
+        {
+          "name": "Registration regression: real account created with cookie CSRF, no auto-login",
+          "status": "PASS"
+        },
+        {
+          "name": "Wrong password shows a generic error, clears password and grants no session",
+          "status": "PASS"
+        },
+        {
+          "name": "CUSTOMER login sends one request despite repeated submit and opens real read-only profile",
+          "status": "PASS"
+        },
+        {
+          "name": "Cookies are HttpOnly/Strict with JWT expiry; no token in JS storage or login JSON",
+          "status": "PASS"
+        },
+        {
+          "name": "F5 restores cookie identity; header uses the actual account",
+          "status": "PASS"
+        },
+        {
+          "name": "CUSTOMER cannot enter STAFF/ADMIN; actual API 403 does not log out",
+          "status": "PASS"
+        },
+        {
+          "name": "Cookie session alone cannot bypass missing CSRF for logout",
+          "status": "PASS"
+        },
+        {
+          "name": "Untrusted same-site origin cannot read credentialed CORS or perform CSRF logout",
+          "status": "PASS"
+        },
+        {
+          "name": "Booking confirmation prefills real customer contact without changing mock booking business",
+          "status": "PASS"
+        },
+        {
+          "name": "Logout clears cookies and protected page cannot reopen after reload",
+          "status": "PASS"
+        },
+        {
+          "name": "STAFF login redirects to its own real workspace; role inheritance is denied",
+          "status": "PASS"
+        },
+        {
+          "name": "ADMIN login redirects to its own real workspace; role inheritance is denied",
+          "status": "PASS"
+        },
+        {
+          "name": "Desktop/tablet/mobile login layout stays inside the viewport",
+          "status": "PASS"
+        },
+        {
+          "name": "Backend failure has no demo fallback and no false authenticated profile",
+          "status": "PASS"
+        }
+      ],
+      "exceptions": [],
+      "loginResponses": [
+        {
+          "status": 401,
+          "hasJwt": false
+        },
+        {
+          "status": 200,
+          "hasJwt": false
+        },
+        {
+          "status": 200,
+          "hasJwt": false
+        },
+        {
+          "status": 200,
+          "hasJwt": false
+        }
+      ]
+    },
+    "productionServerTLS": false
+  },
+  "testServerCLI": {
+    "rejectsMainDB": true,
+    "startupHealthCsrf": true
+  },
+  "build": "PASS; existing >500kB bundle warning",
+  "lint": "No configured lint script",
+  "limits": [
+    "JWT stateless logout does not revoke copied tokens before expiry",
+    "No refresh token, blacklist or new session table",
+    "Profile UI is read-only; booking business remains mock",
+    "No manual Postman GUI or physical mobile/HTTPS production deployment test",
+    "Production preview was tested with isolated HTTP test API; production Secure/__Host- flags covered by unit tests"
+  ],
+  "cleanup": {
+    "newmanAccountsRemoved": 5,
+    "interruptedBrowserAccountsRemoved": 0,
+    "roleFixtureAccountsRetainedInTestDatabase": 3
+  }
+}

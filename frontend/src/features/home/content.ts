@@ -1,0 +1,29 @@
+import spaRoom from '../../assets/home/spa-room.png';
+import aboutRoom from '../../assets/home/about-room.png';
+export { treatmentPackages as packages } from '../packages/data';
+
+export const homeImages = { spaRoom, aboutRoom };
+
+export const highlights = [
+  { label: '01 / THƯ GIÃN', title: 'Chăm sóc theo nhu cầu', description: 'Chọn dịch vụ phù hợp với bạn.' },
+  { label: '02 / MINH BẠCH', title: 'Giá và thời lượng rõ ràng', description: 'Xem thông tin trước khi đặt lịch.' },
+  { label: '03 / THUẬN TIỆN', title: 'Đặt lịch trực tuyến', description: 'Chủ động lựa chọn khung giờ.' },
+];
+
+export const experiences = [
+  { label: '01', title: 'Không gian thư thái', description: 'Tông màu dịu nhẹ, cảm giác gần gũi thiên nhiên.' },
+  { label: '02', title: 'Chăm sóc theo sở thích', description: 'Lựa chọn dịch vụ và thời lượng theo nhu cầu.' },
+  { label: '03', title: 'Chủ động lịch hẹn', description: 'Xem khung giờ, xác nhận và theo dõi lịch đã đặt.' },
+];
+
+export const bookingSteps = [
+  { label: 'BƯỚC 01', title: 'Chọn dịch vụ', description: 'Xem giá và thời lượng.' },
+  { label: 'BƯỚC 02', title: 'Chọn ngày và giờ', description: 'Chọn khung giờ còn trống.' },
+  { label: 'BƯỚC 03', title: 'Xác nhận lịch hẹn', description: 'Kiểm tra và theo dõi lịch.' },
+];
+
+export const faqs = [
+  { question: 'Tôi có thể đặt lịch trực tuyến không?', answer: 'Có. Chọn dịch vụ, ngày và khung giờ còn trống rồi xác nhận lịch.' },
+  { question: 'Tôi có thể xem giá trước khi đặt lịch không?', answer: 'Giá và thời lượng được hiển thị trong danh mục và trang chi tiết dịch vụ.' },
+  { question: 'Tôi theo dõi lịch hẹn và gói liệu trình ở đâu?', answer: 'Đăng nhập để xem lịch hẹn, gói đã mua và thông tin sử dụng.' },
+];

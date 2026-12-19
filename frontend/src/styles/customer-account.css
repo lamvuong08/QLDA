@@ -1,0 +1,75 @@
+.customer-account-layout { min-height: 100svh; gap: 0; }
+.home-page.account-page.customer-account-page {
+  width: 100%;
+  min-height: 0;
+  flex: 1 0 auto;
+  padding-bottom: 2rem;
+}
+.customer-account-grid {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  align-items: start;
+  gap: 1.5rem;
+}
+.customer-account-sidebar {
+  display: grid;
+  gap: 1rem;
+  padding: 1.25rem 1rem;
+  border: 1px solid var(--spa-border);
+  border-radius: var(--spa-radius);
+  background: var(--spa-white);
+}
+.customer-account-identity { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.customer-account-identity strong { overflow-wrap: anywhere; line-height: 1.5; }
+.customer-account-avatar { flex: none; }
+.customer-account-avatar .astryx-avatar-fallback { background: var(--spa-sage); color: var(--spa-green); }
+.customer-account-nav { display: grid; gap: .375rem; }
+.customer-account-nav a {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-height: 2.75rem;
+  padding: .75rem;
+  border-radius: .5rem;
+  font-size: var(--spa-font-sm);
+  line-height: 1.4;
+}
+.customer-account-nav svg { flex: none; }
+.customer-account-nav a:hover { background: var(--spa-cream); }
+.customer-account-nav a[aria-current='page'] { background: var(--spa-sage); color: var(--spa-green); font-weight: 600; }
+.customer-account-exit { padding-top: .75rem; border-top: 1px solid var(--spa-border); }
+.customer-account-page .customer-account-logout {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: .625rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .75rem;
+  border: 0;
+  border-radius: .5rem;
+  background: transparent;
+  color: #a13e36;
+  font: 600 var(--spa-font-sm)/1.4 'Inter', sans-serif;
+}
+.customer-account-page .customer-account-logout:hover { background: #fbe9e5; }
+.customer-account-content { display: grid; align-content: start; gap: 1.25rem; min-width: 0; }
+.customer-profile-heading { display: grid; gap: .5rem; }
+.customer-account-content .account-form { min-width: 0; padding: 1.5rem; }
+.customer-account-page .account-field-shell label, .customer-account-page .account-field-shell input { text-align: start; }
+.customer-account-page .customer-orders-main { align-content: start; }
+@media (max-width: 60rem) {
+  .customer-account-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+  .customer-account-sidebar { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .customer-account-identity { grid-column: 1 / -1; }
+  .customer-account-nav { display: flex; flex-wrap: wrap; }
+  .customer-account-exit { padding: 0 0 0 .75rem; border-top: 0; border-left: 1px solid var(--spa-border); }
+}
+@media (max-width: 42rem) {
+  .customer-account-sidebar { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
+  .customer-account-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .customer-account-nav a { padding: .625rem; }
+  .customer-account-exit { padding: .5rem 0 0; border-left: 0; border-top: 1px solid var(--spa-border); }
+  .customer-account-content { gap: 1rem; }
+  .customer-account-content .account-form { padding: 1rem; }
+}

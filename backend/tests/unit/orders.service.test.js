@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createOrdersService } from '../src/modules/orders/orders.service.js';
-import { buildOrderItem } from '../src/modules/orders/orders.item.js';
+import { createOrdersService } from '../../src/modules/orders/orders.service.js';
+import { buildOrderItem } from '../../src/modules/orders/orders.item.js';
 
 const NOW = new Date('2026-12-08T09:00:00+07:00');
 

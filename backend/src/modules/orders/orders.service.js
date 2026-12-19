@@ -1,4 +1,4 @@
-import { conflict, notFound } from '../../utils/AppError.js';
+import { AppError } from '../../utils/AppError.js';
 import { generateCode } from '../../utils/codes.js';
 import {
   CODE_PREFIX,
@@ -8,6 +8,9 @@ import {
 } from './orders.constants.js';
 import { buildOrderItem } from './orders.item.js';
 import { groupItemsByOrder, toOrderView } from './orders.mapper.js';
+
+const notFound = message => new AppError(404, 'NOT_FOUND', message);
+const conflict = message => new AppError(409, 'CONFLICT', message);
 
 const ORDER_NOT_FOUND = 'Không tìm thấy đơn hàng';
 
