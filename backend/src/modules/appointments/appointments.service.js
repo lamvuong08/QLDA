@@ -3,9 +3,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { runInTransaction } from '../../config/database.js';
 import { AppError, unauthorized } from '../../utils/AppError.js';
 import { createAppointmentsRepository } from './appointments.repository.js';
-import { fromLocal, fromSql, minute, overlaps, timeZone, toApi, toSql } from './appointment-time.js';
+import { availableStarts, fromLocal, fromSql, minute, timeZone, toApi, toSql } from './appointment-time.js';
 
-const slotStep = 30 * minute;
 const day = 24 * 60 * minute;
 const cancellationWindow = 120 * minute;
 const busy = error => ['ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT'].includes(error?.code);
@@ -67,24 +66,10 @@ export function createAppointmentsService(pool, clock = Date.now) {
         read.shifts(date), read.dayAppointments(toSql(dayStart), toSql(dayStart + day)),
       ]);
       const duration = service.durationMinutes * minute;
-      const now = clock();
-      const occupied = new Map();
-      for (const row of appointments) {
-        const intervals = occupied.get(row.staffId) ?? [];
-        intervals.push([fromSql(row.starts), fromSql(row.ends)]);
-        occupied.set(row.staffId, intervals);
-      }
-      const starts = new Set();
-      for (const shift of shifts) {
-        const start = fromLocal(date, shift.starts);
-        const end = fromLocal(date, shift.ends);
-        for (let time = dayStart + Math.ceil((start - dayStart) / slotStep) * slotStep; time + duration <= end; time += slotStep) {
-          if (time > now && !(occupied.get(shift.staffId) ?? []).some(([a, b]) => overlaps(time, time + duration, a, b))) starts.add(time);
-        }
-      }
+      const starts = availableStarts(date, service.durationMinutes, shifts, appointments, clock());
       return {
         serviceId, date, timeZone, durationMinutes: service.durationMinutes, price: service.price,
-        slots: [...starts].sort((a, b) => a - b).map(time => ({
+        slots: starts.map(time => ({
           time: toSql(time).slice(11, 16), startAt: toApi(toSql(time)), endAt: toApi(toSql(time + duration)),
         })),
       };

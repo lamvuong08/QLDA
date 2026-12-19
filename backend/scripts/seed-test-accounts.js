@@ -4,6 +4,12 @@ const testAccounts = ['CUSTOMER', 'STAFF', 'ADMIN'].map(role => ({
   role, email: 'qlda28-fixture-' + role.toLowerCase() + '@example.test',
 }));
 
+export const bookingTestAccounts = [
+  ...testAccounts,
+  { role: 'CUSTOMER', email: 'qlda92-fixture-customer2@example.test' },
+  { role: 'STAFF', email: 'qlda92-fixture-staff2@example.test' },
+];
+
 export const localAccounts = [
   { role: 'CUSTOMER', email: 'custom@gmail.com' },
   { role: 'STAFF', email: 'staff@gmail.com' },

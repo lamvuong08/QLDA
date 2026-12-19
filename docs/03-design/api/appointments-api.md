@@ -41,7 +41,7 @@ Nếu chỉ cần demo trên MySQL cá nhân, dùng [setup local](../../../datab
    npm.cmd run db:status -- --test
    ```
 
-2. Trong MySQL Workbench, chỉ mở schema test đã xác nhận rồi thêm một ca cho ngày mai. Đây là fixture nghiệm thu, seed vận hành thuộc QLDA-92.
+2. Trong MySQL Workbench, chỉ mở schema test đã xác nhận rồi thêm một ca cho ngày mai. Có thể bỏ bước SQL thủ công nếu dùng [seed ca kiểm thử QLDA-92](../../../database/README.md#qlda-92--ca-làm-mẫu-và-nghiệm-thu-đặt-lịch) trên schema test riêng.
 
    ```sql
    USE web_spa_test_qlda30_manual;
