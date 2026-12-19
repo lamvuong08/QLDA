@@ -10,7 +10,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Old demo data is discarded, never interpreted as an authenticated identity.
     try { window.sessionStorage.removeItem('an-moc:demo-profile:v1'); } catch { /* Authentication does not require Web Storage. */ }
     void store.restore();
-    const refresh = () => { if (document.visibilityState !== 'hidden') void store.restore(); };
+    const refresh = () => {
+      if (document.visibilityState !== 'hidden') void store.restore({ background: true });
+    };
     window.addEventListener('focus', refresh);
     window.addEventListener('pageshow', refresh);
     document.addEventListener('visibilitychange', refresh);

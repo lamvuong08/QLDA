@@ -40,7 +40,7 @@
 .appointments-page .appointment-calendar-day { font-size: 2.25rem; font-weight: 600; line-height: 1; }
 .appointments-page .appointment-calendar-month { font-size: .625rem; font-weight: 600; line-height: 1rem; letter-spacing: .025rem; white-space: nowrap; }
 .appointment-information { min-width: 0; gap: .625rem; }
-.home-page .appointment-code { color: var(--spa-muted); font-size: .75rem; line-height: 1.125rem; }
+.home-page .appointment-code { overflow-wrap: anywhere; color: var(--spa-muted); font-size: .75rem; line-height: 1.125rem; }
 .home-page .appointment-service { font-size: 1.375rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
 .appointment-service a { color: inherit; text-decoration: none; border-radius: .25rem; }
 .appointment-service a:hover { color: var(--spa-green); text-decoration: underline; text-underline-offset: .25rem; }

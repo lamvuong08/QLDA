@@ -11,13 +11,15 @@ export class ApiError extends Error {
 
 export type ApiEnvelope<T> = { success: true; data: T; message: string };
 export type ApiResult<T> = { status: number; body: ApiEnvelope<T> };
-export type ApiRequest = <T>(path: string, options?: { method?: string; body?: unknown }) => Promise<ApiResult<T>>;
+// headers: extra request headers (e.g. Idempotency-Key). Built-in auth/CSRF/JSON headers always take precedence.
+export type ApiRequestOptions = { method?: string; body?: unknown; headers?: Record<string, string> };
+export type ApiRequest = <T>(path: string, options?: ApiRequestOptions) => Promise<ApiResult<T>>;
 
 export function createApiClient({ baseUrl, fetcher = globalThis.fetch, timeoutMs = 12000, csrf = true }: {
   baseUrl: string; fetcher?: typeof fetch; timeoutMs?: number; csrf?: boolean;
 }): ApiRequest {
   let csrfPending: Promise<string> | null = null;
-  const raw = async <T>(path: string, options: { method?: string; body?: unknown } = {}, csrfToken?: string): Promise<ApiResult<T>> => {
+  const raw = async <T>(path: string, options: ApiRequestOptions = {}, csrfToken?: string): Promise<ApiResult<T>> => {
     if (!baseUrl.trim() || !path.startsWith('/') || path.startsWith('//')) throw new ApiError(0, 'API_CONFIGURATION');
     const controller = new AbortController();
     let timedOut = false;
@@ -25,7 +27,7 @@ export function createApiClient({ baseUrl, fetcher = globalThis.fetch, timeoutMs
     try {
       const response = await fetcher(baseUrl.replace(/\/+$/, '') + path, {
         method: options.method ?? 'GET', signal: controller.signal, credentials: 'include',
-        headers: { Accept: 'application/json', 'X-Auth-Mode': 'cookie', ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}), ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        headers: { ...options.headers, Accept: 'application/json', 'X-Auth-Mode': 'cookie', ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}), ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }) },
         ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
       });
       const json: unknown = await response.json().catch(() => null);
@@ -50,8 +52,8 @@ export function createApiClient({ baseUrl, fetcher = globalThis.fetch, timeoutMs
     }
     return csrfPending;
   }
-  return async <T>(path: string, options = {}): Promise<ApiResult<T>> => {
-    const method = ((options as { method?: string }).method ?? 'GET').toUpperCase();
+  return async <T>(path: string, options: ApiRequestOptions = {}): Promise<ApiResult<T>> => {
+    const method = (options.method ?? 'GET').toUpperCase();
     const token = csrf && !['GET', 'HEAD', 'OPTIONS'].includes(method) ? await csrfToken() : undefined;
     return raw<T>(path, options, token); // No automatic replay of a state-changing request.
   };

@@ -14,6 +14,10 @@
     "test:http": "node --test tests/http/*.test.js",
     "test:integration": "node --test --test-concurrency=1 tests/integration/*.test.js",
     "test:coverage": "node --test --test-concurrency=1 --experimental-test-coverage --test-coverage-include=\"src/**/*.js\" tests/unit/*.test.js tests/http/*.test.js tests/integration/*.test.js",
+    "setup:local": "node scripts/db-cli.js setup-local",
+    "db:status": "node scripts/db-cli.js status",
+    "db:migrate": "node scripts/db-cli.js migrate",
+    "db:seed": "node scripts/db-cli.js seed",
     "db:check": "node scripts/check-db.js",
     "db:test:setup": "node scripts/setup-test-db.js",
     "fixtures:test": "node scripts/test-fixtures.js",
@@ -32,6 +36,7 @@
     "jsonwebtoken": "^9.0.3",
     "mysql2": "^3.26.6",
     "nodemailer": "^10.6.6",
+    "swagger-ui-dist": "5.36.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

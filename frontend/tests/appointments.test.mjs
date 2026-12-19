@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { appointmentsForTab, appointmentCounts, canCancelAppointment, calendarDate, displayAppointmentDate } from '../src/features/appointments/model.ts';
-import { createAppointmentExamples, loadAppointments } from '../src/features/appointments/data.ts';
+import { loadAppointments, loadAppointment, cancelAppointment, cancellationErrorMessage } from '../src/features/appointments/data.ts';
+import { ApiError } from '../src/services/apiClient.ts';
 
 const record = (id, date, time, status = 'BOOKED', extra = {}) => Object.freeze({ id, date, time, status, service: 'Chăm sóc', ...extra });
 
@@ -34,24 +35,65 @@ test('cancellation requires explicit eligibility and can never act on terminal s
   assert.equal(canCancelAppointment(booked), false);
   assert.equal(canCancelAppointment({ ...booked, cancellationAllowed: false }), false);
   assert.equal(canCancelAppointment({ ...booked, cancellationAllowed: true }), true);
-  for (const status of ['COMPLETED', 'CANCELLED']) assert.equal(canCancelAppointment({ ...booked, status, cancellationAllowed: true }), false);
+  for (const status of ['COMPLETED', 'CANCELLED', 'CHECKED_IN', 'IN_SERVICE', 'NO_SHOW']) assert.equal(canCancelAppointment({ ...booked, status, cancellationAllowed: true }), false);
 });
 
-test('mock dates remain meaningful across year and month boundaries; missing metadata is not invented', () => {
-  const items = createAppointmentExamples('2026-12-31');
-  assert.equal(items[0].date, '2027-01-02');assert.equal(items[1].date, '2026-12-23');
-  assert.equal(items[0].durationMinutes, 60);
-  for (const item of items.slice(1)) for (const key of ['durationMinutes', 'price', 'staffName', 'roomName', 'cancellationAllowed']) assert.equal(Object.hasOwn(item, key), false);
-  assert.deepEqual(calendarDate('2027-01-02'), { day: '02', monthYear: 'THÁNG 1 · 2027' });
-  assert.equal(displayAppointmentDate('2027-01-02'), '02/01/2027');
-  assert.equal(createAppointmentExamples('2028-02-28')[0].date, '2028-03-01');
+
+const apiRow = {
+  id: 99, code: 'LH-99', serviceId: 2, serviceName: 'Chăm sóc', staffName: 'Nhân viên',
+  durationMinutes: 30, price: '200000.00', startAt: '2026-12-14T09:00:00+07:00',
+  endAt: '2026-12-14T09:30:00+07:00', status: 'BOOKED', paymentStatus: 'UNPAID', cancellationAllowed: true,
+};
+const ok = data => ({ status: 200, body: { success: true, data, message: 'OK' } });
+
+test('real history reads each page and preserves numeric routes, display codes and Vietnam time', async () => {
+  const controller = new AbortController();
+  const paths = [];
+  const items = await loadAppointments(controller.signal, async path => {
+    paths.push(path);
+    if (paths.length === 1) return ok({ page: 1, hasMore: true, items: Array.from({ length: 100 }, (_, i) => ({ ...apiRow, id: i + 1 })) });
+    return ok({ page: 2, hasMore: false, items: [{ ...apiRow, id: 101, status: 'NO_SHOW' }] });
+  });
+  assert.deepEqual(paths, ['/appointments?page=1&limit=100', '/appointments?page=2&limit=100']);
+  assert.equal(items.length, 101);
+  assert.equal(items[0].id, '1');
+  assert.equal(items[0].code, 'LH-99');
+  assert.equal(items[0].date, '2026-12-14');
+  assert.equal(items[0].time, '09:00');
+  assert.equal(items[0].staffName, 'Nhân viên');
+  assert.equal(items[0].price, '200.000 đ');
+  assert.equal(appointmentCounts(items).completed, 1);
+  assert.equal(appointmentsForTab(items, 'cancelled').length, 0);
+  assert.deepEqual(calendarDate(items[0].date), { day: '14', monthYear: 'THÁNG 12 · 2026' });
+  assert.equal(displayAppointmentDate(items[0].date), '14/12/2026');
 });
 
-test('mock loader is abortable and returns isolated data without network side effects', async () => {
-  const controller = new AbortController();controller.abort();
-  await assert.rejects(loadAppointments(controller.signal), { name: 'AbortError' });
-  const signal = new AbortController().signal;
-  const first = await loadAppointments(signal);first[0].service = 'Changed only in caller';
-  const second = await loadAppointments(signal);assert.equal(second[0].service, 'Massage thư giãn');
-  assert.deepEqual(appointmentCounts(second), { upcoming: 1, completed: 1, cancelled: 1 });
+test('history ignores aborted reads and rejects an invalid page instead of displaying mock data', async () => {
+  const controller = new AbortController();
+  await assert.rejects(loadAppointments(controller.signal, async () => {
+    controller.abort();
+    return ok({ page: 1, hasMore: false, items: [apiRow] });
+  }), { name: 'AbortError' });
+  await assert.rejects(loadAppointments(new AbortController().signal, async () => ok({ page: 2, hasMore: false, items: [] })), { code: 'INVALID_RESPONSE' });
+});
+
+test('detail and cancellation use the real appointment ID, and only accept confirmed cancellation', async () => {
+  const detail = await loadAppointment('99', async path => {
+    assert.equal(path, '/appointments/99');
+    return ok(apiRow);
+  });
+  assert.equal(canCancelAppointment(detail), true);
+  const cancelled = await cancelAppointment('99', async (path, options) => {
+    assert.equal(path, '/appointments/99/cancel');
+    assert.deepEqual(options, { method: 'POST', body: {} });
+    return ok({ ...apiRow, status: 'CANCELLED', cancellationAllowed: false });
+  });
+  assert.equal(cancelled.status, 'CANCELLED');
+  assert.equal(canCancelAppointment(cancelled), false);
+  await assert.rejects(cancelAppointment('99', async () => ok(apiRow)), { code: 'INVALID_RESPONSE' });
+  await assert.rejects(cancelAppointment('LH-99', async () => assert.fail('must not request')), { code: 'NOT_FOUND' });
+  const denied = new ApiError(409, 'CANCELLATION_NOT_ALLOWED');
+  await assert.rejects(cancelAppointment('99', async () => { throw denied; }), error => error === denied);
+  assert.match(cancellationErrorMessage(denied), /liên hệ/);
+  assert.match(cancellationErrorMessage(new ApiError(0, 'TIMEOUT')), /Chưa nhận được kết quả/);
 });

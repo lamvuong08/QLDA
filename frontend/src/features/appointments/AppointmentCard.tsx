@@ -13,12 +13,12 @@ export function AppointmentCard({ item, onCancel }: { item: Appointment; onCance
   return <Stack as="article" className="appointment-card" aria-labelledby={`appointment-${item.id}`}>
     <Stack className="appointment-calendar" aria-hidden="true"><Text className="appointment-calendar-day">{date.day}</Text><Text className="appointment-calendar-month">{date.monthYear}</Text></Stack>
     <Stack className="appointment-information">
-      <Text as="p" className="appointment-code">Mã lịch hẹn · {item.id}</Text>
+      <Text as="p" className="appointment-code">Mã lịch hẹn · {item.code}</Text>
       <Heading level={2} id={`appointment-${item.id}`} className="appointment-service"><a href={appointmentHref(item.id)}>{item.service}</a></Heading>
       <Stack className="appointment-metadata">
         <Text className="appointment-meta"><Icon icon={CalendarDays} size="sm" /><time dateTime={`${item.date}T${item.time}:00+07:00`}>{displayAppointmentDate(item.date)} · {item.time}{item.endTime ? ` – ${item.endTime}` : ''}</time></Text>
         {item.durationMinutes !== undefined && <Text className="appointment-meta"><Icon icon={Clock3} size="sm" />{item.durationMinutes} phút</Text>}
-        {item.staffName && <Text className="appointment-meta"><Icon icon={UserRound} size="sm" />{item.staffName}{item.roomName ? ` · ${item.roomName}` : ''}</Text>}
+        {item.staffName && <Text className="appointment-meta"><Icon icon={UserRound} size="sm" />{item.staffName}</Text>}
       </Stack>
       {item.price && <Text as="p" className="appointment-price">{item.price}</Text>}
     </Stack>

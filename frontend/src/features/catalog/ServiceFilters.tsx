@@ -5,19 +5,18 @@ import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
 import { ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react';
-import { categories } from './data';
-import type { ServiceCategory } from './data';
 import { emptyRanges, validateServiceRanges } from './filterServices';
 import type { ServiceRangeErrors, ServiceRanges } from './filterServices';
 import { formatPrice } from './format';
 
 type ServiceFiltersProps = {
   query: string;
-  category: ServiceCategory;
+  category: string;
+  categories: { value: string; label: string }[];
   ranges: ServiceRanges;
   resetVersion: number;
   onQueryChange: (query: string) => void;
-  onCategoryChange: (category: ServiceCategory) => void;
+  onCategoryChange: (category: string) => void;
   onRangesChange: (ranges: ServiceRanges) => void;
   onReset: () => void;
 };
@@ -29,7 +28,7 @@ const rangeFields: { key: keyof ServiceRanges; label: string; isPrice: boolean }
   { key: 'maxDuration', label: 'Thời lượng đến (phút)', isPrice: false },
 ];
 
-export function ServiceFilters({ query, category, ranges, resetVersion, onQueryChange, onCategoryChange, onRangesChange, onReset }: ServiceFiltersProps) {
+export function ServiceFilters({ query, category, categories, ranges, resetVersion, onQueryChange, onCategoryChange, onRangesChange, onReset }: ServiceFiltersProps) {
   const [expanded, setExpanded] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);

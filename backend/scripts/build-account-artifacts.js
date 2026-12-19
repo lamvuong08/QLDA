@@ -1,3 +1,4 @@
+import { authModeErrors, errorResponses } from './openapi-errors.js';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 const root = new URL('../../', import.meta.url);
 async function save(path, value) { const url = new URL(path, root); await mkdir(new URL('.', url), { recursive: true }); await writeFile(url, JSON.stringify(value, null, 2) + '\n'); }
@@ -140,11 +141,11 @@ catch (error) {
 const string = (maxLength, extra = {}) => ({ type: 'string', ...(maxLength ? { maxLength } : {}), ...extra });
 const object = (properties, required = []) => ({ type: 'object', additionalProperties: false, properties, ...(required.length ? { required } : {}) });
 const password = string(undefined, { minLength: 8, description: '8+ Unicode characters, at most 72 UTF-8 bytes. No trimming or normalization.' });
-const email = string(254, { format: 'email' });
+const email = string(254, { format: 'email', example: 'customer@example.test' });
 const nullable = s => ({ ...s, nullable: true });
-const profileFields = { ho_ten: string(100, { minLength: 1 }), sdt: nullable(string(20, { pattern: '^\\+?[0-9]{9,15}$' })), avatar: nullable(string(500, { format: 'uri' })), ngay_sinh: nullable(string(undefined, { format: 'date', description: 'Real date, 1000-01-01 through today in Vietnam' })), gioi_tinh: nullable({ type: 'string', enum: ['NAM','NU','KHAC','KHONG_TIET_LO'] }), dia_chi: nullable(string(255)), loai_da: nullable(string(50)), ghi_chu_suc_khoe: nullable(string(2000)) };
+const profileFields = { ho_ten: string(100, { minLength: 1 }), sdt: nullable(string(20, { pattern: '^\\+?[0-9]{9,15}$' })), avatar: nullable(string(500, { format: 'uri', pattern: '^https?://' })), ngay_sinh: nullable(string(undefined, { format: 'date', description: 'Real date, 1000-01-01 through today in Vietnam' })), gioi_tinh: nullable({ type: 'string', enum: ['NAM','NU','KHAC','KHONG_TIET_LO'] }), dia_chi: nullable(string(255)), loai_da: nullable(string(50)), ghi_chu_suc_khoe: nullable(string(2000)) };
 const inputSchemas = {
-  Register: object({ email, password: { ...password, description: password.description + ' Registration rejects whitespace-only passwords.' }, ho_ten: string(100, { minLength: 1 }), sdt: string(undefined, { minLength: 1, example: '+84 (901) 234-567', description: 'Required mobile. Remove spaces, parentheses, dots and hyphens, replace leading +84 with 0, then require ^0[35789][0-9]{8}$. Persist the normalized 10 digits. No uniqueness or OTP.' }) }, ['email','password','ho_ten','sdt']),
+  Register: object({ email, password: { ...password, description: password.description + ' Registration rejects whitespace-only passwords.' }, ho_ten: string(100, { minLength: 1, example: 'Khách mẫu' }), sdt: string(undefined, { minLength: 1, example: '+84 (901) 234-567', description: 'Required mobile. Remove spaces, parentheses, dots and hyphens, replace leading +84 with 0, then require ^0[35789][0-9]{8}$. Persist the normalized 10 digits. No uniqueness or OTP.' }) }, ['email','password','ho_ten','sdt']),
   Logout: object({}),
   Login: object({ email, password: string(undefined, { minLength: 1, description: 'At most 72 UTF-8 bytes' }) }, ['email','password']),
   Forgot: object({ email }, ['email']), Reset: object({ token: string(64, { pattern: '^[a-f0-9]{64}$' }), password }, ['token','password']),
@@ -152,28 +153,68 @@ const inputSchemas = {
   ChangePassword: object({ current_password: string(undefined, { minLength: 1 }), new_password: password }, ['current_password','new_password']),
 };
 const response = (description, ref) => ({ description, content: { 'application/json': { schema: { $ref: `#/components/schemas/${ref}` } } } });
-function operation(summary, input, output, authenticated = false, created = false) {
-  return { summary, tags: [authenticated ? 'Users' : 'Auth'], security: authenticated ? [{ bearerAuth: [] }, { cookieAuth: [] }] : [],
-    ...(input ? { requestBody: { required: true, content: { 'application/json': { schema: { $ref: `#/components/schemas/${input}` } } } } } : {}),
-    responses: { [created ? '201' : '200']: response('Thành công', output), '400': response('Dữ liệu không hợp lệ', 'Error'), '401': response('Xác thực thất bại', 'Error'), '403': response('CSRF hoặc thiếu quyền', 'Error'), '415': response('Cookie write yêu cầu JSON', 'Error'), '409': response('Email trùng nếu đăng ký', 'Error'), '429': response('Giới hạn tần suất nếu có limiter', 'Error'), '500': response('Lỗi nội bộ đã ẩn chi tiết', 'Error'), ...(input === 'Forgot' ? { '503': response('SMTP chưa cấu hình', 'Error') } : {}) },
+const originHeader = {
+  in: 'header', name: 'Origin', schema: { type: 'string' },
+  description: 'Origin chính xác của frontend. Trình duyệt tự gửi header.',
+};
+const csrfHeader = {
+  in: 'header', name: 'X-CSRF-Token', schema: { type: 'string' },
+  description: 'Bắt buộc với cookie mode. Lấy từ GET /api/auth/csrf cùng phiên và gửi lại cookie CSRF.',
+};
+const modeHeader = {
+  in: 'header', name: 'X-Auth-Mode', schema: { type: 'string', enum: ['cookie', 'bearer'] },
+  description: 'Website dùng cookie. Client Bearer đăng nhập không gửi Origin và không kèm cookie xác thực.',
+};
+function operation(summary, input, output, options = {}) {
+  const { authenticated, created, limited, invalid = [], forbidden = [], unavailable } = options;
+  const write = Boolean(input);
+  const badRequest = [...authModeErrors, ...invalid];
+  if (write && input !== 'Logout') badRequest.push('VALIDATION_ERROR');
+  if (write) badRequest.push('INVALID_JSON');
+  const denial = [...(write ? ['CSRF_ORIGIN', 'CSRF_INVALID'] : []), ...forbidden];
+  return {
+    summary,
+    tags: [authenticated ? 'Users' : 'Auth'],
+    security: authenticated ? [{ bearerAuth: [] }, { cookieAuth: [] }] : [],
+    ...(write ? {
+      parameters: [modeHeader, originHeader, csrfHeader],
+      requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/' + input } } } },
+    } : {}),
+    responses: {
+      [created ? '201' : '200']: response('Thành công', output),
+      ...errorResponses({
+        400: badRequest,
+        ...(authenticated || input === 'Login' ? { 401: ['UNAUTHORIZED'] } : {}),
+        ...(denial.length ? { 403: denial } : {}),
+        ...(created ? { 409: ['DUPLICATE_EMAIL'] } : {}),
+        ...(write ? { 413: ['BODY_TOO_LARGE'], 415: ['JSON_REQUIRED'] } : {}),
+        ...(limited ? { 429: ['RATE_LIMITED'] } : {}),
+        500: ['INTERNAL_ERROR'],
+        ...(unavailable ? { 503: ['MAIL_UNAVAILABLE'] } : {}),
+      }),
+    },
   };
 }
 const user = object({ user_id: { type: 'integer' }, email, ho_ten: string(100), sdt: nullable(string(20)), avatar: nullable(string(500)), role: { type: 'string', enum: ['CUSTOMER','STAFF','ADMIN'] }, trang_thai: { type: 'integer', enum: [0,1] }, ngay_tao: string(), ngay_cap_nhat: string() });
 const envelope = data => object({ success: { type: 'boolean', enum: [true] }, message: string(), data }, ['success','message','data']);
 await save('docs/03-design/api/account.openapi.json', {
-  openapi: '3.0.3', info: { title: 'QLDA-28 Account API', version: '2.0.0', description: 'Database V3, WBS 1.5.3.2 / 1.5.3.3. JWT HS256, current account status/role read from DB. QLDA-13 browser mode uses HttpOnly Strict cookies with signed JWT-bound CSRF and exact Origin on every unsafe cookie request; no JWT in browser JSON. Cookie plus Authorization is rejected (400). Non-browser Bearer login remains compatible. Logout clears cookies but does not revoke copied JWTs. Password changes DO NOT revoke existing JWTs; they expire after configured lifetime. All user responses are allowlisted.' },
-  servers: [{ url: 'http://localhost:5000' }],
+  openapi: '3.0.3', info: { title: 'QLDA-28 Account API', version: '2.1.0', description: 'Database V3, WBS 1.5.3.2 / 1.5.3.3. JWT HS256, current account status/role read from DB. QLDA-13 browser mode uses HttpOnly Strict cookies with signed JWT-bound CSRF and exact Origin on every unsafe cookie request; no JWT in browser JSON. Cookie plus Authorization is rejected (400). Non-browser Bearer login remains compatible. Logout clears cookies but does not revoke copied JWTs. Password changes DO NOT revoke existing JWTs; they expire after configured lifetime. All user responses are allowlisted.' },
+  servers: [{ url: '/' }],
   paths: {
-    '/api/auth/register': { post: operation('Đăng ký CUSTOMER', 'Register', 'UserResponse', false, true) },
-    '/api/auth/login': { post: { ...operation('Đăng nhập: cookie website / Bearer client không Origin', 'Login', 'LoginResponse'), parameters: [{ in: 'header', name: 'X-Auth-Mode', schema: { type:'string', enum:['cookie','bearer'] }, description:'Website uses cookie; Origin also selects cookie mode. Bearer login with Origin is rejected.' }, { in:'header', name:'Origin', schema:{type:'string'}, description:'Exact CORS_ORIGIN required in cookie mode.' }, { in:'header', name:'X-CSRF-Token', schema:{type:'string'}, description:'Required in cookie mode; obtain from GET /api/auth/csrf.' }] } },
-    '/api/auth/csrf': { get: { ...operation('Khởi tạo hoặc lấy lại CSRF đã ký; no-store; bắt buộc Origin tin cậy', null, 'CsrfResponse'), parameters:[{in:'header',name:'Origin',required:true,schema:{type:'string'}}] } },
+    '/api/auth/register': { post: operation('Đăng ký CUSTOMER', 'Register', 'UserResponse', { created: true, limited: true }) },
+    '/api/auth/login': { post: operation('Đăng nhập: cookie website / Bearer client không Origin', 'Login', 'LoginResponse', {
+      limited: true, invalid: ['COOKIE_MODE_REQUIRED'],
+    }) },
+    '/api/auth/csrf': { get: { ...operation('Lấy CSRF đã ký, yêu cầu Origin tin cậy', null, 'CsrfResponse', {
+      forbidden: ['CSRF_ORIGIN'],
+    }), parameters: [{ ...originHeader, required: true }] } },
     '/api/auth/logout': { post: operation('Xóa hai cookie; CSRF/Origin bắt buộc trong cookie mode; không thu hồi JWT đã sao chép', 'Logout', 'EmptyResponse') },
-    '/api/auth/workspaces/staff': { get: operation('Thông tin tài khoản khu vực STAFF; ADMIN không được kế thừa', null, 'ProfileResponse', true) },
-    '/api/auth/workspaces/admin': { get: operation('Thông tin tài khoản khu vực ADMIN', null, 'ProfileResponse', true) },
-    '/api/auth/forgot-password': { post: operation('Tiếp nhận yêu cầu khôi phục; không bảo đảm đã gửi mail', 'Forgot', 'EmptyResponse') },
-    '/api/auth/reset-password': { post: operation('Reset token một lần, mặc định 15 phút', 'Reset', 'EmptyResponse') },
-    '/api/users/me': { get: operation('Hồ sơ hiện tại; hoso=null nếu chưa có', null, 'ProfileResponse', true), patch: operation('Cập nhật allowlist; không sửa email/role/status', 'ProfilePatch', 'ProfileResponse', true) },
-    '/api/users/me/password': { patch: operation('Đổi mật khẩu và hủy reset token', 'ChangePassword', 'EmptyResponse', true) },
+    '/api/auth/workspaces/staff': { get: operation('Thông tin tài khoản khu vực STAFF; ADMIN không được kế thừa', null, 'ProfileResponse', { authenticated: true, forbidden: ['FORBIDDEN'] }) },
+    '/api/auth/workspaces/admin': { get: operation('Thông tin tài khoản khu vực ADMIN', null, 'ProfileResponse', { authenticated: true, forbidden: ['FORBIDDEN'] }) },
+    '/api/auth/forgot-password': { post: operation('Tiếp nhận yêu cầu khôi phục; không bảo đảm đã gửi mail', 'Forgot', 'EmptyResponse', { limited: true, unavailable: true }) },
+    '/api/auth/reset-password': { post: operation('Reset token một lần, mặc định 15 phút', 'Reset', 'EmptyResponse', { limited: true, invalid: ['INVALID_RESET_TOKEN'] }) },
+    '/api/users/me': { get: operation('Hồ sơ hiện tại; hoso=null nếu chưa có', null, 'ProfileResponse', { authenticated: true }), patch: operation('Cập nhật allowlist; không sửa email/role/status', 'ProfilePatch', 'ProfileResponse', { authenticated: true }) },
+    '/api/users/me/password': { patch: operation('Đổi mật khẩu và hủy reset token', 'ChangePassword', 'EmptyResponse', { authenticated: true, limited: true }) },
   },
   components: { securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, cookieAuth: { type:'apiKey', in:'cookie', name:'spa_access', description:'Development/test cookie. Production uses __Host-spa_access with Secure. No Domain, Path=/, HttpOnly, SameSite=Strict; expiry follows JWT.' } }, schemas: {
     ...inputSchemas, User: user,
