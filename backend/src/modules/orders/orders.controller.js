@@ -8,9 +8,10 @@ export function createOrdersController(ordersService) {
       sendSuccess(res, order, 'Tạo đơn hàng thành công', 201);
     },
 
-    async purchasePackage(req, res) {
-      const order = await ordersService.purchasePackage(req.user.id, req.validated.body);
-      sendSuccess(res, order, 'Tạo đơn mua gói liệu trình thành công', 201);
+    async createPackage(req, res) {
+      const order = await ordersService.createPackageOrder(req.body);
+      res.set('Cache-Control', 'no-store');
+      sendSuccess(res, order, 'Lập đơn bán gói tại quầy thành công', 201);
     },
 
     async listMine(req, res) {
@@ -41,7 +42,7 @@ export function createOrdersController(ordersService) {
       const order = await ordersService.confirmPayment(
         req.validated.params.id,
         req.user,
-        req.validated.body,
+        req.body,
       );
       sendSuccess(res, order, 'Xác nhận thanh toán thành công');
     },

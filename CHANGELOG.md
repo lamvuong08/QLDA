@@ -4,11 +4,11 @@ PM cập nhật theo bản phát hành khi gắn tag.
 
 ## [Unreleased]
 
-- Thanh toán chuyển sang **tại chi nhánh** (nhóm chốt): khách đặt lịch/mua gói trên website, trả tiền mặt hoặc chuyển khoản tại quầy, nhân viên ghi nhận; không có thanh toán online. Thêm API chỉ đọc `/api/payments`: biên nhận, lịch sử thanh toán của khách, danh sách giao dịch và đối soát CASH/TRANSFER cho nhân viên (WBS 1.10.3.4).
+- QLDA-21 (WBS 1.10.3.4). Nhân viên ghi nhận đã nhận đủ tiền mặt hoặc chuyển khoản tại quầy.
 
-- API mua gói liệu trình `POST /api/orders/packages`: khách chọn gói (chỉ gửi `goi_id`), tạo đơn PENDING với snapshot giá/số buổi/thời hạn của gói.
+- QLDA-20 (WBS 1.10.3.3). Nhân viên lập đơn bán gói cho khách, lưu giá và thông tin gói tại thời điểm lập đơn.
 
-- Dựng khung backend (Express 5, mysql2, zod, JWT) và API đơn hàng `/api/orders`: tạo đơn dịch vụ lẻ/gói, xem chi tiết, lịch sử, hủy đơn chờ thanh toán, nhân viên xác nhận thanh toán tại quầy (WBS 1.10.3.1, 1.10.3.3).
+- QLDA-32 (WBS 1.10.3.1). Bật API lịch sử và chi tiết đơn hàng của khách đã xác thực.
 
 - Cập nhật TV3 Đỗ Đặng Lâm Vương thành Tech Lead kiêm Frontend/UI/UX; đồng bộ trách nhiệm điều phối kỹ thuật, review và tích hợp FE/BE trong tài liệu.
 

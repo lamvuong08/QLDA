@@ -1,0 +1,355 @@
+{
+ "info": {
+  "name": "QLDA-30 Appointment API",
+  "description": "Chạy theo thứ tự trên DB test có ca STAFF và fixture QLDA-85. Chọn ngày mai và dùng cookie jar sạch cho Bearer.",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+ },
+ "auth": {
+  "type": "bearer",
+  "bearer": [
+   {
+    "key": "token",
+    "value": "{{booking_token}}",
+    "type": "string"
+   }
+  ]
+ },
+ "variable": [
+  {
+   "key": "booking_service_id",
+   "value": ""
+  },
+  {
+   "key": "booking_date",
+   "value": ""
+  },
+  {
+   "key": "booking_customer_email",
+   "value": "qlda28-fixture-customer@example.test"
+  }
+ ],
+ "item": [
+  {
+   "name": "01 Availability",
+   "request": {
+    "method": "GET",
+    "url": "{{base_url}}/api/services/{{booking_service_id}}/available-slots?date={{booking_date}}",
+    "header": [],
+    "auth": {
+     "type": "noauth"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+       "const json=pm.response.json();",
+       "pm.test('Response envelope', () => pm.expect(json.success).to.eql(true));",
+       "pm.test('Fixture has an available slot', () => pm.expect(json.data.slots.length).to.be.above(0));",
+       "if (json.data?.slots?.length) pm.collectionVariables.set('booking_time', json.data.slots[0].time);"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "02 Login CUSTOMER",
+   "request": {
+    "method": "POST",
+    "url": "{{base_url}}/api/auth/login",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "auth": {
+     "type": "noauth"
+    },
+    "body": {
+     "mode": "raw",
+     "raw": "{\"email\":\"{{booking_customer_email}}\",\"password\":\"{{fixture_password}}\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+       "const json=pm.response.json();",
+       "pm.test('Response envelope', () => pm.expect(json.success).to.eql(true));",
+       "pm.test('Customer role', () => pm.expect(json.data.user.role).to.eql('CUSTOMER'));",
+       "pm.collectionVariables.set('booking_token', json.data.access_token);"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "03 Book",
+   "request": {
+    "method": "POST",
+    "url": "{{base_url}}/api/appointments",
+    "header": [
+     {
+      "key": "Idempotency-Key",
+      "value": "{{booking_key}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"serviceId\":{{booking_service_id}},\"date\":\"{{booking_date}}\",\"time\":\"{{booking_time}}\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "prerequest",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.collectionVariables.set('booking_key', pm.variables.replaceIn('{{$guid}}'));"
+      ]
+     }
+    },
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+       "const json=pm.response.json();",
+       "pm.test('Response envelope', () => pm.expect(json.success).to.eql(true));",
+       "pm.test('Booked and unpaid', () => { pm.expect(json.data.status).to.eql('BOOKED'); pm.expect(json.data.orderStatus).to.eql('PENDING'); pm.expect(json.data.paymentStatus).to.eql('UNPAID'); });",
+       "pm.collectionVariables.set('booking_id',json.data.id);"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "04 Retry same request",
+   "request": {
+    "method": "POST",
+    "url": "{{base_url}}/api/appointments",
+    "header": [
+     {
+      "key": "Idempotency-Key",
+      "value": "{{booking_key}}"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"serviceId\":{{booking_service_id}},\"date\":\"{{booking_date}}\",\"time\":\"{{booking_time}}\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+       "const json=pm.response.json();",
+       "pm.test('Response envelope', () => pm.expect(json.success).to.eql(true));",
+       "pm.test('Original ID', () => pm.expect(json.data.id).to.eql(Number(pm.collectionVariables.get('booking_id'))));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "05 Read own appointments",
+   "request": {
+    "method": "GET",
+    "url": "{{base_url}}/api/appointments",
+    "header": []
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+       "const json=pm.response.json();",
+       "pm.test('Response envelope', () => pm.expect(json.success).to.eql(true));",
+       "pm.test('Contains current booking', () => pm.expect(json.data.items.some(item => item.id === Number(pm.collectionVariables.get('booking_id')))).to.eql(true));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "06 Read own appointment",
+   "request": {
+    "method": "GET",
+    "url": "{{base_url}}/api/appointments/{{booking_id}}",
+    "header": []
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+       "const json=pm.response.json();",
+       "pm.test('Response envelope', () => pm.expect(json.success).to.eql(true));",
+       "pm.test('Customer may cancel', () => pm.expect(json.data.cancellationAllowed).to.eql(true));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "07 Cancel",
+   "request": {
+    "method": "POST",
+    "url": "{{base_url}}/api/appointments/{{booking_id}}/cancel",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"reason\":\"Minh chứng QLDA-30\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+       "const json=pm.response.json();",
+       "pm.test('Response envelope', () => pm.expect(json.success).to.eql(true));",
+       "pm.test('Appointment and order cancelled', () => { pm.expect(json.data.status).to.eql('CANCELLED'); pm.expect(json.data.orderStatus).to.eql('CANCELLED'); });"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "08 Cancel again",
+   "request": {
+    "method": "POST",
+    "url": "{{base_url}}/api/appointments/{{booking_id}}/cancel",
+    "header": [
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+       "const json=pm.response.json();",
+       "pm.test('Response envelope', () => pm.expect(json.success).to.eql(true));",
+       "pm.test('Original reason preserved', () => pm.expect(json.data.cancellationReason).to.eql('Minh chứng QLDA-30'));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "09 Availability released",
+   "request": {
+    "method": "GET",
+    "url": "{{base_url}}/api/services/{{booking_service_id}}/available-slots?date={{booking_date}}",
+    "header": [],
+    "auth": {
+     "type": "noauth"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+       "const json=pm.response.json();",
+       "pm.test('Response envelope', () => pm.expect(json.success).to.eql(true));",
+       "pm.test('Released time can be booked', () => pm.expect(json.data.slots.some(slot => slot.time === pm.collectionVariables.get('booking_time'))).to.eql(true));"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "name": "10 Reject invalid date",
+   "request": {
+    "method": "GET",
+    "url": "{{base_url}}/api/services/{{booking_service_id}}/available-slots?date=2027-02-30",
+    "header": [],
+    "auth": {
+     "type": "noauth"
+    }
+   },
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('HTTP 400', () => pm.response.to.have.status(400));",
+       "const json=pm.response.json();",
+       "pm.test('Response envelope', () => pm.expect(json.success).to.eql(false));",
+       "pm.test('Validation code', () => pm.expect(json.code).to.eql('VALIDATION_ERROR'));"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -64,13 +64,23 @@ export const ordersRepository = {
     return rows[0] ?? null;
   },
 
-  /** Goi dang ban theo id (dung khi khach mua goi ma khong gui dichvu_id). */
-  async findActivePackageById(db, goiId) {
-    const [rows] = await db.query(
-      `SELECT goi_id, dichvu_id, ten_goi, so_buoi, don_gia, thoi_han_ngay
-         FROM goilieutrinh
-        WHERE goi_id = ? AND trang_thai = 1`,
-      [goiId],
+  async lockActiveCustomer(db, customerId) {
+    const [rows] = await db.execute(
+      "SELECT user_id FROM `user` WHERE user_id = ? AND role = 'CUSTOMER' AND trang_thai = 1 FOR SHARE",
+      [customerId],
+    );
+    return rows[0] ?? null;
+  },
+
+  async lockSellablePackage(db, packageId) {
+    const [rows] = await db.execute(
+      `SELECT p.goi_id, p.dichvu_id, p.ten_goi, p.so_buoi, p.don_gia, p.thoi_han_ngay, s.thoi_luong
+         FROM goilieutrinh p
+         JOIN dichvu s ON s.dichvu_id = p.dichvu_id
+         JOIN danhmuc c ON c.danhmuc_id = s.danhmuc_id
+        WHERE p.goi_id = ? AND p.trang_thai = 1 AND s.trang_thai = 1 AND c.trang_thai = 1
+        FOR SHARE`,
+      [packageId],
     );
     return rows[0] ?? null;
   },

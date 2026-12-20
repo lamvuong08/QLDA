@@ -1,22 +1,16 @@
-import jwt from 'jsonwebtoken';
-import { env } from '../config/env.js';
-import { unauthorized } from '../utils/AppError.js';
-
-/**
- * Doc `Authorization: Bearer <JWT>` va gan req.user = { id, role }.
- * Payload JWT do module auth cap: { sub: user_id, role: 'CUSTOMER' | 'STAFF' | 'ADMIN' }.
- */
-export function authenticate(req, _res, next) {
-  const [scheme, token] = (req.headers.authorization ?? '').split(' ');
-  if (scheme !== 'Bearer' || !token) {
-    throw unauthorized();
-  }
-
-  try {
-    const payload = jwt.verify(token, env.jwtSecret);
-    req.user = { id: Number(payload.sub), role: payload.role };
+import { AppError, unauthorized } from '../utils/AppError.js';
+export function createAuthenticate({ repository, tokens, cookies }) {
+  return async (req, _res, next) => {
+    const match = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization ?? '');
+    const access = (req.authCookies ?? cookies?.readCookies(req))?.access;
+    if (access && req.headers.authorization !== undefined) throw new AppError(400, 'AMBIGUOUS_AUTH', 'Chỉ dùng một cách xác thực trong mỗi yêu cầu');
+    if (!match && !access) throw unauthorized();
+    let payload;
+    try { payload = tokens.verify(access ?? match[1]); } catch { throw unauthorized(); }
+    const user = await repository.findById(Number(payload.sub));
+    if (!user || user.trang_thai !== 1) throw unauthorized();
+    // Use the current DB role, not the possibly stale role in the JWT.
+    req.user = { id: user.user_id, role: user.role };
     next();
-  } catch {
-    throw unauthorized('Phiên đăng nhập không hợp lệ hoặc đã hết hạn');
-  }
+  };
 }
