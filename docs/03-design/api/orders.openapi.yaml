@@ -5,6 +5,7 @@ info:
   description: |
     QLDA-32 cung cấp lịch sử và chi tiết đơn cho khách hàng đã xác thực.
     QLDA-20 cho phép nhân viên lập đơn bán gói tại quầy.
+    QLDA-51 thêm danh sách/chi tiết đơn cho STAFF/ADMIN theo dõi trạng thái thanh toán và email xác nhận mua gói.
     Dùng Bearer token hoặc cookie phiên của Backend.
     Số tiền là chuỗi thập phân VND. Thời điểm sử dụng giờ Việt Nam, định dạng YYYY-MM-DD HH:mm:ss.
 servers:
@@ -39,7 +40,7 @@ paths:
   /orders/{id}/confirm-payment:
     post:
       summary: Nhân viên xác nhận đã nhận đủ tiền tại quầy
-      description: Role STAFF. Số tiền lấy từ tổng đơn. API ghi nhận khoản tiền đã nhận, chuyển đơn sang CONFIRMED và kích hoạt gói. Phiên cookie cần Origin hợp lệ và X-CSRF-Token.
+      description: Role STAFF. Số tiền lấy từ tổng đơn. API ghi nhận khoản tiền đã nhận, chuyển đơn sang CONFIRMED và kích hoạt gói. Sau khi lưu, đơn có gói được gửi email xác nhận cho khách (QLDA-51); kết quả gửi nằm ở `email_xac_nhan`, lỗi gửi mail không hủy thanh toán. Phiên cookie cần Origin hợp lệ và X-CSRF-Token.
       parameters: [ { $ref: '#/components/parameters/OrderId' } ]
       requestBody:
         required: true
@@ -53,12 +54,43 @@ paths:
                 phuong_thuc: { type: string, enum: [CASH, TRANSFER] }
                 ghi_chu: { type: string, maxLength: 1000, nullable: true }
       responses:
-        '200': { description: Đã ghi nhận thanh toán, content: { application/json: { schema: { $ref: '#/components/schemas/OrderResponse' } } } }
+        '200':
+          description: Đã ghi nhận thanh toán. data có thêm email_xac_nhan.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/OrderResponse' }
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          email_xac_nhan:
+                            type: string
+                            enum: [SENT, FAILED, DISABLED, NOT_APPLICABLE]
+                            description: SENT đã gửi; FAILED máy chủ mail lỗi (thanh toán vẫn được lưu); DISABLED MAIL_MODE=disabled; NOT_APPLICABLE đơn dịch vụ lẻ
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: Vai trò không phải STAFF hoặc xác thực CSRF không hợp lệ }
         '404': { description: Không tìm thấy đơn }
         '409': { description: Đơn đã thanh toán hoặc đã hủy }
+  /orders:
+    get:
+      summary: Quầy lễ tân / quản trị xem mọi đơn để theo dõi trạng thái thanh toán
+      description: Role STAFF hoặc ADMIN (QLDA-51). Mới nhất trước. Lọc theo trạng thái, khách hàng và ngày tạo; tham số lạ hoặc lặp lại trả 400.
+      parameters:
+        - { $ref: '#/components/parameters/TrangThai' }
+        - { name: user_id, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647 }, description: Chỉ đơn của khách này }
+        - { $ref: '#/components/parameters/TuNgay' }
+        - { $ref: '#/components/parameters/DenNgay' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/OrderPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
   /orders/my:
     get:
       summary: Khách xem lịch sử đơn của mình
@@ -77,7 +109,7 @@ paths:
   /orders/{id}:
     get:
       summary: Chi tiết đơn (kèm chi tiết mục và thanh toán)
-      description: Role CUSTOMER. Đơn của khách khác trả cùng mã 404 như đơn không tồn tại.
+      description: CUSTOMER chỉ đọc đơn của mình (đơn của khách khác trả cùng mã 404 như đơn không tồn tại). STAFF/ADMIN đọc mọi đơn (QLDA-51).
       parameters: [ { $ref: '#/components/parameters/OrderId' } ]
       responses:
         '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrderResponse' } } } }

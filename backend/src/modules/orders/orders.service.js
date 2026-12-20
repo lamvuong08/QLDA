@@ -8,6 +8,7 @@ import {
 } from './orders.constants.js';
 import { buildOrderItem } from './orders.item.js';
 import { groupItemsByOrder, toOrderView } from './orders.mapper.js';
+import { needsPackageConfirmation, packageConfirmationEmail } from './orders.email.js';
 
 const notFound = message => new AppError(404, 'NOT_FOUND', message);
 const conflict = message => new AppError(409, 'CONFLICT', message);
@@ -29,6 +30,7 @@ export function createOrdersService({
   ordersRepository,
   paymentsRepository,
   now = () => new Date(),
+  mailer = { enabled: false },
 }) {
   /** Lay don (da kiem tra quyen) cung chi tiet va thanh toan. */
   async function getOrderDetail(orderId, actor, connection = db) {
@@ -151,7 +153,29 @@ export function createOrdersService({
    * Nhan vien thu du tien tai quay: ghi 1 giao dich, chuyen don sang CONFIRMED
    * va kich hoat han su dung cua goi - tat ca trong mot transaction.
    */
-  async function confirmPayment(orderId, staff, { phuong_thuc, ghi_chu }) {
+  async function confirmPayment(orderId, staff, input) {
+    const order = await recordPayment(orderId, staff, input);
+    return { ...order, email_xac_nhan: await sendPackageConfirmation(order) };
+  }
+
+  /**
+   * QLDA-51: email xac nhan mua goi, gui SAU khi transaction thanh toan da commit.
+   * Loi gui mail khong lam hong thanh toan da ghi; ket qua tra ve de quay le tan biet.
+   * NOT_APPLICABLE: don dich vu le (xac nhan dat lich do QLDA-30 xep hang trong nhaclich).
+   */
+  async function sendPackageConfirmation(order) {
+    if (!needsPackageConfirmation(order)) return 'NOT_APPLICABLE';
+    if (!mailer?.enabled || typeof mailer.send !== 'function') return 'DISABLED';
+    try {
+      await mailer.send(packageConfirmationEmail(order));
+      return 'SENT';
+    } catch {
+      // Khong log noi dung loi SMTP (co the chua thong tin may chu/tai khoan).
+      return 'FAILED';
+    }
+  }
+
+  async function recordPayment(orderId, staff, { phuong_thuc, ghi_chu }) {
     return runInTransaction(async (connection) => {
       const order = await ordersRepository.lockById(connection, orderId);
       if (!order) {
