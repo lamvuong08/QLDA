@@ -31,13 +31,13 @@ export function createOrdersService({
   now = () => new Date(),
 }) {
   /** Lay don (da kiem tra quyen) cung chi tiet va thanh toan. */
-  async function getOrderDetail(orderId, actor) {
-    const order = await ordersRepository.findById(db, orderId);
+  async function getOrderDetail(orderId, actor, connection = db) {
+    const order = await ordersRepository.findById(connection, orderId);
     if (!order || !canAccessOrder(order, actor)) {
       throw notFound(ORDER_NOT_FOUND);
     }
-    const items = await ordersRepository.findItemsByOrderIds(db, [orderId]);
-    const payment = await paymentsRepository.findByOrderId(db, orderId);
+    const items = await ordersRepository.findItemsByOrderIds(connection, [orderId]);
+    const payment = await paymentsRepository.findByOrderId(connection, orderId);
     return toOrderView(order, items, payment);
   }
 
@@ -94,18 +94,33 @@ export function createOrdersService({
     // Gia luon lay tu DB, khong tin du lieu client gui len.
     const item = buildOrderItem(dichvu, goi);
 
-    const orderId = await runInTransaction(async (connection) => {
-      const donhangId = await ordersRepository.insertOrder(connection, {
-        maDonHang: generateCode(CODE_PREFIX.ORDER, now()),
-        userId: customerId,
-        tongTien: item.don_gia,
-        ghiChu: ghi_chu,
-      });
-      await ordersRepository.insertOrderItem(connection, donhangId, item);
-      return donhangId;
-    });
-
+    const orderId = await runInTransaction(connection => insertOrderWithItem(connection, customerId, item, ghi_chu));
     return getOrderDetail(orderId, { id: customerId, role: ROLES.CUSTOMER });
+  }
+
+  async function insertOrderWithItem(connection, customerId, item, note) {
+    const orderId = await ordersRepository.insertOrder(connection, {
+      maDonHang: generateCode(CODE_PREFIX.ORDER, now()),
+      userId: customerId,
+      tongTien: item.don_gia,
+      ghiChu: note,
+    });
+    await ordersRepository.insertOrderItem(connection, orderId, item);
+    return orderId;
+  }
+
+  function createPackageOrder({ customer_id: customerId, goi_id: packageId, ghi_chu: note }) {
+    return runInTransaction(async connection => {
+      if (!await ordersRepository.lockActiveCustomer(connection, customerId)) {
+        throw notFound('Không tìm thấy khách hàng đang hoạt động');
+      }
+      const offer = await ordersRepository.lockSellablePackage(connection, packageId);
+      if (!offer) throw notFound('Gói liệu trình không tồn tại hoặc đã ngừng bán');
+
+      const item = buildOrderItem(offer, offer);
+      const orderId = await insertOrderWithItem(connection, customerId, item, note);
+      return getOrderDetail(orderId, { id: customerId, role: ROLES.CUSTOMER }, connection);
+    });
   }
 
   /** Chi huy don chua thanh toan; lich hen va nhac lich cua don bi huy theo. */
@@ -168,6 +183,7 @@ export function createOrdersService({
     listMyOrders,
     listAllOrders,
     createOrder,
+    createPackageOrder,
     cancelOrder,
     confirmPayment,
   };

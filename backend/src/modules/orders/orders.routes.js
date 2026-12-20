@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import { runInTransaction } from '../../config/database.js';
 import { authorize } from '../../middlewares/authorize.js';
+import { validate } from '../../middlewares/validate.js';
 import { AppError } from '../../utils/AppError.js';
 import { paymentsRepository } from '../payments/payments.repository.js';
 import { ROLES } from './orders.constants.js';
 import { createOrdersController } from './orders.controller.js';
 import { ordersRepository } from './orders.repository.js';
 import { createOrdersService } from './orders.service.js';
-import { listMyOrdersQuery, orderIdParams } from './orders.validation.js';
+import { listMyOrdersQuery, orderIdParams, staffPackageOrderBody } from './orders.validation.js';
 
 function validateRead(source, schema) {
   return (req, res, next) => {
@@ -29,6 +30,7 @@ export function createOrdersRoutes({ pool, authenticate }) {
     paymentsRepository,
   }));
 
+  router.post('/packages', authenticate, authorize(ROLES.STAFF), validate(staffPackageOrderBody), controller.createPackage);
   router.get('/my', authenticate, customer, validateRead('query', listMyOrdersQuery), controller.listMine);
   router.get('/:id', authenticate, customer, validateRead('params', orderIdParams), controller.getById);
   return router;

@@ -28,6 +28,13 @@ export const createOrderBody = z.object({
   ghi_chu: optionalText(1000),
 });
 
+const orderBodyId = z.number().int().min(1).max(maxInt);
+export const staffPackageOrderBody = z.strictObject({
+  customer_id: orderBodyId,
+  goi_id: orderBodyId,
+  ghi_chu: optionalText(1000),
+});
+
 export const cancelOrderBody = z.object({
   ly_do_huy: optionalText(500),
 });
