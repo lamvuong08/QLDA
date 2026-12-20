@@ -1,0 +1,42 @@
+.order-filters, .order-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+}
+
+.order-filters label {
+  display: grid;
+  gap: .5rem;
+  font-size: var(--spa-font-sm);
+}
+
+.order-filters :is(input, select) {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 .75rem;
+  border: 1px solid var(--spa-border);
+  border-radius: .5rem;
+  background: var(--spa-white);
+  color: var(--spa-ink);
+  font: inherit;
+}
+
+.order-filters :is(input, select):focus-visible {
+  outline: 1px solid var(--spa-green);
+  outline-offset: 2px;
+}
+
+.order-pagination p { margin: 0; color: var(--spa-muted); }
+
+.order-items {
+  display: grid;
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-items li { padding-block: .5rem; }
+.order-items li + li { border-top: 1px solid var(--spa-border); }
+.order-items p { margin: .25rem 0 0; color: var(--spa-muted); }

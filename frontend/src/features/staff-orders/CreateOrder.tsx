@@ -1,117 +1,110 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
-import { formatPrice } from '../catalog/format';
-import { treatmentPackages } from '../packages/data';
-import { counterCustomers, createCounterOrder } from './mockOrders';
-import { findCustomers } from './orders';
+import { Stack } from '@astryxdesign/core/Stack';
+import { useAuth } from '../../context/AuthContext';
+import { ApiError } from '../../services/apiClient';
+import { OrderLoadError, OrderLoading, OrderPagination } from '../orders/OrderControls';
+import { formatOrderPrice, orderErrorMessage } from '../orders/orderPresentation';
+import { ordersApi } from '../orders/orders.api';
+import type { SellablePackage } from '../orders/orders.api';
+import { useOrderResource } from '../orders/useOrderResource';
+import { canCreatePackageOrder } from './orders';
+import type { CounterCustomer } from './orders';
 import { staffOrderPath, staffOrdersPath } from './routes';
-import { OrderStatusBadge } from './OrderList';
 
-export function CreateOrder({ staffId }: { staffId: number }) {
-  const searchRef = useRef<HTMLInputElement>(null);
-  const changeCustomerRef = useRef<HTMLButtonElement>(null);
+export function CreateOrder({ customer = null }: { customer?: CounterCustomer | null }) {
+  const { unauthorized } = useAuth();
   const submitting = useRef(false);
-  const [query, setQuery] = useState('');
-  const [customerId, setCustomerId] = useState<number | null>(null);
-  const [packageId, setPackageId] = useState('');
-  const [errors, setErrors] = useState<{ customer?: string; package?: string; save?: string }>({});
+  const [selected, setSelected] = useState<SellablePackage | null>(null);
+  const [page, setPage] = useState(1);
   const [pending, setPending] = useState(false);
-  const customer = counterCustomers.find(item => item.id === customerId);
-  const selected = treatmentPackages.find(item => item.id === packageId);
-  const results = findCustomers(counterCustomers, query);
+  const [needsOrderCheck, setNeedsOrderCheck] = useState(false);
+  const [error, setError] = useState('');
+  const load = useCallback(() => ordersApi.sellablePackages(page), [page]);
+  const { state, retry } = useOrderResource(load);
+  const canSubmit = canCreatePackageOrder(customer, selected);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current) return;
-    if (!customer || !selected) {
-      setErrors({ customer: customer ? undefined : 'Vui lòng chọn khách hàng.', package: selected ? undefined : 'Vui lòng chọn gói liệu trình.' });
-      if (!customer) searchRef.current?.focus();
-      else event.currentTarget.querySelector<HTMLInputElement>('input[name="package"]')?.focus();
-      return;
-    }
+    if (submitting.current || needsOrderCheck || !canSubmit || !customer || !selected) return;
     submitting.current = true;
     setPending(true);
+    setError('');
     try {
-      const order = createCounterOrder(staffId, customer.id, selected.id);
+      const order = await ordersApi.createPackage(customer.id, selected.id);
       window.location.replace(staffOrderPath(order.id));
-    } catch {
-      submitting.current = false;
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) unauthorized();
+      const uncertain = !(cause instanceof ApiError) || cause.status === 0 || cause.status >= 500 || cause.code === 'INVALID_RESPONSE';
       setPending(false);
-      setErrors({ save: 'Chưa lưu được đơn hàng minh họa. Vui lòng thử lại.' });
+      if (uncertain) {
+        setNeedsOrderCheck(true);
+        setError('Chưa xác định được kết quả lập đơn. Vui lòng kiểm tra danh sách đơn hàng trước khi lập lại.');
+        return;
+      }
+      submitting.current = false;
+      setError(cause.status === 404 ? 'Khách hàng hoặc gói liệu trình không còn khả dụng.' : orderErrorMessage(cause));
     }
   }
 
   return (
     <form className="staff-form-grid" onSubmit={submit} noValidate>
-      <div className="staff-form-sections">
+      <Stack className="staff-form-sections">
         <section className="staff-panel" aria-labelledby="staff-customer-heading">
           <Heading level={2} id="staff-customer-heading">Khách hàng</Heading>
           {customer ? (
-            <div className="staff-selected-customer">
-              <div><strong>{customer.fullName}</strong><p>{customer.email} · {customer.phone}</p></div>
-              <Button ref={changeCustomerRef} label="Đổi khách hàng" className="staff-secondary" onClick={() => {
-                setCustomerId(null);
-                setQuery('');
-                requestAnimationFrame(() => searchRef.current?.focus());
-              }} />
-            </div>
+            <p><strong>{customer.name}</strong> · {customer.email}{customer.phone && ` · ${customer.phone}`}</p>
           ) : (
             <>
               <label className="staff-field">Tìm khách hàng theo tên, email hoặc số điện thoại
-                <input ref={searchRef} type="search" autoComplete="off" value={query} aria-invalid={Boolean(errors.customer)}
-                  aria-describedby={errors.customer ? 'staff-customer-error' : undefined}
-                  onChange={event => setQuery(event.target.value)} />
+                <input type="search" disabled aria-describedby="staff-customer-unavailable" />
               </label>
-              {errors.customer && <p className="staff-error" id="staff-customer-error" role="alert">{errors.customer}</p>}
-              <div className="staff-customer-results" aria-label="Kết quả tìm khách hàng">
-                {results.map(item => (
-                  <button className="staff-customer-option" type="button" key={item.id} onClick={() => {
-                    setCustomerId(item.id);
-                    setErrors(previous => ({ ...previous, customer: undefined, save: undefined }));
-                    requestAnimationFrame(() => changeCustomerRef.current?.focus());
-                  }}>
-                    <strong>{item.fullName}</strong><span>{item.email} · {item.phone}</span>
-                  </button>
-                ))}
-                {results.length === 0 && <p className="staff-empty" role="status">Không tìm thấy khách hàng phù hợp.</p>}
-              </div>
+              <p id="staff-customer-unavailable">Tra cứu khách hàng chưa khả dụng cho nhân viên. Cần chọn được khách hàng hợp lệ để lập đơn.</p>
             </>
           )}
         </section>
-        <fieldset className="staff-panel staff-choices" aria-describedby={errors.package ? 'staff-package-error' : undefined}>
+        <fieldset className="staff-panel staff-choices">
           <legend className="admin-sr-only">Chọn gói liệu trình</legend>
           <Heading level={2}>Gói liệu trình</Heading>
-          {errors.package && <p className="staff-error" id="staff-package-error" role="alert">{errors.package}</p>}
-          {treatmentPackages.map(item => (
-            <label className="staff-choice" key={item.id}>
-              <input type="radio" name="package" value={item.id} checked={item.id === packageId} aria-invalid={Boolean(errors.package)}
-                onChange={() => {
-                  setPackageId(item.id);
-                  setErrors(previous => ({ ...previous, package: undefined, save: undefined }));
-                }} />
-              <span className="staff-choice-copy"><strong>{item.name}</strong><span>{item.sessions} buổi · {item.categoryName}</span></span>
-              <span className="staff-price">{formatPrice(item.priceValue)}</span>
-            </label>
-          ))}
+          {state.status === 'loading' && <OrderLoading label="Đang tải gói liệu trình…" />}
+          {state.status === 'error' && <OrderLoadError error={state.error} buttonClass="staff-secondary" onRetry={retry} />}
+          {state.status === 'ready' && (
+            <>
+              {state.data.items.length === 0 && <p role="status">Chưa có gói liệu trình đang bán trên trang này.</p>}
+              {state.data.items.map(item => (
+                <label className="staff-choice" key={item.id}>
+                  <input type="radio" name="package" value={item.id} checked={item.id === selected?.id} disabled={pending || needsOrderCheck}
+                    onChange={() => { setSelected(item); setError(''); }} />
+                  <Stack className="staff-choice-copy">
+                    <strong>{item.name}</strong>
+                    <small>{item.sessions} buổi · {item.minutes} phút/buổi · {item.category} · Hạn {item.validityDays} ngày</small>
+                  </Stack>
+                  <strong className="staff-price">{formatOrderPrice(item.price)}</strong>
+                </label>
+              ))}
+              <OrderPagination {...state.data} onPage={setPage} buttonClass="staff-secondary" label="Trang gói liệu trình" />
+            </>
+          )}
         </fieldset>
-      </div>
+      </Stack>
       <aside className="staff-panel staff-summary" aria-labelledby="staff-summary-heading">
         <Heading level={2} id="staff-summary-heading">Tóm tắt đơn hàng</Heading>
         <dl className="staff-facts">
-          <div><dt>Khách hàng</dt><dd>{customer?.fullName ?? 'Chưa chọn'}</dd></div>
+          <div><dt>Khách hàng</dt><dd>{customer?.name ?? 'Chưa chọn'}</dd></div>
           <div><dt>Gói liệu trình</dt><dd>{selected?.name ?? 'Chưa chọn'}</dd></div>
           <div><dt>Số buổi</dt><dd>{selected ? `${selected.sessions} buổi` : '—'}</dd></div>
-          <div><dt>Giá gói</dt><dd>{selected ? formatPrice(selected.priceValue) : '—'}</dd></div>
         </dl>
-        <div className="staff-total"><span>Tổng cần thu</span><strong>{selected ? formatPrice(selected.priceValue) : '—'}</strong></div>
-        <OrderStatusBadge status="PENDING" />
-        {errors.save && <p className="staff-error" role="alert">{errors.save}</p>}
-        <div className="staff-actions">
-          <Button className="staff-primary" variant="primary" label={pending ? 'Đang lập đơn…' : 'Xác nhận lập đơn'} type="submit" isDisabled={pending} />
+        <Stack direction="horizontal" className="staff-total">
+          <strong>Tổng dự kiến</strong><strong>{selected ? formatOrderPrice(selected.price) : '—'}</strong>
+        </Stack>
+        {error && <p className="staff-error" role="alert">{error}</p>}
+        <Stack direction="horizontal" className="staff-actions">
+          <Button className="staff-primary" variant="primary" label={pending ? 'Đang lập đơn…' : 'Xác nhận lập đơn'}
+            type="submit" isLoading={pending} isDisabled={!canSubmit || needsOrderCheck} />
           <Button className="staff-secondary" href={staffOrdersPath} label="Về danh sách đơn hàng" />
-        </div>
+        </Stack>
       </aside>
     </form>
   );

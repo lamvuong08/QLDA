@@ -1,76 +1,95 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
+import { Stack } from '@astryxdesign/core/Stack';
 import { Plus, Search } from 'lucide-react';
-import { formatPrice } from '../catalog/format';
-import { filterOrders, orderStatusLabels } from './orders';
-import type { CounterCustomer, CounterOrder } from './orders';
+import { OrderFilters, OrderLoadError, OrderLoading, OrderPagination } from '../orders/OrderControls';
+import { displayOrderCode, formatOrderDate, formatOrderPrice } from '../orders/orderPresentation';
+import { ordersApi, orderStatusLabels, paymentMethodLabels } from '../orders/orders.api';
+import type { Order, OrderStatus } from '../orders/orders.api';
+import { useOrderList } from '../orders/useOrderList';
+import { useOrderResource } from '../orders/useOrderResource';
+import { filterOrderPage } from './orders';
 import { createStaffOrderPath, staffOrderPath } from './routes';
 
-const badgeVariants = { PENDING: 'warning', PAID: 'success', CANCELLED: 'error' } as const;
-type StatusFilter = 'ALL' | CounterOrder['status'];
+const badgeVariants = { PENDING: 'warning', CONFIRMED: 'success', CANCELLED: 'error' } as const;
 
-export function OrderStatusBadge({ status }: { status: CounterOrder['status'] }) {
+export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   return <Badge variant={badgeVariants[status]} label={orderStatusLabels[status]} />;
 }
 
-export function OrderList({ orders, customers }: { orders: CounterOrder[]; customers: readonly CounterCustomer[] }) {
+function OrderPaymentMethod({ order }: { order: Order }) {
+  const [requested, setRequested] = useState(false);
+  const load = useCallback(() => ordersApi.detail(order.id), [order.id]);
+  const { state, retry } = useOrderResource(requested ? load : null);
+  if (order.status !== 'CONFIRMED') return null;
+  if (!requested) return <Button variant="ghost" size="sm" label="Xem phương thức" onClick={() => setRequested(true)} />;
+  if (state.status === 'loading') return <OrderLoading label="Đang tải phương thức…" />;
+  if (state.status === 'error') return <OrderLoadError error={state.error} onRetry={retry} buttonClass="staff-secondary" />;
+  return <small>{state.data.payment ? paymentMethodLabels[state.data.payment.method] : 'Chưa có thông tin thanh toán'}</small>;
+}
+
+export function OrderList() {
+  const { state, retry, filters, changeFilters, invalidDates, setPage } = useOrderList('staff');
   const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<StatusFilter>('ALL');
-  const results = filterOrders(orders, customers, query, status);
+  const results = state.status === 'ready' ? filterOrderPage(state.data.items, query) : [];
 
   return (
     <>
-      <div className="staff-toolbar">
+      <Stack direction="horizontal" className="staff-toolbar">
         <label className="staff-search">
-          <span className="admin-sr-only">Tìm theo mã đơn hoặc tên khách hàng</span>
+          <span className="admin-sr-only">Tìm mã đơn hoặc tên khách trong trang hiện tại</span>
           <Search size={18} aria-hidden="true" />
-          <input type="search" placeholder="Tìm theo mã đơn hoặc tên khách hàng" value={query} onChange={event => setQuery(event.target.value)} />
-        </label>
-        <label className="staff-filter">
-          <span className="admin-sr-only">Lọc theo trạng thái</span>
-          <select value={status} onChange={event => setStatus(event.target.value as StatusFilter)}>
-            <option value="ALL">Tất cả trạng thái</option>
-            <option value="PENDING">Chờ thanh toán</option>
-            <option value="PAID">Đã thanh toán</option>
-            <option value="CANCELLED">Đã hủy</option>
-          </select>
+          <input type="search" placeholder="Tìm mã đơn hoặc tên khách trong trang này" value={query} onChange={event => setQuery(event.target.value)} />
         </label>
         <Button className="staff-primary" variant="primary" href={createStaffOrderPath} label="Lập đơn bán gói" icon={<Icon icon={Plus} size="sm" />} />
-      </div>
-      <section className="staff-panel staff-order-table" aria-label="Danh sách đơn hàng">
-        <p className="staff-list-count" role="status">{results.length} đơn hàng</p>
-        {results.length > 0 ? (
-          <table className="admin-table" role="table" aria-label="Đơn bán gói">
-            <thead role="rowgroup"><tr role="row">
-              <th role="columnheader" scope="col">Mã đơn</th>
-              <th role="columnheader" scope="col">Khách hàng</th>
-              <th role="columnheader" scope="col">Gói liệu trình</th>
-              <th role="columnheader" scope="col">Giá trị</th>
-              <th role="columnheader" scope="col">Trạng thái thanh toán</th>
-              <th role="columnheader" scope="col">Thao tác</th>
-            </tr></thead>
-            <tbody role="rowgroup">
-              {results.map(order => (
-                <tr key={order.id} role="row">
-                  <td role="cell" data-label="Mã đơn"><strong>{order.id}</strong></td>
-                  <td role="cell" data-label="Khách hàng"><span>{customers.find(item => item.id === order.customerId)?.fullName ?? '—'}</span></td>
-                  <td role="cell" data-label="Gói liệu trình"><span>{order.package.name}</span></td>
-                  <td role="cell" data-label="Giá trị"><span className="staff-price">{formatPrice(order.package.priceValue)}</span></td>
-                  <td role="cell" data-label="Trạng thái"><OrderStatusBadge status={order.status} /></td>
-                  <td role="cell" data-label="Thao tác">
-                    <div className="staff-row-actions">
-                      <a href={staffOrderPath(order.id)} aria-label={`Xem chi tiết ${order.id}`}>Chi tiết</a>
-                      {order.status === 'PENDING' && <a href={staffOrderPath(order.id, 'thanh-toan')} aria-label={`Xác nhận thu tiền ${order.id}`}>Thu tiền</a>}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : <p className="staff-empty">{orders.length ? 'Không tìm thấy đơn hàng phù hợp.' : 'Chưa có đơn bán gói nào.'}</p>}
-      </section>
+      </Stack>
+      <OrderFilters value={filters} onChange={changeFilters} />
+      {invalidDates ? <p role="alert">Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>
+        : state.status === 'loading' ? <section className="staff-panel"><OrderLoading label="Đang tải đơn hàng…" /></section>
+        : state.status === 'error' ? <section className="staff-panel"><OrderLoadError error={state.error} onRetry={retry} buttonClass="staff-secondary" /></section>
+        : <>
+          <section className="staff-panel staff-order-table" aria-label="Danh sách đơn hàng">
+            <p className="staff-list-count" role="status">
+              {state.data.total} đơn hàng{query.trim() && ` · ${results.length} kết quả trên trang này`}
+            </p>
+            {results.length > 0 ? (
+              <table className="admin-table" role="table" aria-label="Đơn hàng">
+                <thead role="rowgroup"><tr role="row">
+                  <th role="columnheader" scope="col">Mã đơn</th>
+                  <th role="columnheader" scope="col">Khách hàng</th>
+                  <th role="columnheader" scope="col">Hạng mục</th>
+                  <th role="columnheader" scope="col">Tổng tiền</th>
+                  <th role="columnheader" scope="col">Ngày tạo</th>
+                  <th role="columnheader" scope="col">Thanh toán</th>
+                  <th role="columnheader" scope="col">Thao tác</th>
+                </tr></thead>
+                <tbody role="rowgroup">
+                  {results.map(order => (
+                    <tr key={order.id} role="row">
+                      <td role="cell" data-label="Mã đơn"><strong>{displayOrderCode(order)}</strong></td>
+                      <td role="cell" data-label="Khách hàng">{order.customer.name}</td>
+                      <td role="cell" data-label="Hạng mục">{order.items.map(item => item.name).join(', ') || '—'}</td>
+                      <td role="cell" data-label="Tổng tiền"><strong className="staff-price">{formatOrderPrice(order.total)}</strong></td>
+                      <td role="cell" data-label="Ngày tạo"><time dateTime={order.createdAt}>{formatOrderDate(order.createdAt)}</time></td>
+                      <td role="cell" data-label="Thanh toán">
+                        <Stack gap={1} align="start"><OrderStatusBadge status={order.status} /><OrderPaymentMethod order={order} /></Stack>
+                      </td>
+                      <td role="cell" data-label="Thao tác">
+                        <Stack direction="horizontal" className="staff-row-actions">
+                          <a href={staffOrderPath(order.id)} aria-label={`Xem chi tiết ${displayOrderCode(order)}`}>Chi tiết</a>
+                          {order.status === 'PENDING' && <a href={staffOrderPath(order.id, 'thanh-toan')} aria-label={`Xác nhận thu tiền ${displayOrderCode(order)}`}>Thu tiền</a>}
+                        </Stack>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <p className="staff-empty">{state.data.items.length ? 'Không tìm thấy đơn phù hợp trên trang này.' : 'Không có đơn hàng phù hợp.'}</p>}
+          </section>
+          <OrderPagination {...state.data} onPage={setPage} buttonClass="staff-secondary" label="Trang đơn hàng" />
+        </>}
     </>
   );
 }
