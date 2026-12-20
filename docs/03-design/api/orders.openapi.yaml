@@ -36,6 +36,29 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { description: Vai trò không phải STAFF hoặc xác thực CSRF không hợp lệ }
         '404': { description: Khách không hoạt động hoặc gói không còn bán }
+  /orders/{id}/confirm-payment:
+    post:
+      summary: Nhân viên xác nhận đã nhận đủ tiền tại quầy
+      description: Role STAFF. Số tiền lấy từ tổng đơn. API ghi nhận khoản tiền đã nhận, chuyển đơn sang CONFIRMED và kích hoạt gói. Phiên cookie cần Origin hợp lệ và X-CSRF-Token.
+      parameters: [ { $ref: '#/components/parameters/OrderId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [phuong_thuc]
+              properties:
+                phuong_thuc: { type: string, enum: [CASH, TRANSFER] }
+                ghi_chu: { type: string, maxLength: 1000, nullable: true }
+      responses:
+        '200': { description: Đã ghi nhận thanh toán, content: { application/json: { schema: { $ref: '#/components/schemas/OrderResponse' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Vai trò không phải STAFF hoặc xác thực CSRF không hợp lệ }
+        '404': { description: Không tìm thấy đơn }
+        '409': { description: Đơn đã thanh toán hoặc đã hủy }
   /orders/my:
     get:
       summary: Khách xem lịch sử đơn của mình

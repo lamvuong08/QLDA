@@ -91,6 +91,60 @@ test('rejects unauthorized roles, cookie writes without CSRF and client-supplied
   assert.deepEqual(await counts(), before);
 });
 
+const confirm = (actor, id, method) => api.post('/api/orders/' + id + '/confirm-payment')
+  .set('Authorization', auth(actor)).send({ phuong_thuc: method });
+
+test('staff records cash or transfer and activates a package for its purchased duration', async () => {
+  for (const method of ['CASH', 'TRANSFER']) {
+    const sale = await post(staff).expect(201);
+    const id = sale.body.data.donhang_id;
+    const response = await confirm(staff, id, method).expect('Cache-Control', 'no-store').expect(200);
+    const paid = response.body.data;
+    assert.equal(paid.trang_thai, 'CONFIRMED');
+    assert.equal(paid.thanh_toan.phuong_thuc, method);
+    assert.equal(paid.thanh_toan.nhanvien_id, staff.user_id);
+    assert.equal(paid.thanh_toan.so_tien, sale.body.data.tong_tien);
+    assert.equal(paid.ngay_xac_nhan, paid.thanh_toan.ngay_thanh_toan);
+    assert.equal(paid.chi_tiet[0].ngay_kich_hoat, paid.ngay_xac_nhan);
+    const [[term]] = await pool.execute(
+      'SELECT TIMESTAMPDIFF(DAY, ngay_kich_hoat, ngay_het_han) AS days FROM ct_donhang WHERE donhang_id = ?',
+      [id],
+    );
+    assert.equal(term.days, 90);
+    const detail = await api.get('/api/orders/' + id).set('Authorization', auth(customer)).expect(200);
+    assert.equal(detail.body.data.thanh_toan.ma_thanh_toan, paid.thanh_toan.ma_thanh_toan);
+  }
+});
+
+test('confirmation rejects invalid inputs, unauthorized staff actions and closed orders', async () => {
+  const sale = await post(staff).expect(201);
+  const id = sale.body.data.donhang_id;
+  const path = '/api/orders/' + id + '/confirm-payment';
+  await api.post(path).send({ phuong_thuc: 'CASH' }).expect(401);
+  await confirm(customer, id, 'CASH').expect(403);
+  await confirm(admin, id, 'CASH').expect(403);
+  const csrf = await api.post(path).set('Cookie', 'spa_access=' + tokens.sign(staff))
+    .send({ phuong_thuc: 'CASH' }).expect(403);
+  assert.match(csrf.body.code, /^CSRF_/);
+  await api.post(path).set('Authorization', auth(staff)).send({ phuong_thuc: 'CASH', so_tien: 1 }).expect(400);
+  await confirm(staff, id, 'ONLINE').expect(400);
+  await confirm(staff, '1e0', 'CASH').expect(400);
+  await confirm(staff, 2147483647, 'CASH').expect(404);
+  await pool.execute("UPDATE donhang SET trang_thai = 'CANCELLED' WHERE donhang_id = ?", [id]);
+  await confirm(staff, id, 'CASH').expect(409);
+  const [[row]] = await pool.execute('SELECT COUNT(*) AS payments FROM thanhtoan WHERE donhang_id = ?', [id]);
+  assert.equal(row.payments, 0);
+});
+
+test('parallel confirmations record exactly one payment for the order', async () => {
+  const sale = await post(staff).expect(201);
+  const id = sale.body.data.donhang_id;
+  const results = await Promise.all([confirm(staff, id, 'CASH'), confirm(staff, id, 'CASH')]);
+  assert.deepEqual(results.map(res => res.status).sort(), [200, 409]);
+  const [[row]] = await pool.execute('SELECT COUNT(*) AS payments FROM thanhtoan WHERE donhang_id = ?', [id]);
+  assert.equal(row.payments, 1);
+});
+
 test('rejects unavailable customers and packages without inserting any rows', async () => {
   const before = await counts();
   await post(staff, { ...order(), customer_id: locked.user_id }).expect(404);

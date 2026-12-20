@@ -4,6 +4,8 @@ PM cập nhật theo bản phát hành khi gắn tag.
 
 ## [Unreleased]
 
+- QLDA-21 (WBS 1.10.3.4). Nhân viên ghi nhận đã nhận đủ tiền mặt hoặc chuyển khoản tại quầy.
+
 - QLDA-20 (WBS 1.10.3.3). Nhân viên lập đơn bán gói cho khách, lưu giá và thông tin gói tại thời điểm lập đơn.
 
 - QLDA-32 (WBS 1.10.3.1). Bật API lịch sử và chi tiết đơn hàng của khách đã xác thực.

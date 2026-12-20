@@ -152,7 +152,7 @@ export function createOrdersService({
    * va kich hoat han su dung cua goi - tat ca trong mot transaction.
    */
   async function confirmPayment(orderId, staff, { phuong_thuc, ghi_chu }) {
-    await runInTransaction(async (connection) => {
+    return runInTransaction(async (connection) => {
       const order = await ordersRepository.lockById(connection, orderId);
       if (!order) {
         throw notFound(ORDER_NOT_FOUND);
@@ -173,9 +173,8 @@ export function createOrdersService({
       });
       await ordersRepository.markConfirmed(connection, orderId, paidAt);
       await ordersRepository.activatePackages(connection, orderId, paidAt);
+      return getOrderDetail(orderId, staff, connection);
     });
-
-    return getOrderDetail(orderId, staff);
   }
 
   return {

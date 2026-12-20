@@ -39,7 +39,7 @@ export const cancelOrderBody = z.object({
   ly_do_huy: optionalText(500),
 });
 
-export const confirmPaymentBody = z.object({
+export const confirmPaymentBody = z.strictObject({
   phuong_thuc: z.enum(PAYMENT_METHODS),
   ghi_chu: optionalText(1000),
 });

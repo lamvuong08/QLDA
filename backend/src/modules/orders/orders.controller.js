@@ -42,7 +42,7 @@ export function createOrdersController(ordersService) {
       const order = await ordersService.confirmPayment(
         req.validated.params.id,
         req.user,
-        req.validated.body,
+        req.body,
       );
       sendSuccess(res, order, 'Xác nhận thanh toán thành công');
     },
