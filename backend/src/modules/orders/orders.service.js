@@ -43,8 +43,8 @@ export function createOrdersService({
     return toOrderView(order, items, payment);
   }
 
-  function toFilters({ trang_thai: trangThai, tu_ngay: tuNgay, den_ngay: denNgay }) {
-    return { trangThai, tuNgay, denNgay };
+  function toFilters({ trang_thai: trangThai, tu_ngay: tuNgay, den_ngay: denNgay, search }) {
+    return { trangThai, tuNgay, denNgay, search: search || undefined };
   }
 
   async function listOrders(filters, { page, limit }) {
@@ -76,6 +76,11 @@ export function createOrdersService({
   function listAllOrders(query) {
     const { page, limit, user_id: userId, ...filters } = query;
     return listOrders({ ...toFilters(filters), userId }, { page, limit });
+  }
+
+  /** QLDA-52: quay tim khach hang dang hoat dong de lap don. */
+  function searchCustomers({ search, limit }) {
+    return ordersRepository.searchActiveCustomers(db, search || '', limit);
   }
 
   /** Khach dang ky 1 dich vu le hoac 1 goi lieu trinh -> don PENDING, cho thanh toan tai quay. */
@@ -205,6 +210,7 @@ export function createOrdersService({
     getOrderDetail,
     listMyOrders,
     listAllOrders,
+    searchCustomers,
     createOrder,
     createPackageOrder,
     cancelOrder,

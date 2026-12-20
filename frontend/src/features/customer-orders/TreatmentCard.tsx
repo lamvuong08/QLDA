@@ -15,7 +15,7 @@ export function TreatmentCard({ order }: { order: CustomerOrder }) {
   const [booking, setBooking] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const state = treatmentState(order);
-  const { total, used, remaining } = treatmentProgress(order.totalSessions, order.tracking?.usedSessions ?? 0);
+  const { total, used, booked, remaining } = treatmentProgress(order.totalSessions, order.tracking?.usedSessions ?? 0, order.tracking?.bookedSessions ?? 0);
   const anchor = treatmentAnchor(order.id);
 
   async function bookNext() {
@@ -30,7 +30,7 @@ export function TreatmentCard({ order }: { order: CustomerOrder }) {
         window.location.assign(href);
         return;
       } else {
-        setBookingError('Dịch vụ liên kết hiện chưa thể đặt lịch.');
+        setBookingError('Dịch vụ của gói hiện tạm ngừng nhận đặt lịch.');
       }
     } catch {
       setBookingError('Chưa tải được dịch vụ liên kết. Vui lòng thử lại.');
@@ -44,7 +44,8 @@ export function TreatmentCard({ order }: { order: CustomerOrder }) {
       <Badge className="customer-order-badge treatment-badge" variant={state === 'active' ? 'success' : 'neutral'} label={treatmentLabels[state]} />
       <p className="customer-treatment-used">{used} / {total} buổi đã dùng</p>
       <progress className="customer-treatment-progress" max={total || 1} value={used} aria-label={`Tiến độ ${order.packageName}`} aria-valuetext={`${used} / ${total} buổi đã dùng`} />
-      <p className="customer-treatment-remaining">Còn lại {remaining} buổi</p>
+      <p className="customer-treatment-remaining">Còn lại {remaining} buổi{booked > 0 && ` · ${booked} buổi đã đặt lịch`}</p>
+      {order.tracking?.expiresAt && <p className="customer-order-muted">Hạn sử dụng đến {new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(order.tracking.expiresAt))}</p>}
       <Button className="spa-button customer-treatment-book" label={booking ? 'Đang tải dịch vụ…' : 'Đặt buổi tiếp theo'} variant="primary"
         isDisabled={state !== 'active' || !order.linkedService || booking} onClick={() => void bookNext()} />
       {state === 'active' && !order.linkedService && <p>Dịch vụ liên kết chưa có thông tin đặt lịch.</p>}

@@ -6,6 +6,7 @@ info:
     QLDA-32 cung cấp lịch sử và chi tiết đơn cho khách hàng đã xác thực.
     QLDA-20 cho phép nhân viên lập đơn bán gói tại quầy.
     QLDA-51 thêm danh sách/chi tiết đơn cho STAFF/ADMIN theo dõi trạng thái thanh toán và email xác nhận mua gói.
+    QLDA-52 thêm số buổi đã dùng/đã đặt/còn lại cho từng mục, tìm đơn theo search và tra cứu khách hàng cho quầy.
     Dùng Bearer token hoặc cookie phiên của Backend.
     Số tiền là chuỗi thập phân VND. Thời điểm sử dụng giờ Việt Nam, định dạng YYYY-MM-DD HH:mm:ss.
 servers:
@@ -82,12 +83,25 @@ paths:
       parameters:
         - { $ref: '#/components/parameters/TrangThai' }
         - { name: user_id, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647 }, description: Chỉ đơn của khách này }
+        - { name: search, in: query, schema: { type: string, maxLength: 100 }, description: 'QLDA-52: tìm theo mã đơn, tên, email hoặc SĐT khách; %, _ được hiểu theo nghĩa đen' }
         - { $ref: '#/components/parameters/TuNgay' }
         - { $ref: '#/components/parameters/DenNgay' }
         - { $ref: '#/components/parameters/Page' }
         - { $ref: '#/components/parameters/Limit' }
       responses:
         '200': { $ref: '#/components/responses/OrderPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /orders/customers:
+    get:
+      summary: Quầy tra cứu khách hàng để lập đơn bán gói
+      description: Role STAFF hoặc ADMIN (QLDA-52). Chỉ tài khoản CUSTOMER đang hoạt động, sắp theo tên, tối đa limit dòng. Trả user_id, ho_ten, email, sdt.
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 100 }, description: Tên, email hoặc SĐT }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+      responses:
+        '200': { description: Danh sách khách hàng }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }

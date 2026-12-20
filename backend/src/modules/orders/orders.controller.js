@@ -24,6 +24,10 @@ export function createOrdersController(ordersService) {
       sendSuccess(res, result, 'Lấy danh sách đơn hàng thành công');
     },
 
+    async searchCustomers(req, res) {
+      sendSuccess(res, await ordersService.searchCustomers(req.validated.query), 'Lấy danh sách khách hàng thành công');
+    },
+
     async getById(req, res) {
       const order = await ordersService.getOrderDetail(req.validated.params.id, req.user);
       sendSuccess(res, order, 'Lấy chi tiết đơn hàng thành công');

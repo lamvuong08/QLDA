@@ -131,3 +131,10 @@ Các bộ test Unit, HTTP và Integration tương ứng ở `tests/{unit,http,in
 - `GET /api/orders` (STAFF/ADMIN): mọi đơn, lọc `trang_thai`, `user_id`, `tu_ngay`, `den_ngay`, phân trang. `GET /api/orders/:id` nay cho STAFF/ADMIN đọc mọi đơn; CUSTOMER vẫn chỉ đọc đơn của mình.
 - `POST /api/orders/:id/confirm-payment` (QLDA-21, giữ nguyên quyền STAFF): sau khi transaction ghi thanh toán commit, đơn có gói được gửi email xác nhận (`src/modules/orders/orders.email.js`, `mailer.send`). Kết quả ở `data.email_xac_nhan`: `SENT`, `FAILED` (thanh toán vẫn được lưu), `DISABLED` (`MAIL_MODE=disabled`), `NOT_APPLICABLE` (đơn dịch vụ lẻ — xác nhận đặt lịch do QLDA-30 xếp vào `nhaclich`).
 - Không đổi schema. Email gửi trực tiếp vì `nhaclich` gắn với lịch hẹn, đơn gói chưa có lịch. Xem `docs/03-design/api/orders.openapi.yaml`; test `tests/unit/orders-payment-email.test.js`, `tests/integration/counter-payment-email.test.js` (MySQL + SMTP loopback).
+
+## QLDA-52 Tích hợp API đơn và theo dõi số buổi
+
+- Mỗi mục `chi_tiet` của đơn (`GET /api/orders`, `/my`, `/:id`, lập đơn, thu tiền) trả thêm `ten_dich_vu`, `so_buoi_da_dung` (lịch `COMPLETED`), `so_buoi_da_dat` (`BOOKED`/`CHECKED_IN`/`IN_SERVICE`) và `so_buoi_con_lai` = tổng − đã dùng − đã đặt. Tính từ `lichhen`, không thêm cột; `CANCELLED`/`NO_SHOW` không tính.
+- `GET /api/orders?search=` (STAFF/ADMIN): tìm theo mã đơn, tên, email, SĐT khách. `GET /api/orders/customers?search=&limit=` (STAFF/ADMIN): khách hàng đang hoạt động để quầy lập đơn.
+- Frontend QLDA-44 (Staff bán gói/thu tiền) và QLDA-45 (khách xem đơn, số buổi) đã dùng API thật (`frontend/src/features/staff-orders/orders.api.ts`), bỏ dữ liệu minh họa.
+- Test `tests/integration/order-sessions.test.js`.

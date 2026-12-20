@@ -110,9 +110,19 @@ Luồng đặt lịch dịch vụ lẻ gọi API thật của QLDA-30 theo [cont
 ## Staff bán gói và ghi nhận thanh toán tại quầy (QLDA-44)
 
 - Nhân viên đăng nhập vào `/nhan-vien` rồi chọn **Đơn hàng**. Các route bán gói thuộc `/nhan-vien/don-hang` và dùng `ProtectedRoute` với vai trò `STAFF`. Xác thực và đăng xuất dùng luồng hiện có.
-- Luồng minh họa gồm danh sách đơn, lập đơn, chi tiết đơn, xác nhận thu tiền và kết quả. Đơn mới chờ thanh toán. Nhân viên chọn Tiền mặt hoặc Chuyển khoản tại quầy rồi xác nhận đã nhận đủ tiền. Kết quả ghi nhận đơn đã thanh toán và gói đã kích hoạt.
-- `src/features/staff-orders/mockOrders.ts` đọc, lập đơn và ghi nhận thanh toán bằng dữ liệu hư cấu trong `sessionStorage`, theo tài khoản Staff và tab hiện tại. Giá và số buổi lấy từ danh mục gói dùng chung với Customer rồi lưu theo đơn. Phiên xác thực tiếp tục do `AuthProvider` quản lý.
-- Khi tích hợp API, thay lớp đọc và ghi trong `mockOrders.ts` và nguồn tìm khách hàng. Backend khi đó cần xác nhận giá, quyền Staff, số tiền và chống ghi nhận trùng. Điều hướng và các màn hình dùng lại được với dữ liệu trả về.
+- **QLDA-52: đã dùng API thật** (`src/features/staff-orders/orders.api.ts`, contract `docs/03-design/api/orders.openapi.yaml`), không còn dữ liệu minh họa:
+  - Danh sách: `GET /api/orders` (tìm theo mã đơn/tên/email/SĐT, lọc trạng thái, phân trang 20 dòng ở server).
+  - Lập đơn: tìm khách qua `GET /api/orders/customers`, gói đang bán qua `GET /api/packages`, lập đơn `POST /api/orders/packages` (giá lấy lại ở server).
+  - Thu tiền: `POST /api/orders/:id/confirm-payment`; trang kết quả báo email xác nhận đã gửi/chưa gửi (`?email=SENT|FAILED|DISABLED`).
+  - Trạng thái API `CONFIRMED` hiển thị là "Đã thanh toán" (`PAID` trong code FE). URL dùng `donhang_id`, màn hình hiển thị mã `DH…`.
+  - 401 → đăng nhập lại; 403 → trang không có quyền.
+
+## Khách xem đơn và theo dõi số buổi (QLDA-45 + QLDA-52)
+
+- `/don-hang` và `/don-hang/:id` đọc `GET /api/orders/my` (50 đơn gần nhất) và `GET /api/orders/:id` (chỉ đơn của mình; đơn người khác hiện "Không tìm thấy").
+- Lịch sử đơn gồm cả đơn gói và đơn dịch vụ lẻ (đơn đặt lịch của QLDA-30). Thẻ liệu trình chỉ cho gói đã thanh toán và đã kích hoạt.
+- Số buổi lấy từ API: **đã dùng** = buổi hoàn thành, **đã đặt** = lịch sắp tới, **còn lại** = tổng − đã dùng − đã đặt; kèm hạn sử dụng. Hết buổi còn lại hoặc quá hạn thì không cho đặt tiếp.
+- "Đặt buổi tiếp theo" mở `/dat-lich?service=<dichvu_id>` nếu dịch vụ còn bán. Lưu ý: API đặt lịch QLDA-30 hiện chỉ đặt **dịch vụ lẻ**, chưa trừ buổi của gói.
 
 ## Cấu trúc dự kiến
 

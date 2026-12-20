@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
@@ -6,9 +6,11 @@ import { CustomerAccountLayout } from '../layouts/CustomerAccountLayout';
 import type { AccountUser } from '../features/auth/auth.api';
 import { formatPrice } from '../features/catalog/format';
 import { orderStatusLabels } from '../features/staff-orders/orders';
-import { treatmentState } from '../features/customer-orders/model';
+import { toCustomerOrder, treatmentState } from '../features/customer-orders/model';
 import type { CustomerOrder } from '../features/customer-orders/model';
-import { readCustomerOrders } from '../features/customer-orders/mockCustomerOrders';
+import { useAuth } from '../context/AuthContext';
+import { ApiError } from '../services/apiClient';
+import { getOrder, listMyOrders, orderErrorMessage } from '../features/staff-orders/orders.api';
 import { TreatmentCard } from '../features/customer-orders/TreatmentCard';
 import { customerOrderPath, customerOrdersPath, treatmentAnchor } from '../features/customer-orders/routes';
 import type { CustomerOrdersRoute } from '../features/customer-orders/routes';
@@ -34,7 +36,7 @@ function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
           {orders.map(order => (
             <li key={order.id}>
               <a className="customer-order-row" href={customerOrderPath(order.id)}>
-                <span className="customer-order-name">{order.id} · {order.packageName}</span>
+                <span className="customer-order-name">{order.code} · {order.packageName}</span>
                 <span className="customer-order-row-price">{formatPrice(order.totalPrice)}</span>
                 <PaymentBadge status={order.status} />
               </a>
@@ -53,35 +55,55 @@ function OrderDetail({ order }: { order: CustomerOrder }) {
   return (
     <section className="customer-order-card customer-order-detail" aria-labelledby="customer-order-package">
       <PaymentBadge status={order.status} />
-      <Heading level={2} id="customer-order-package" className="customer-order-card-title">{order.packageName} {order.totalSessions} buổi</Heading>
+      <Heading level={2} id="customer-order-package" className="customer-order-card-title">{order.packageName}{order.isPackage ? ` ${order.totalSessions} buổi` : ''}</Heading>
       <p>Số lượng {order.quantity} · {order.totalSessions} buổi · {time}</p>
       <p className="customer-order-total" aria-label={`Tổng giá trị đơn ${formatPrice(order.totalPrice)}`}>{formatPrice(order.totalPrice)}</p>
       <p className="customer-order-feedback" data-status={order.status}>
-        {paymentMessages[order.status]}{activated && ' Gói liệu trình đã được kích hoạt.'}
-        {order.status === 'PAID' && !activated && ' Gói liệu trình chưa được kích hoạt.'}
+        {paymentMessages[order.status]}{order.isPackage && activated && ' Gói liệu trình đã được kích hoạt.'}
+        {order.isPackage && order.status === 'PAID' && !activated && ' Gói liệu trình chưa được kích hoạt.'}
       </p>
       <div className="customer-order-actions">
-        {order.status === 'PAID' ? (
+        {order.isPackage && (order.status === 'PAID' ? (
           <Button className="spa-button" label="Xem liệu trình" variant="primary" href={`${customerOrdersPath}#${treatmentAnchor(order.id)}`} />
-        ) : <Button className="spa-button" label="Xem liệu trình" variant="primary" isDisabled />}
+        ) : <Button className="spa-button" label="Xem liệu trình" variant="primary" isDisabled />)}
         <Button className="spa-button customer-order-secondary" label="Về đơn hàng" variant="secondary" href={customerOrdersPath} />
       </div>
     </section>
   );
 }
 
+/** QLDA-52: the customer's own orders and package sessions from GET /api/orders/my and /api/orders/:id. */
 export default function CustomerOrdersPage({ user, route }: { user: AccountUser; route: CustomerOrdersRoute }) {
-  const orders = readCustomerOrders(user.email);
+  const { unauthorized } = useAuth();
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<{ status: 'loading' | 'ready' | 'error'; orders: CustomerOrder[]; error: string }>({ status: 'loading', orders: [], error: '' });
   const list = route.kind === 'list';
-  const order = route.kind === 'detail' ? orders.find(item => item.id === route.id) : undefined;
-  const treatments = orders.filter(item => item.status === 'PAID');
+  const detailId = route.kind === 'detail' ? route.id : null;
+
+  useEffect(() => {
+    let active = true;
+    setState({ status: 'loading', orders: [], error: '' });
+    const load = detailId ? getOrder(detailId).then(order => [order]) : listMyOrders().then(page => page.orders);
+    load.then(orders => { if (active) setState({ status: 'ready', orders: orders.map(toCustomerOrder), error: '' }); }).catch(error => {
+      if (!active) return;
+      if (error instanceof ApiError && error.status === 401) { unauthorized(); return; }
+      // 404 (not found / someone else's order) renders the "not found" card below.
+      if (error instanceof ApiError && error.status === 404) setState({ status: 'ready', orders: [], error: '' });
+      else setState({ status: 'error', orders: [], error: orderErrorMessage(error) });
+    });
+    return () => { active = false; };
+  }, [detailId, attempt, unauthorized]);
+
+  const orders = state.orders;
+  const order = detailId ? orders[0] : undefined;
+  const treatments = orders.filter(item => item.isPackage && item.status === 'PAID');
   const title = list ? 'Gói và đơn hàng của tôi' : 'Chi tiết đơn hàng';
 
   useEffect(() => {
-    if (!list) return;
+    if (!list || state.status !== 'ready') return;
     const target = document.getElementById(window.location.hash.slice(1));
     if (target?.classList.contains('customer-treatment-card')) target.focus();
-  }, [list]);
+  }, [list, state.status]);
 
   return (
     <CustomerAccountLayout customer={user} section="orders">
@@ -92,9 +114,16 @@ export default function CustomerOrdersPage({ user, route }: { user: AccountUser;
             </Heading>
             {list ? (
               <p className="customer-order-muted"><span className="customer-orders-desktop">Theo dõi số buổi và lịch sử đơn mua gói.</span><span className="customer-orders-mobile">Theo dõi liệu trình.</span></p>
-            ) : order && <p className="customer-order-muted">Mã đơn {order.id} · Dữ liệu mẫu</p>}
+            ) : order && <p className="customer-order-muted">Mã đơn {order.code}</p>}
           </header>
-          {list ? (
+          {state.status === 'loading' ? (
+            <section className="customer-order-card" aria-busy="true"><p className="customer-order-muted" role="status">Đang tải đơn hàng…</p></section>
+          ) : state.status === 'error' ? (
+            <section className="customer-order-card" role="alert">
+              <p>{state.error}</p>
+              <Button className="spa-button customer-order-secondary" label="Thử lại" variant="secondary" onClick={() => setAttempt(value => value + 1)} />
+            </section>
+          ) : list ? (
             <>
               {treatments.length ? treatments.map(item => <TreatmentCard key={item.id} order={item} />) : (
                 <section className="customer-order-card" aria-label="Gói liệu trình">
