@@ -103,7 +103,8 @@ test('detail returns price snapshot and payment only to the owner', async () => 
 test('authentication, role restrictions and invalid queries are enforced at the HTTP boundary', async () => {
   await api.get(path + '/my').expect(401);
   await getAs(staff, path + '/my').expect(403);
-  await getAs(staff, path + '/' + paid).expect(403);
+  // QLDA-51: the counter (STAFF/ADMIN) reads any order to follow its payment status.
+  await getAs(staff, path + '/' + paid).expect(200);
   for (const query of ['?user_id=2', '?page=1&page=2', '?limit=51', '?tu_ngay=2031-02-30', '?tu_ngay=2031-07-05&den_ngay=' + day]) {
     const result = await getAs(customer, path + '/my' + query).expect(400);
     assert.equal(result.body.code, 'VALIDATION_ERROR');

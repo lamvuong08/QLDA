@@ -58,6 +58,7 @@ export const listMyOrdersQuery = z.strictObject(orderFilters).refine(
   ({ tu_ngay, den_ngay }) => !tu_ngay || !den_ngay || tu_ngay <= den_ngay,
 );
 
-export const listOrdersQuery = z.object(orderFilters).extend({
-  user_id: positiveId.optional(),
-});
+// QLDA-51: danh sach cho STAFF/ADMIN. Strict nhu /my: tham so la, mang hoac lap lai -> 400.
+export const listOrdersQuery = z.strictObject({ ...orderFilters, user_id: queryInteger(maxInt).optional() }).refine(
+  ({ tu_ngay, den_ngay }) => !tu_ngay || !den_ngay || tu_ngay <= den_ngay,
+);

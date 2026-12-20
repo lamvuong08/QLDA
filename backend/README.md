@@ -125,3 +125,9 @@ Module `src/modules/admin` cung cấp các endpoint sau cho vai trò `ADMIN`.
 API dùng chung cơ chế xác thực và phân quyền, kiểm tra vai trò hiện tại từ DB và đặt `Cache-Control: no-store`. Yêu cầu `POST` và `PATCH` dùng cookie tuân theo quy tắc CSRF của QLDA-13. API chặn tự hạ quyền và tự khóa, đồng thời dùng transaction để giữ ít nhất một `ADMIN` đang hoạt động.
 
 Các bộ test Unit, HTTP và Integration tương ứng ở `tests/{unit,http,integration}/admin-accounts.test.js`. Xem [contract QLDA-89](../docs/03-design/api/QLDA-89-admin-account-api.md).
+
+## QLDA-51 Trạng thái thanh toán tại quầy và email xác nhận đơn mua gói
+
+- `GET /api/orders` (STAFF/ADMIN): mọi đơn, lọc `trang_thai`, `user_id`, `tu_ngay`, `den_ngay`, phân trang. `GET /api/orders/:id` nay cho STAFF/ADMIN đọc mọi đơn; CUSTOMER vẫn chỉ đọc đơn của mình.
+- `POST /api/orders/:id/confirm-payment` (QLDA-21, giữ nguyên quyền STAFF): sau khi transaction ghi thanh toán commit, đơn có gói được gửi email xác nhận (`src/modules/orders/orders.email.js`, `mailer.send`). Kết quả ở `data.email_xac_nhan`: `SENT`, `FAILED` (thanh toán vẫn được lưu), `DISABLED` (`MAIL_MODE=disabled`), `NOT_APPLICABLE` (đơn dịch vụ lẻ — xác nhận đặt lịch do QLDA-30 xếp vào `nhaclich`).
+- Không đổi schema. Email gửi trực tiếp vì `nhaclich` gắn với lịch hẹn, đơn gói chưa có lịch. Xem `docs/03-design/api/orders.openapi.yaml`; test `tests/unit/orders-payment-email.test.js`, `tests/integration/counter-payment-email.test.js` (MySQL + SMTP loopback).
