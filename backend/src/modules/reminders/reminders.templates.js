@@ -1,64 +1,43 @@
-'use strict';
+import { JOB_KIND, SPA_NAME } from './reminders.constants.js';
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => HTML_ESCAPES[char]);
 
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (char) => HTML_ESCAPES[char]);
+/** '2026-12-21 09:30:00' (Vietnam local DATETIME) -> '09:30, 21/12/2026'. */
+export function formatAppointmentTime(sqlDateTime) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(String(sqlDateTime));
+  return match ? `${match[4]}:${match[5]}, ${match[3]}/${match[2]}/${match[1]}` : String(sqlDateTime);
 }
-
-/** Định dạng "09:30, 11/12/2026" theo múi giờ của Spa, không phụ thuộc múi giờ máy chủ. */
-function formatAppointmentTime(date, timeZone) {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat('vi-VN', {
-      timeZone,
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-    })
-      .formatToParts(date)
-      .map(({ type, value }) => [type, value]),
-  );
-  return `${parts.hour}:${parts.minute}, ${parts.day}/${parts.month}/${parts.year}`;
-}
+const clock = sqlDateTime => formatAppointmentTime(sqlDateTime).slice(0, 5);
 
 /**
- * @param {{ customerName: string, serviceName: string, startTime: Date }} reminder
- * @param {{ spaName: string, timeZone: string }} options
- * @returns {{ subject: string, text: string, html: string }}
+ * Email for one job. `job` carries the appointment as read from MySQL:
+ * { kind, customerName, serviceName, staffName, appointmentCode, startAt, endAt }.
  */
-function buildEmailContent(reminder, { spaName, timeZone }) {
-  const when = formatAppointmentTime(reminder.startTime, timeZone);
-  const subject = `[${spaName}] Nhắc lịch hẹn lúc ${when}`;
-  const text = [
-    `Xin chào ${reminder.customerName},`,
-    '',
-    `${spaName} xin nhắc bạn có lịch hẹn dịch vụ "${reminder.serviceName}" vào lúc ${when}.`,
-    'Vui lòng đến đúng giờ. Nếu cần đổi hoặc hủy lịch, hãy thực hiện trên website hoặc liên hệ nhân viên Spa.',
-    '',
-    'Trân trọng,',
-    spaName,
-  ].join('\n');
+export function buildEmail(job) {
+  const when = formatAppointmentTime(job.startAt);
+  const span = `${clock(job.startAt)} – ${clock(job.endAt)}`;
+  const confirmation = job.kind === JOB_KIND.CONFIRMATION;
+  const subject = confirmation ? `[${SPA_NAME}] Xác nhận đặt lịch ${job.appointmentCode}` : `[${SPA_NAME}] Nhắc lịch hẹn lúc ${when}`;
+  const intro = confirmation
+    ? `${SPA_NAME} xác nhận bạn đã đặt lịch dịch vụ "${job.serviceName}" vào lúc ${when}.`
+    : `${SPA_NAME} xin nhắc bạn có lịch hẹn dịch vụ "${job.serviceName}" vào lúc ${when}.`;
+  const details = [`Mã lịch hẹn: ${job.appointmentCode}`, `Thời gian: ${span}`, `Kỹ thuật viên: ${job.staffName}`, 'Thanh toán: trực tiếp tại Spa'];
+  const closing = 'Vui lòng đến đúng giờ. Nếu cần hủy lịch, bạn có thể tự hủy trên website trước giờ hẹn ít nhất 2 giờ hoặc liên hệ nhân viên Spa.';
+  const text = [`Xin chào ${job.customerName},`, '', intro, '', ...details, '', closing, '', 'Trân trọng,', SPA_NAME].join('\n');
   const html = [
-    `<p>Xin chào <strong>${escapeHtml(reminder.customerName)}</strong>,</p>`,
-    `<p>${escapeHtml(spaName)} xin nhắc bạn có lịch hẹn dịch vụ <strong>${escapeHtml(reminder.serviceName)}</strong> vào lúc <strong>${escapeHtml(when)}</strong>.</p>`,
-    '<p>Vui lòng đến đúng giờ. Nếu cần đổi hoặc hủy lịch, hãy thực hiện trên website hoặc liên hệ nhân viên Spa.</p>',
-    `<p>Trân trọng,<br>${escapeHtml(spaName)}</p>`,
+    `<p>Xin chào <strong>${escapeHtml(job.customerName)}</strong>,</p>`,
+    `<p>${escapeHtml(intro)}</p>`,
+    `<ul>${details.map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>`,
+    `<p>${escapeHtml(closing)}</p>`,
+    `<p>Trân trọng,<br>${escapeHtml(SPA_NAME)}</p>`,
   ].join('\n');
-
   return { subject, text, html };
 }
 
-/**
- * @returns {{ text: string }}
- */
-function buildSmsContent(reminder, { spaName, timeZone }) {
-  const when = formatAppointmentTime(reminder.startTime, timeZone);
-  return {
-    text: `${spaName}: Nhắc lịch hẹn "${reminder.serviceName}" lúc ${when}. Vui lòng đến đúng giờ.`,
-  };
+export function buildSms(job) {
+  const when = formatAppointmentTime(job.startAt);
+  return { text: job.kind === JOB_KIND.CONFIRMATION
+    ? `${SPA_NAME}: Đã đặt lịch "${job.serviceName}" lúc ${when}, mã ${job.appointmentCode}.`
+    : `${SPA_NAME}: Nhắc lịch hẹn "${job.serviceName}" lúc ${when}. Vui lòng đến đúng giờ.` };
 }
-
-module.exports = { buildEmailContent, buildSmsContent, formatAppointmentTime };

@@ -1,0 +1,158 @@
+/* C01 design tokens, taken from the Figma frame at 1440 × 3767. */
+:root {
+  font-family: 'Inter', sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --spa-green: #245d4e;
+  --spa-ink: #193c35;
+  --spa-muted: #60716a;
+  --spa-cream: #f8f5ee;
+  --spa-white: #fff;
+  --spa-sage: #e7eee7;
+  --spa-border: #dde5df;
+  --spa-footer-text: #dde9e1;
+  --spa-gap: 1.5rem;
+  --spa-radius: 1rem;
+  --spa-font-xs: .8125rem;
+  --spa-font-sm: .9375rem;
+  --spa-font-md: 1rem;
+  --spa-font-lg: 1.125rem;
+  --spa-font-xl: 1.375rem;
+  --spa-font-title: 2rem;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; background: var(--spa-cream); }
+body { margin: 0; color: var(--spa-ink); font-family: 'Inter', sans-serif; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { font: inherit; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+button:focus-visible, a:focus-visible { outline: .1875rem solid var(--spa-green); outline-offset: .25rem; }
+img { display: block; max-width: 100%; object-fit: cover; }
+section[id] { scroll-margin-top: 1.5rem; }
+.home-page .astryx-text, .home-page .astryx-heading, .feature-dialog .astryx-text, .feature-dialog .astryx-heading {
+  margin: 0; font-family: inherit; line-height: normal; letter-spacing: normal; color: inherit;
+}
+.home-page { max-width: 90rem; margin-inline: auto; padding: 1.75rem 2rem; gap: var(--spa-gap); }
+.home-main { display: flex; flex-direction: column; gap: var(--spa-gap); }
+.site-header { display: flex; align-items: center; justify-content: space-between; min-height: 4.25rem; background: var(--spa-white); border-radius: .75rem; padding: .75rem 1.25rem; gap: 1rem; }
+.brand { color: var(--spa-green); font-size: 1.5625rem; font-weight: 600; white-space: nowrap; }
+.navigation { display: flex; align-items: center; justify-content: space-between; flex: 1; margin-left: 5.208333rem; gap: 1rem; }
+.navigation > a, .navigation > button:not(.spa-button) { padding: .6875rem .75rem; border: 0; border-radius: .5rem; background: transparent; font-weight: 600; font-size: var(--spa-font-sm); line-height: 1.125rem; white-space: nowrap; }
+.navigation > a:hover, .navigation > button:not(.spa-button):hover { background: var(--spa-sage); }
+.menu-toggle { display: none; }
+.home-page .spa-button, .feature-dialog .spa-button { display: inline-flex; align-self: flex-start; flex: none; min-height: 2.75rem; height: auto; width: auto; padding: .8125rem 1.25rem; border: 0; border-radius: .5rem; background: var(--spa-green); color: var(--spa-white); font: 600 var(--spa-font-sm)/normal 'Inter', sans-serif; box-shadow: none; letter-spacing: normal; }
+.spa-button:hover { filter: brightness(1.08); }
+.spa-button .astryx-text { font: inherit; color: inherit; }
+.hero { display: grid; grid-template-columns: 648fr 728fr; min-height: 29.375rem; overflow: hidden; border-radius: 1.5rem; background: var(--spa-green); }
+.hero-backdrop { position: relative; justify-content: center; align-items: center; padding-inline: 2rem; min-width: 0; isolation: isolate; }
+.hero-background-image { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.hero-backdrop::before { content: ''; position: absolute; inset: 0; background: rgb(19 74 54 / 87%); z-index: -1; }
+.hero-glass { width: 100%; gap: 1.25rem; align-items: flex-start; border: 1px solid rgb(255 255 255 / 35%); padding: 1.875rem 2rem; border-radius: 1.5rem; background: rgb(255 255 255 / 15%); backdrop-filter: blur(.75rem); box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / 8%); }
+.home-page .hero-title { font-size: 3.75rem; font-weight: 600; color: var(--spa-white); width: calc(100% + .125rem); }
+.home-page .hero-description { font-size: 1.1875rem; font-weight: 400; color: var(--spa-white); }
+.home-page .hero-button { padding-inline: 1.375rem; border: 1px solid rgb(255 255 255 / 65%); border-radius: 999rem; background: rgb(255 255 255 / 4%); }
+.hero-image { width: 100%; height: 29.375rem; border-radius: var(--spa-radius); }
+.three-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--spa-gap); }
+.highlights { padding: 1.5rem; border-radius: var(--spa-radius); background: var(--spa-white); }
+.highlight { gap: .75rem; }
+.home-page .eyebrow { color: var(--spa-green); font-size: var(--spa-font-xs); font-weight: 600; }
+.home-page .highlight-title { font-size: var(--spa-font-lg); font-weight: 600; }
+.home-page .highlight-description { color: var(--spa-muted); font-size: .875rem; }
+.about { display: grid; grid-template-columns: repeat(2, minmax(0, 40rem)); align-items: center; gap: 3.5rem; padding-block: 2rem; }
+.about-image { width: 100%; height: 21.75rem; border-radius: var(--spa-radius); }
+.about-content { gap: 1.125rem; padding-block: 1rem; align-items: flex-start; }
+.home-page .about-title { font-size: 2.25rem; font-weight: 600; }
+.home-page .about-description { max-width: 36.875rem; color: var(--spa-muted); font-size: 1.0625rem; }
+.section-heading { gap: .625rem; }
+.home-page .section-title { font-size: var(--spa-font-title); font-weight: 600; }
+.home-page .body-copy, .feature-dialog .body-copy { color: var(--spa-muted); font-size: var(--spa-font-md); font-weight: 400; }
+.services-section { display: flex; flex-direction: column; gap: var(--spa-gap); }
+.service-card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 1rem; padding: 1.25rem; border: 1px solid var(--spa-border); border-radius: .875rem; background: var(--spa-white); }
+.service-image { width: min(100%, 25rem); height: 14.375rem; border-radius: var(--spa-radius); }
+.home-page .service-title { font-size: 1.3125rem; font-weight: 600; }
+.home-page .service-description { font-size: var(--spa-font-sm); color: var(--spa-muted); }
+.home-page .service-price { font-size: 1.1875rem; color: var(--spa-green); font-weight: 600; }
+.packages-section { display: flex; flex-direction: column; align-items: stretch; gap: var(--spa-gap); padding: 2rem 1.5rem; border-radius: 1.25rem; background: var(--spa-sage); }
+.package-card { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; padding: 1.75rem 1.5rem; background: var(--spa-white); border-radius: var(--spa-radius); }
+.home-page .package-title, .home-page .package-price { font-size: 1.5rem; font-weight: 600; }
+.home-page .package-price { color: var(--spa-green); }
+.padded-section { display: flex; flex-direction: column; gap: var(--spa-gap); padding-block: 2rem; }
+.home-page .small-title, .feature-dialog .small-title { font-size: var(--spa-font-xl); font-weight: 600; }
+.faq-card { display: flex; flex-direction: column; gap: .75rem; padding: 1.125rem 1.5rem; background: var(--spa-white); border-radius: .75rem; }
+.skip-link { position: fixed; top: .5rem; left: .5rem; z-index: 10; transform: translateY(-200%); padding: .75rem; background: var(--spa-white); border-radius: .5rem; }
+.skip-link:focus { transform: none; }
+.feature-dialog { width: min(28rem, calc(100% - 2rem)); margin: auto; padding: 1.5rem; border: 1px solid var(--spa-border); border-radius: var(--spa-radius); background: var(--spa-cream); color: var(--spa-ink); }
+.feature-dialog::backdrop { background: rgb(25 60 53 / 45%); }
+.dialog-content { gap: var(--spa-gap); }
+
+/* Figma text boxes use these exact line metrics, independent of OS defaults. */
+.home-page .eyebrow { line-height: 1rem; }
+.home-page .highlight-title { line-height: 1.375rem; }
+.home-page .highlight-description { line-height: 1.0625rem; font-weight: 400; }
+.home-page .section-title { line-height: 1.21875; }
+.home-page .body-copy { line-height: 1.1875rem; font-weight: 400; }
+.home-page .about-title { line-height: 1.222222; }
+.home-page .about-description { line-height: 1.3125rem; font-weight: 400; }
+.home-page .hero-title { line-height: 1.216667; }
+.home-page .hero-description { line-height: 1.4375rem; font-weight: 400; }
+.home-page .service-title { line-height: 1.5625rem; }
+.home-page .service-description { line-height: 1.125rem; font-weight: 400; }
+.home-page .service-price { line-height: 1.4375rem; }
+.home-page .package-title, .home-page .package-price { line-height: 1.8125rem; }
+.home-page .small-title { line-height: 1.6875rem; }
+.home-page .brand { line-height: 1.875rem; }
+.home-page .spa-button, .feature-dialog .spa-button { line-height: 1.125rem; min-height: 2.75rem; padding-block: .8125rem; }
+.home-page .spa-button [data-button-label], .feature-dialog .spa-button [data-button-label] { font: inherit; }
+.package-grid, .highlights { grid-template-columns: repeat(3, minmax(0, 26.625rem)); }
+
+@media (max-width: 75rem) {
+  .navigation { margin-left: 1rem; gap: .25rem; }
+  .hero-title.astryx-heading { font-size: clamp(2rem, 4.16vw, 3.75rem); }
+  .hero-backdrop { padding-inline: 1.5rem; }
+  .hero-glass { padding-inline: 1.5rem; }
+  .about { gap: 2rem; }
+}
+@media (max-width: 60rem) {
+  .home-page { padding: 1.5rem; }
+  .site-header { position: relative; flex-wrap: wrap; }
+  .menu-toggle { display: block; border: 1px solid var(--spa-border); padding: .5rem .75rem; border-radius: .5rem; background: var(--spa-white); color: var(--spa-green); }
+  .navigation { display: none; flex-basis: 100%; margin-left: 0; }
+  .navigation.is-open { display: flex; flex-wrap: wrap; justify-content: flex-start; }
+  .hero-glass { padding: 1.5rem; }
+  .home-page .hero-description { font-size: var(--spa-font-md); }
+  .home-page .about-title { font-size: 1.875rem; }
+  .service-card { padding: 1rem; }
+  .service-image { height: 11rem; }
+  .home-page .service-title { font-size: var(--spa-font-lg); }
+  .package-card { padding: 1rem; }
+  .home-page .package-title, .home-page .package-price, .home-page .small-title { font-size: 1.25rem; }
+}
+@media (max-width: 42rem) {
+  .home-page { padding: 1rem; gap: 1rem; }
+  .home-main { gap: 1.5rem; }
+  .hero { grid-template-columns: 1fr; }
+  .hero-backdrop { padding: 1.5rem; min-height: 23rem; }
+  .hero-image { height: 16rem; }
+  .home-page .hero-title { font-size: clamp(1.75rem, 7.5vw, 2.75rem); }
+  .hero-glass { gap: 1.25rem; }
+  .three-columns { grid-template-columns: 1fr; }
+  .highlights { gap: 1.5rem; }
+  .about { grid-template-columns: 1fr; gap: 1.5rem; padding-block: 1rem; }
+  .about-image { height: auto; aspect-ratio: 640 / 348; }
+  .about-content { padding: 0; }
+  .home-page .section-title { font-size: 1.625rem; }
+  .home-page .about-title { font-size: 2rem; }
+  .service-card { padding: 1.25rem; }
+  .service-image { height: auto; aspect-ratio: 400 / 230; }
+  .home-page .service-title { font-size: 1.3125rem; }
+  .packages-section { padding: 1.5rem; }
+  .package-card { padding: 1.75rem 1.5rem; }
+  .home-page .package-title, .home-page .package-price { font-size: 1.5rem; }
+  .padded-section { padding-block: 1rem; }
+  .faq-card { padding: 1.125rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

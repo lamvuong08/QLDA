@@ -1,0 +1,70 @@
+/* Treatment packages: C04/C05 desktop, M04/M20 mobile. */
+.home-page.treatment-packages-page {
+  --package-badge-background: #e3eee4;
+  --package-payment-note: #9c443c;
+  min-height: 60rem;
+  gap: 1.25rem;
+  padding: 1.75rem 2rem 0;
+}
+.home-page.treatment-packages-page .package-mobile-copy { display: none; }
+.treatment-packages-main { display: flex; flex-direction: column; gap: 1.25rem; padding-bottom: 1.75rem; }
+.treatment-packages-heading { gap: .5rem; }
+.home-page.treatment-packages-page .treatment-packages-page-title { color: var(--spa-ink); font-size: 2rem; font-weight: 600; line-height: 2.4375rem; }
+.home-page.treatment-packages-page .treatment-packages-subtitle { color: var(--spa-muted); font-size: var(--spa-font-sm); font-weight: 400; line-height: 1.125rem; }
+.treatment-packages-subtitle a:hover { text-decoration: underline; text-underline-offset: .25rem; }
+.treatment-packages-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: var(--spa-gap); }
+.treatment-package-card, .treatment-package-policy, .treatment-package-overview, .treatment-package-usage { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: 1rem; padding: 1.25rem; border: 1px solid var(--spa-border); border-radius: .875rem; background: var(--spa-white); }
+.treatment-package-image { width: min(100%, 25rem); height: 13.125rem; border-radius: .75rem; object-fit: cover; }
+.home-page.treatment-packages-page .treatment-package-title { font-size: 1.3125rem; font-weight: 600; line-height: 1.5625rem; }
+.home-page.treatment-packages-page .treatment-package-duration { color: var(--spa-muted); font-size: var(--spa-font-sm); font-weight: 400; line-height: 1.125rem; }
+.home-page.treatment-packages-page .treatment-package-price { color: var(--spa-green); font-size: 1.1875rem; font-weight: 600; line-height: 1.4375rem; }
+.treatment-package-card > .spa-button { margin-top: auto; }
+.home-page.treatment-packages-page .treatment-package-policy-title { font-size: var(--spa-font-xl); font-weight: 600; line-height: 1.6875rem; }
+.home-page.treatment-packages-page .treatment-package-policy-copy { color: var(--spa-muted); font-size: var(--spa-font-md); font-weight: 400; line-height: 1.1875rem; }
+.treatment-package-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--spa-gap); }
+.treatment-package-overview { gap: 1rem; }
+.treatment-package-detail-image { width: 100%; height: 15rem; border-radius: .75rem; object-fit: cover; }
+.home-page.treatment-packages-page .treatment-package-name { color: var(--spa-green); font-size: 2.875rem; font-weight: 600; line-height: 3.5rem; }
+.home-page.treatment-packages-page .treatment-package-summary { color: var(--spa-ink); font-size: var(--spa-font-xl); font-weight: 400; line-height: 1.6875rem; }
+.home-page.treatment-packages-page .treatment-package-per-session { color: var(--spa-muted); font-size: var(--spa-font-md); font-weight: 400; line-height: 1.1875rem; }
+.home-page.treatment-packages-page .treatment-package-badge { display: inline-flex; align-items: center; padding: .375rem .625rem; border-radius: 1.25rem; background: var(--package-badge-background); color: var(--spa-green); font-size: .75rem; font-weight: 600; line-height: .9375rem; }
+.home-page.treatment-packages-page .treatment-package-detail-price { color: var(--spa-green); font-size: 2.375rem; font-weight: 600; line-height: 2.875rem; }
+.home-page.treatment-packages-page .treatment-package-usage-title { font-size: 1.5rem; font-weight: 600; line-height: 1.8125rem; }
+.home-page.treatment-packages-page .treatment-package-usage-summary { color: var(--spa-ink); font-size: var(--spa-font-md); font-weight: 400; line-height: 1.1875rem; }
+.home-page.treatment-packages-page .treatment-package-usage-copy { color: var(--spa-muted); font-size: var(--spa-font-md); font-weight: 400; line-height: 1.1875rem; }
+.home-page.treatment-packages-page .treatment-package-payment-note { color: var(--package-payment-note); font-size: .875rem; font-weight: 400; line-height: 1.0625rem; }
+.treatment-package-not-found { align-items: flex-start; gap: 1rem; padding-block: 1rem; }
+@media (max-width: 75rem) {
+  .treatment-packages-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 60rem) {
+  .home-page.treatment-packages-page { padding-inline: 1.5rem; }
+  .treatment-package-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 42rem) {
+  .home-page.treatment-packages-page { min-height: 64rem; gap: .75rem; padding: 1.25rem 1rem 0; }
+  .treatment-packages-page .site-header { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .75rem; padding: .5rem; min-height: 0; border-radius: .625rem; }
+  .treatment-packages-page .brand-desktop, .treatment-packages-page .menu-toggle, .treatment-packages-page .navigation, .home-page.treatment-packages-page .package-desktop-copy { display: none; }
+  .treatment-packages-page .brand-mobile { display: inline; }
+  .treatment-packages-page .brand { font-size: 1.25rem; line-height: 1.5rem; }
+  .treatment-packages-page .catalog-mobile-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; color: var(--spa-muted); font-size: var(--spa-font-xs); line-height: 1rem; }
+  .home-page.treatment-packages-page .package-mobile-copy { display: block; }
+  .treatment-packages-main { gap: .75rem; padding-bottom: 1.5rem; }
+  .treatment-packages-heading { gap: .75rem; }
+  .home-page.treatment-packages-page .treatment-packages-page-title { font-size: 1.75rem; line-height: 2.125rem; }
+  .home-page.treatment-package-detail-page .treatment-packages-page-title { line-height: 2.0625rem; }
+  .home-page.treatment-packages-page .treatment-packages-subtitle { font-size: .875rem; line-height: 1.0625rem; }
+  .treatment-packages-grid { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+  .treatment-package-card { gap: .75rem; padding: 1rem; border-radius: .75rem; }
+  .treatment-package-image { width: 100%; height: 4.75rem; }
+  .home-page.treatment-packages-page .treatment-package-title { font-size: 1.25rem; line-height: 1.5rem; }
+  .home-page.treatment-packages-page .treatment-package-duration { font-size: .875rem; line-height: 1.0625rem; }
+  .home-page.treatment-packages-page .treatment-package-price { font-size: 1.25rem; line-height: 1.5rem; }
+  .treatment-packages-page .treatment-package-card .spa-button { align-self: stretch; justify-content: center; width: 100%; }
+  .treatment-package-detail-grid { gap: .75rem; }
+  .treatment-package-overview { gap: .75rem; padding: 1rem; border-radius: .75rem; }
+  .treatment-package-detail-image { height: 11.25rem; }
+  .home-page.treatment-packages-page .treatment-package-detail-price { font-size: 1.75rem; line-height: 2.125rem; }
+  .home-page.treatment-packages-page .treatment-package-mobile-usage { color: var(--spa-muted); font-size: .875rem; font-weight: 400; line-height: 1.1875rem; }
+  .home-page.treatment-packages-page .treatment-package-overview .spa-button { display: inline-flex; align-self: stretch; justify-content: center; width: 100%; }
+}

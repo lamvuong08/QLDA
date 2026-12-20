@@ -1,0 +1,170 @@
+openapi: 3.0.3
+info:
+  title: Mộc An Spa - API đơn hàng
+  version: 0.1.0
+  description: |
+    QLDA-32 cung cấp lịch sử và chi tiết đơn cho khách hàng đã xác thực.
+    QLDA-20 cho phép nhân viên lập đơn bán gói tại quầy.
+    Dùng Bearer token hoặc cookie phiên của Backend.
+    Số tiền là chuỗi thập phân VND. Thời điểm sử dụng giờ Việt Nam, định dạng YYYY-MM-DD HH:mm:ss.
+servers:
+  - url: http://localhost:5000/api
+security:
+  - bearerAuth: []
+  - localSession: []
+  - secureSession: []
+paths:
+  /orders/packages:
+    post:
+      summary: Nhân viên lập đơn bán gói cho khách
+      description: Role STAFF. Đơn mới ở trạng thái PENDING, chờ thanh toán tại quầy. Phiên cookie cần Origin hợp lệ và X-CSRF-Token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [customer_id, goi_id]
+              properties:
+                customer_id: { type: integer, minimum: 1, maximum: 2147483647 }
+                goi_id: { type: integer, minimum: 1, maximum: 2147483647 }
+                ghi_chu: { type: string, maxLength: 1000, nullable: true }
+      responses:
+        '201': { description: Đã lập đơn, content: { application/json: { schema: { $ref: '#/components/schemas/OrderResponse' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Vai trò không phải STAFF hoặc xác thực CSRF không hợp lệ }
+        '404': { description: Khách không hoạt động hoặc gói không còn bán }
+  /orders/{id}/confirm-payment:
+    post:
+      summary: Nhân viên xác nhận đã nhận đủ tiền tại quầy
+      description: Role STAFF. Số tiền lấy từ tổng đơn. API ghi nhận khoản tiền đã nhận, chuyển đơn sang CONFIRMED và kích hoạt gói. Phiên cookie cần Origin hợp lệ và X-CSRF-Token.
+      parameters: [ { $ref: '#/components/parameters/OrderId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [phuong_thuc]
+              properties:
+                phuong_thuc: { type: string, enum: [CASH, TRANSFER] }
+                ghi_chu: { type: string, maxLength: 1000, nullable: true }
+      responses:
+        '200': { description: Đã ghi nhận thanh toán, content: { application/json: { schema: { $ref: '#/components/schemas/OrderResponse' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: Vai trò không phải STAFF hoặc xác thực CSRF không hợp lệ }
+        '404': { description: Không tìm thấy đơn }
+        '409': { description: Đơn đã thanh toán hoặc đã hủy }
+  /orders/my:
+    get:
+      summary: Khách xem lịch sử đơn của mình
+      description: Role CUSTOMER. Mới nhất trước. Từ ngày phải nhỏ hơn hoặc bằng đến ngày.
+      parameters:
+        - { $ref: '#/components/parameters/TrangThai' }
+        - { $ref: '#/components/parameters/TuNgay' }
+        - { $ref: '#/components/parameters/DenNgay' }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/OrderPage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /orders/{id}:
+    get:
+      summary: Chi tiết đơn (kèm chi tiết mục và thanh toán)
+      description: Role CUSTOMER. Đơn của khách khác trả cùng mã 404 như đơn không tồn tại.
+      parameters: [ { $ref: '#/components/parameters/OrderId' } ]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { $ref: '#/components/schemas/OrderResponse' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Không tìm thấy đơn }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+    localSession: { type: apiKey, in: cookie, name: spa_access }
+    secureSession: { type: apiKey, in: cookie, name: __Host-spa_access }
+  parameters:
+    OrderId: { name: id, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 2147483647 } }
+    TrangThai: { name: trang_thai, in: query, schema: { type: string, enum: [PENDING, CONFIRMED, CANCELLED] } }
+    TuNgay: { name: tu_ngay, in: query, schema: { type: string, format: date }, description: Từ ngày tạo (gồm ngày này) }
+    DenNgay: { name: den_ngay, in: query, schema: { type: string, format: date }, description: Đến ngày tạo (gồm ngày này) }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 2147483647, default: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+  responses:
+    Unauthorized: { description: Thiếu hoặc sai token }
+    Forbidden: { description: Sai vai trò }
+    ValidationError: { description: Dữ liệu yêu cầu không hợp lệ, x-code: VALIDATION_ERROR }
+    OrderPage:
+      description: Trang đơn hàng
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean }
+              message: { type: string }
+              data:
+                type: object
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Order' } }
+                  page: { type: integer }
+                  limit: { type: integer }
+                  total: { type: integer }
+  schemas:
+    OrderItem:
+      type: object
+      properties:
+        ctdh_id: { type: integer }
+        dichvu_id: { type: integer }
+        goi_id: { type: integer, nullable: true }
+        ten_hang_muc: { type: string }
+        don_gia: { type: string, example: '200000.00' }
+        tong_so_buoi: { type: integer }
+        thoi_luong: { type: integer, description: Phút/buổi }
+        thoi_han_ngay: { type: integer, nullable: true }
+        ngay_kich_hoat: { type: string, example: '2026-12-08 09:00:00', nullable: true }
+        ngay_het_han: { type: string, example: '2026-12-08 09:00:00', nullable: true }
+    Payment:
+      type: object
+      nullable: true
+      properties:
+        ma_thanh_toan: { type: string }
+        so_tien: { type: string, example: '200000.00' }
+        phuong_thuc: { type: string, enum: [CASH, TRANSFER] }
+        nhanvien_id: { type: integer }
+        ngay_thanh_toan: { type: string, example: '2026-12-08 09:00:00' }
+        ghi_chu: { type: string, nullable: true }
+    Order:
+      type: object
+      properties:
+        donhang_id: { type: integer }
+        ma_don_hang: { type: string, example: DH20261208-A1B2C3 }
+        user_id: { type: integer }
+        tong_tien: { type: string, example: '200000.00' }
+        trang_thai: { type: string, enum: [PENDING, CONFIRMED, CANCELLED] }
+        ngay_tao: { type: string, example: '2026-12-08 09:00:00' }
+        ngay_xac_nhan: { type: string, example: '2026-12-08 09:00:00', nullable: true }
+        ly_do_huy: { type: string, nullable: true }
+        ghi_chu: { type: string, nullable: true }
+        khach_hang:
+          type: object
+          properties:
+            user_id: { type: integer }
+            ho_ten: { type: string }
+            email: { type: string }
+            sdt: { type: string, nullable: true }
+        chi_tiet: { type: array, items: { $ref: '#/components/schemas/OrderItem' } }
+        thanh_toan: { $ref: '#/components/schemas/Payment' }
+    OrderResponse:
+      type: object
+      properties:
+        success: { type: boolean }
+        message: { type: string }
+        data: { $ref: '#/components/schemas/Order' }

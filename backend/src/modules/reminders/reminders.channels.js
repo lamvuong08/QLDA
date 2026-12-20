@@ -1,80 +1,43 @@
-'use strict';
-
-const { randomUUID } = require('node:crypto');
-const nodemailer = require('nodemailer');
-const { REMINDER_CHANNEL } = require('./reminders.constants');
-const { maskPhone } = require('./reminders.mask');
+import { randomUUID } from 'node:crypto';
+import nodemailer from 'nodemailer';
+import { CHANNEL } from './reminders.constants.js';
+import { buildEmail, buildSms } from './reminders.templates.js';
+import { maskPhone } from './reminders.mask.js';
 
 /**
- * Mỗi kênh có dạng { name, send({ to, content }) } và trả về { providerMessageId }.
- * Lỗi gửi được ném ra để service ghi nhận kết quả "failed".
+ * Each channel: send(job) -> { providerMessageId }. A failed send throws; the worker records it.
+ * Email reuses the backend SMTP settings (MAIL_MODE=smtp, SMTP_*, MAIL_FROM) from config/env.js.
  */
-
 const SMTP_TIMEOUT_MS = 10_000;
-const SMTPS_PORT = 465;
 
-function createSmtpTransporter({ host, port, user, password }) {
+export function createSmtpTransporter(smtp) {
   return nodemailer.createTransport({
-    host,
-    port,
-    secure: port === SMTPS_PORT,
-    auth: user ? { user, pass: password } : undefined,
-    connectionTimeout: SMTP_TIMEOUT_MS,
-    greetingTimeout: SMTP_TIMEOUT_MS,
-    socketTimeout: SMTP_TIMEOUT_MS,
+    host: smtp.host, port: smtp.port, secure: smtp.port === 465,
+    ...(smtp.user ? { auth: { user: smtp.user, pass: smtp.password } } : {}),
+    connectionTimeout: SMTP_TIMEOUT_MS, greetingTimeout: SMTP_TIMEOUT_MS, socketTimeout: SMTP_TIMEOUT_MS,
   });
 }
 
-/**
- * @param {{ transporter: { sendMail: Function }, from: string }} deps
- */
-function createEmailChannel({ transporter, from }) {
+export function createEmailChannel({ transporter, from }) {
   return {
-    name: REMINDER_CHANNEL.EMAIL,
-    async send({ to, content }) {
-      const info = await transporter.sendMail({
-        from,
-        to,
-        subject: content.subject,
-        text: content.text,
-        html: content.html,
-      });
-      if (info.rejected && info.rejected.length > 0) {
-        throw new Error('Máy chủ email từ chối địa chỉ người nhận.');
-      }
+    name: CHANNEL.EMAIL,
+    async send(job) {
+      const info = await transporter.sendMail({ from, to: job.recipient, ...buildEmail(job) });
+      if (!info.accepted?.length) throw Object.assign(new Error('Recipient rejected'), { code: 'EENVELOPE' });
       return { providerMessageId: info.messageId };
     },
+    close: () => transporter.close?.(),
   };
 }
 
-/**
- * Nhà cung cấp SMS thử nghiệm: chỉ ghi log, không gửi tin thật.
- * Khi chốt nhà cung cấp SMS thật, viết provider mới cùng giao diện send({ to, text }).
- */
-function createSimulatedSmsProvider({ logger = console } = {}) {
+/** Test SMS provider: logs only (masked), sends nothing. Replace when an SMS vendor is chosen. */
+export function createSimulatedSmsChannel({ logger = console } = {}) {
   return {
-    async send({ to, text }) {
-      logger.info(`[SMS thử nghiệm] Gửi tới ${maskPhone(to)} (${text.length} ký tự).`);
+    name: CHANNEL.SMS,
+    async send(job) {
+      const { text } = buildSms(job);
+      logger.info(`[SMS thử nghiệm] Gửi tới ${maskPhone(job.recipient)} (${text.length} ký tự).`);
       return { providerMessageId: `sim-${randomUUID()}` };
     },
   };
 }
-
-/**
- * @param {{ provider: { send: Function } }} deps
- */
-function createSmsChannel({ provider }) {
-  return {
-    name: REMINDER_CHANNEL.SMS,
-    async send({ to, content }) {
-      return provider.send({ to, text: content.text });
-    },
-  };
-}
-
-module.exports = {
-  createSmtpTransporter,
-  createEmailChannel,
-  createSimulatedSmsProvider,
-  createSmsChannel,
-};

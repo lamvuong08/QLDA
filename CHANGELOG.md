@@ -4,8 +4,13 @@ PM cập nhật theo bản phát hành khi gắn tag.
 
 ## [Unreleased]
 
-- Thêm dịch vụ nhắc lịch (module reminders): tác vụ gửi Email (SMTP thử nghiệm) và SMS (mô phỏng), kiểm tra dữ liệu, trả kết quả gửi theo kênh, có unit test.
-- Thêm tác vụ tự động nhắc lịch (dispatcher): định kỳ quét lịch hẹn sắp tới, gửi nhắc qua Email/SMS, không gửi trùng kênh đã thành công; thêm REMINDER_LEAD_MINUTES, REMINDER_POLL_INTERVAL_SECONDS vào .env.example.
+- QLDA-31 (WBS 1.7.3.3). Worker gửi email xác nhận đặt lịch và nhắc lịch 24 giờ từ hàng đợi `nhaclich`, thử lại khi lỗi, không gửi trùng; SMS mô phỏng.
+
+- QLDA-21 (WBS 1.10.3.4). Nhân viên ghi nhận đã nhận đủ tiền mặt hoặc chuyển khoản tại quầy.
+
+- QLDA-20 (WBS 1.10.3.3). Nhân viên lập đơn bán gói cho khách, lưu giá và thông tin gói tại thời điểm lập đơn.
+
+- QLDA-32 (WBS 1.10.3.1). Bật API lịch sử và chi tiết đơn hàng của khách đã xác thực.
 
 - Cập nhật TV3 Đỗ Đặng Lâm Vương thành Tech Lead kiêm Frontend/UI/UX; đồng bộ trách nhiệm điều phối kỹ thuật, review và tích hợp FE/BE trong tài liệu.
 
