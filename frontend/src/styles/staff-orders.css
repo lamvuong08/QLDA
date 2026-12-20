@@ -7,7 +7,6 @@
 .staff-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; }
 .staff-workspace .staff-identity { display: flex; align-items: center; gap: .5rem; color: var(--spa-green); font-size: var(--spa-font-sm); font-weight: 600; overflow-wrap: anywhere; }
 .staff-identity svg, .staff-result-banner svg, .staff-search svg { flex: none; }
-.staff-demo { margin: 0; color: var(--spa-muted); font-size: var(--spa-font-xs); }
 .staff-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; color: var(--spa-muted); font-size: var(--spa-font-xs); }
 .staff-breadcrumb a, .staff-row-actions a, .staff-profile-links a { color: var(--spa-green); font-weight: 600; }
 .staff-breadcrumb a:hover, .staff-row-actions a:hover, .staff-profile-links a:hover { text-decoration: underline; text-underline-offset: .2em; }
