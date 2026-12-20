@@ -1,75 +1,37 @@
 import { Router } from 'express';
-import { pool, runInTransaction } from '../../config/database.js';
-import { authenticate } from '../../middlewares/authenticate.js';
+import { runInTransaction } from '../../config/database.js';
 import { authorize } from '../../middlewares/authorize.js';
 import { validate } from '../../middlewares/validate.js';
+import { AppError } from '../../utils/AppError.js';
 import { paymentsRepository } from '../payments/payments.repository.js';
 import { ROLES } from './orders.constants.js';
 import { createOrdersController } from './orders.controller.js';
 import { ordersRepository } from './orders.repository.js';
 import { createOrdersService } from './orders.service.js';
-import {
-  cancelOrderBody,
-  confirmPaymentBody,
-  createOrderBody,
-  listMyOrdersQuery,
-  listOrdersQuery,
-  orderIdParams,
-  purchasePackageBody,
-} from './orders.validation.js';
+import { listMyOrdersQuery, orderIdParams, staffPackageOrderBody } from './orders.validation.js';
 
-const ordersService = createOrdersService({
-  db: pool,
-  runInTransaction,
-  ordersRepository,
-  paymentsRepository,
-});
-const controller = createOrdersController(ordersService);
+function validateRead(source, schema) {
+  return (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    const result = schema.safeParse(req[source]);
+    if (!result.success) throw new AppError(400, 'VALIDATION_ERROR', 'Dữ liệu truy vấn đơn hàng không hợp lệ');
+    req.validated = { [source]: result.data };
+    next();
+  };
+}
 
-const { CUSTOMER, STAFF, ADMIN } = ROLES;
+export function createOrdersRoutes({ pool, authenticate }) {
+  const router = Router();
+  const customer = authorize(ROLES.CUSTOMER);
+  const controller = createOrdersController(createOrdersService({
+    db: pool,
+    runInTransaction: work => runInTransaction(pool, work),
+    ordersRepository,
+    paymentsRepository,
+  }));
 
-export const ordersRouter = Router();
-
-ordersRouter.use(authenticate);
-
-// Khach
-ordersRouter.post(
-  '/',
-  authorize(CUSTOMER),
-  validate({ body: createOrderBody }),
-  controller.create,
-);
-ordersRouter.post(
-  '/packages',
-  authorize(CUSTOMER),
-  validate({ body: purchasePackageBody }),
-  controller.purchasePackage,
-);
-ordersRouter.get(
-  '/my',
-  authorize(CUSTOMER),
-  validate({ query: listMyOrdersQuery }),
-  controller.listMine,
-);
-
-// Nhan vien / quan tri
-ordersRouter.get(
-  '/',
-  authorize(STAFF, ADMIN),
-  validate({ query: listOrdersQuery }),
-  controller.listAll,
-);
-ordersRouter.post(
-  '/:id/confirm-payment',
-  authorize(STAFF, ADMIN),
-  validate({ params: orderIdParams, body: confirmPaymentBody }),
-  controller.confirmPayment,
-);
-
-// Moi vai tro (service kiem tra quyen so huu cua khach)
-ordersRouter.get('/:id', validate({ params: orderIdParams }), controller.getById);
-ordersRouter.post(
-  '/:id/cancel',
-  validate({ params: orderIdParams, body: cancelOrderBody }),
-  controller.cancel,
-);
+  router.post('/packages', authenticate, authorize(ROLES.STAFF), validate(staffPackageOrderBody), controller.createPackage);
+  router.get('/my', authenticate, customer, validateRead('query', listMyOrdersQuery), controller.listMine);
+  router.get('/:id', authenticate, customer, validateRead('params', orderIdParams), controller.getById);
+  return router;
+}
