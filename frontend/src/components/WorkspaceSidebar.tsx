@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { LogOut, Menu, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { LogoutButton } from '../features/auth/LogoutButton';
@@ -18,14 +18,20 @@ type WorkspaceSidebarProps = {
 
 export function WorkspaceSidebar({ brandHref, roleLabel, menuLabel, navigationLabel, menuId, items, activeItem, onUnavailable }: WorkspaceSidebarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuToggle = useRef<HTMLButtonElement>(null);
 
   return (
-    <aside className="admin-sidebar">
+    <aside className="admin-sidebar" onKeyDown={event => {
+      if (event.key === 'Escape' && menuOpen && menuToggle.current?.getClientRects().length) {
+        setMenuOpen(false);
+        menuToggle.current.focus();
+      }
+    }}>
       <div className="admin-sidebar-header">
         <a className="admin-brand" href={brandHref} aria-label={`An Mộc — ${roleLabel}`}>
           <span>AN MỘC</span><span className="admin-brand-role">{roleLabel}</span>
         </a>
-        <button className="admin-menu-toggle" type="button" aria-label={menuLabel} aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(!menuOpen)}>
+        <button ref={menuToggle} className="admin-menu-toggle" type="button" aria-label={menuOpen ? 'Đóng menu' : menuLabel} aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen(open => !open)}>
           {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
         </button>
       </div>
@@ -34,7 +40,7 @@ export function WorkspaceSidebar({ brandHref, roleLabel, menuLabel, navigationLa
           {items.map(({ key, label, icon: ItemIcon, href }) => {
             const content = <><ItemIcon size={18} aria-hidden="true" />{label}</>;
             return href
-              ? <a key={key} href={href} aria-current={key === activeItem ? 'page' : undefined}>{content}</a>
+              ? <a key={key} href={href} aria-current={key === activeItem ? 'page' : undefined} onClick={() => setMenuOpen(false)}>{content}</a>
               : <button key={key} type="button" onClick={() => onUnavailable(label)}>{content}</button>;
           })}
         </nav>

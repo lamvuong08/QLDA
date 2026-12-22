@@ -128,13 +128,27 @@ Các bộ test Unit, HTTP và Integration tương ứng ở `tests/{unit,http,in
 
 ## QLDA-51 Trạng thái thanh toán tại quầy và email xác nhận đơn mua gói
 
-- `GET /api/orders` (STAFF/ADMIN): mọi đơn, lọc `trang_thai`, `user_id`, `tu_ngay`, `den_ngay`, phân trang. `GET /api/orders/:id` nay cho STAFF/ADMIN đọc mọi đơn; CUSTOMER vẫn chỉ đọc đơn của mình.
-- `POST /api/orders/:id/confirm-payment` (QLDA-21, giữ nguyên quyền STAFF): sau khi transaction ghi thanh toán commit, đơn có gói được gửi email xác nhận (`src/modules/orders/orders.email.js`, `mailer.send`). Kết quả ở `data.email_xac_nhan`: `SENT`, `FAILED` (thanh toán vẫn được lưu), `DISABLED` (`MAIL_MODE=disabled`), `NOT_APPLICABLE` (đơn dịch vụ lẻ — xác nhận đặt lịch do QLDA-30 xếp vào `nhaclich`).
-- Không đổi schema. Email gửi trực tiếp vì `nhaclich` gắn với lịch hẹn, đơn gói chưa có lịch. Xem `docs/03-design/api/orders.openapi.yaml`; test `tests/unit/orders-payment-email.test.js`, `tests/integration/counter-payment-email.test.js` (MySQL + SMTP loopback).
+- `GET /api/orders` (STAFF/ADMIN) hỗ trợ lọc mọi đơn theo `trang_thai`, `user_id`, `tu_ngay`, `den_ngay` và phân trang. Với `GET /api/orders/:id`, STAFF/ADMIN đọc được mọi đơn và CUSTOMER đọc đơn của mình.
+- `POST /api/orders/:id/confirm-payment` (QLDA-21) dành cho STAFF. Sau khi giao dịch thanh toán được commit, mailer gửi email xác nhận đơn mua gói qua `src/modules/orders/orders.email.js`. Trường `data.email_xac_nhan` trả về `SENT`, `FAILED` (thanh toán vẫn được lưu), `DISABLED` (tắt email) hoặc `NOT_APPLICABLE` (đơn dịch vụ lẻ).
+- Đơn gói được gửi xác nhận trực tiếp vì chưa có lịch hẹn gắn với hàng đợi `nhaclich`. Xem [OpenAPI đơn hàng](../docs/03-design/api/orders.openapi.yaml). Các bài test nằm trong `tests/unit/orders-payment-email.test.js` và `tests/integration/counter-payment-email.test.js` (MySQL test và SMTP loopback).
+
+## QLDA-31 Dịch vụ nhắc lịch
+
+Worker trong `src/modules/reminders/` được khởi tạo tại `server.js` khi `REMINDERS_ENABLED=true`. Worker quét bảng `nhaclich` ngay khi khởi động và sau mỗi `REMINDER_POLL_INTERVAL_SECONDS` giây (mặc định 60).
+
+- Khi đặt lịch dịch vụ, QLDA-30 tạo hai việc EMAIL trong cùng giao dịch đặt lịch. `BOOKING_CONFIRMATION` đến hạn ngay và `APPOINTMENT_REMINDER` đến hạn 24 giờ trước giờ hẹn, hoặc ngay khi đặt nếu lịch hẹn còn dưới 24 giờ. Thời điểm đến hạn và thời gian gửi dùng giờ Việt Nam (UTC+7).
+- Worker kiểm tra lịch hẹn còn `BOOKED` trước khi gửi. Việc đang chờ của lịch đã hủy được chuyển sang `CANCELLED`. Lời nhắc đến hạn khi lịch đã bắt đầu cũng được chuyển sang `CANCELLED`.
+- Worker dùng `FOR UPDATE SKIP LOCKED` trên dòng `nhaclich` để các worker không xử lý cùng một việc đồng thời. Nếu SMTP đã nhận thư nhưng giao dịch chưa commit, việc có thể được gửi lại. Yêu cầu hủy đến khi thư đang gửi có thể không ngăn được thư đó.
+- Gửi thành công ghi `SENT` và `thoi_gian_gui`. Gửi lỗi sẽ thử lại ở lượt quét sau, rồi chuyển sang `FAILED` khi đạt `REMINDER_MAX_ATTEMPTS` (mặc định 3). Lỗi gửi được lưu dưới dạng mã ngắn và log che địa chỉ email hoặc số điện thoại.
+- Email dùng `MAIL_MODE=smtp`, `SMTP_*` và `MAIL_FROM`. Khi tắt email, việc EMAIL đủ điều kiện gửi vẫn ở `PENDING`. Kênh SMS chỉ mô phỏng bằng log và QLDA-30 hiện chỉ tạo việc EMAIL.
+
+Bài test `tests/unit/reminders.test.js` dùng hàng đợi trong bộ nhớ. Bài test `tests/integration/reminders.test.js` dùng schema test riêng và SMTP loopback để kiểm tra gửi theo lịch, hủy lịch, thử lại và xử lý đồng thời.
+
+Để thử tay trên môi trường test riêng, cấu hình Mailpit với `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `MAIL_MODE=smtp`, `MAIL_FROM=spa@example.test` và `REMINDERS_ENABLED=true`. Sau khi đặt lịch thử, xem email xác nhận tại http://localhost:8025.
 
 ## QLDA-52 Tích hợp API đơn và theo dõi số buổi
 
-- Mỗi mục `chi_tiet` của đơn (`GET /api/orders`, `/my`, `/:id`, lập đơn, thu tiền) trả thêm `ten_dich_vu`, `so_buoi_da_dung` (lịch `COMPLETED`), `so_buoi_da_dat` (`BOOKED`/`CHECKED_IN`/`IN_SERVICE`) và `so_buoi_con_lai` = tổng − đã dùng − đã đặt. Tính từ `lichhen`, không thêm cột; `CANCELLED`/`NO_SHOW` không tính.
-- `GET /api/orders?search=` (STAFF/ADMIN): tìm theo mã đơn, tên, email, SĐT khách. `GET /api/orders/customers?search=&limit=` (STAFF/ADMIN): khách hàng đang hoạt động để quầy lập đơn.
-- Frontend QLDA-44 (Staff bán gói/thu tiền) và QLDA-45 (khách xem đơn, số buổi) đã dùng API thật (`frontend/src/features/staff-orders/orders.api.ts`), bỏ dữ liệu minh họa.
-- Test `tests/integration/order-sessions.test.js`.
+- `GET /api/orders?search=` (STAFF/ADMIN) tìm theo mã đơn, tên, email hoặc số điện thoại khách. Kết quả tìm kiếm dùng chung bộ lọc và phân trang của danh sách đơn.
+- `GET /api/orders/customers?search=&limit=` (STAFF/ADMIN) tìm theo tên, email hoặc số điện thoại và trả các trường `user_id`, `ho_ten`, `email`, `sdt` của CUSTOMER đang hoạt động.
+- Mỗi mục `chi_tiet` trả thêm `ten_dich_vu`, `so_buoi_da_dung` (lịch COMPLETED), `so_buoi_da_dat` (BOOKED, CHECKED_IN, IN_SERVICE) và `so_buoi_con_lai` (tổng trừ số đã dùng và đã đặt, tối thiểu 0). Việc đếm dựa trên `ctdh_id` của lịch hẹn. CANCELLED và NO_SHOW không tính.
+- Staff và Customer dùng API client chung `frontend/src/features/orders/orders.api.ts`. API đặt lịch hiện tạo đơn dịch vụ lẻ, chưa đặt buổi vào chi tiết gói đã mua. Kiểm thử tích hợp tại `tests/integration/order-sessions.test.js`.

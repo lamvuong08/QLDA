@@ -4,6 +4,8 @@ PM cập nhật theo bản phát hành khi gắn tag.
 
 ## [Unreleased]
 
+- QLDA-31 (WBS 1.7.3.3). Worker gửi email xác nhận đặt lịch và nhắc lịch 24 giờ từ hàng đợi `nhaclich`, thử lại khi lỗi, không gửi trùng; SMS mô phỏng.
+
 - QLDA-21 (WBS 1.10.3.4). Nhân viên ghi nhận đã nhận đủ tiền mặt hoặc chuyển khoản tại quầy.
 
 - QLDA-20 (WBS 1.10.3.3). Nhân viên lập đơn bán gói cho khách, lưu giá và thông tin gói tại thời điểm lập đơn.

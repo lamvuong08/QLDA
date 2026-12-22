@@ -14,18 +14,19 @@ const auth = actor => 'Bearer ' + tokens.sign(actor);
 const get = (actor, path) => api.get('/api/orders' + path).set('Authorization', auth(actor));
 async function insert(sql, values = []) { return (await pool.execute(sql, values))[0].insertId; }
 async function user(name, fullName, role, active = 1) {
+  const phone = '09' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0');
   return { user_id: await insert('INSERT INTO `user` (email,password_hash,ho_ten,sdt,role,trang_thai) VALUES (?,?,?,?,?,?)',
-    [name + '@qlda52.test', 'unused', fullName, '09' + String(Math.floor(Math.random() * 1e8)).padStart(8, '0'), role, active]), role };
+    [name + '@qlda52.test', 'unused', fullName, phone, role, active]), role, phone };
 }
 // One appointment of the package line in the given state, satisfying the V3 lichhen CHECK constraints.
 let slot = 0;
-async function appointment(status) {
+async function appointment(status, itemId = lineId) {
   slot++;
   const start = `2031-07-${String(slot).padStart(2, '0')} 09:00:00`, end = `2031-07-${String(slot).padStart(2, '0')} 10:00:00`;
   const started = ['IN_SERVICE', 'COMPLETED'].includes(status);
-  await insert(`INSERT INTO lichhen (ma_lich_hen, ctdh_id, nhanvien_id, ngay_gio_bat_dau, ngay_gio_ket_thuc, trang_thai,
+  return insert(`INSERT INTO lichhen (ma_lich_hen, ctdh_id, nhanvien_id, ngay_gio_bat_dau, ngay_gio_ket_thuc, trang_thai,
       ngay_tiep_nhan, ngay_bat_dau_thuc_te, ngay_hoan_thanh, nguoi_xac_nhan_id, ngay_huy) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-  ['LH52-' + slot, lineId, staff.user_id, start, end, status,
+  ['LH52-' + slot, itemId, staff.user_id, start, end, status,
     ['CHECKED_IN', 'IN_SERVICE', 'COMPLETED'].includes(status) ? start : null, started ? start : null,
     status === 'COMPLETED' ? end : null, status === 'COMPLETED' ? staff.user_id : null, status === 'CANCELLED' ? start : null]);
 }
@@ -60,13 +61,16 @@ test('sessions: a new package has 0 used and all remaining', async () => {
 });
 
 test('sessions: COMPLETED counts as used, upcoming as booked, CANCELLED/NO_SHOW are not counted', async () => {
-  for (const status of ['COMPLETED', 'COMPLETED', 'BOOKED', 'CHECKED_IN', 'CANCELLED', 'NO_SHOW']) await appointment(status);
+  for (const status of ['COMPLETED', 'COMPLETED', 'CHECKED_IN', 'IN_SERVICE', 'CANCELLED', 'NO_SHOW']) await appointment(status);
+  const bookedId = await appointment('BOOKED');
   for (const actor of [an, staff, admin]) {
     const [item] = (await get(actor, '/' + packageOrder.donhang_id).expect(200)).body.data.chi_tiet;
-    assert.deepEqual([item.so_buoi_da_dung, item.so_buoi_da_dat, item.so_buoi_con_lai], [2, 2, 2]);
+    assert.deepEqual([item.so_buoi_da_dung, item.so_buoi_da_dat, item.so_buoi_con_lai], [2, 3, 1]);
   }
+  await pool.execute("UPDATE lichhen SET trang_thai='CANCELLED', ngay_huy=ngay_gio_bat_dau WHERE lichhen_id=?", [bookedId]);
   const mine = (await get(an, '/my').expect(200)).body.data.items.find(o => o.donhang_id === packageOrder.donhang_id);
-  assert.equal(mine.chi_tiet[0].so_buoi_da_dung, 2);
+  assert.deepEqual([mine.chi_tiet[0].so_buoi_da_dung, mine.chi_tiet[0].so_buoi_da_dat, mine.chi_tiet[0].so_buoi_con_lai], [2, 2, 2]);
+  await get(binh, '/' + packageOrder.donhang_id).expect(404);
 });
 
 test('counter list searches by order code, customer name, email and phone; LIKE wildcards are literal', async () => {
@@ -75,9 +79,12 @@ test('counter list searches by order code, customer name, email and phone; LIKE 
   assert.deepEqual(await ids(packageOrder.ma_don_hang), [packageOrder.donhang_id]);
   assert.deepEqual(await ids('Bình'), [other.donhang_id]);
   assert.deepEqual(await ids('an@qlda52'), [packageOrder.donhang_id]);
+  assert.deepEqual(await ids(an.phone), [packageOrder.donhang_id]);
   assert.deepEqual(await ids('%'), []);
-  const page = (await get(admin, '/?search=qlda52.test&trang_thai=PENDING').expect(200)).body.data;
-  assert.deepEqual([page.total, page.items[0].donhang_id], [1, other.donhang_id]);
+  const page = (await get(admin, '/?' + new URLSearchParams({
+    search: 'qlda52.test', trang_thai: 'PENDING', user_id: binh.user_id, tu_ngay: '2000-01-01', den_ngay: '2099-12-31', page: 1, limit: 1,
+  })).expect(200)).body.data;
+  assert.deepEqual([page.page, page.limit, page.total, page.items[0].donhang_id], [1, 1, 1, other.donhang_id]);
   await get(staff, '/?search=' + 'x'.repeat(101)).expect(400);
 });
 
@@ -85,11 +92,30 @@ test('customer lookup for the counter: active CUSTOMER accounts only, staff/admi
   const all = (await get(staff, '/customers').expect('Cache-Control', 'no-store').expect(200)).body.data;
   assert.deepEqual(all.map(c => c.ho_ten), ['Nguyễn Văn An', 'Trần Thị Bình']);
   assert.deepEqual(Object.keys(all[0]).sort(), ['email', 'ho_ten', 'sdt', 'user_id']);
-  assert.deepEqual((await get(admin, '/customers?search=binh@').expect(200)).body.data.map(c => c.user_id), [binh.user_id]);
+  for (const search of ['Bình', 'binh@', binh.phone]) {
+    const result = await get(admin, '/customers?' + new URLSearchParams({ search })).expect(200);
+    assert.deepEqual(result.body.data.map(c => c.user_id), [binh.user_id]);
+  }
   assert.deepEqual((await get(staff, '/customers?search=Khóa').expect(200)).body.data, []);
+  assert.deepEqual((await get(staff, '/customers?search=staff@').expect(200)).body.data, []);
   assert.equal((await get(staff, '/customers?limit=1').expect(200)).body.data.length, 1);
   await get(an, '/customers').expect(403);
   await api.get('/api/orders/customers').expect(401);
   await get(staff, '/customers?role=ADMIN').expect(400);
   assert.equal(locked.role, 'CUSTOMER');
+});
+
+test('a service-only booking of the same customer and service does not consume the package', async () => {
+  const bookingId = await insert("INSERT INTO donhang (ma_don_hang, user_id, tong_tien) VALUES ('DH-B-QLDA52-TEST', ?, 300000)", [an.user_id]);
+  const singleLineId = await insert(
+    "INSERT INTO ct_donhang (donhang_id,dichvu_id,ten_hang_muc,don_gia,tong_so_buoi,thoi_luong) VALUES (?,?,'Massage',300000,1,60)",
+    [bookingId, service],
+  );
+  await appointment('COMPLETED', singleLineId);
+  const detail = (await get(an, '/' + packageOrder.donhang_id).expect(200)).body.data.chi_tiet[0];
+  assert.deepEqual([detail.so_buoi_da_dung, detail.so_buoi_da_dat, detail.so_buoi_con_lai], [2, 2, 2]);
+  for (const search of ['DH-B-QLDA52-TEST', `dh-b-${String(bookingId).padStart(6, '0')}`]) {
+    const result = await get(staff, '/?' + new URLSearchParams({ search })).expect(200);
+    assert.deepEqual(result.body.data.items.map(order => order.donhang_id), [bookingId]);
+  }
 });

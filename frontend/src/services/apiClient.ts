@@ -12,7 +12,7 @@ export class ApiError extends Error {
 export type ApiEnvelope<T> = { success: true; data: T; message: string };
 export type ApiResult<T> = { status: number; body: ApiEnvelope<T> };
 // headers: extra request headers (e.g. Idempotency-Key). Built-in auth/CSRF/JSON headers always take precedence.
-export type ApiRequestOptions = { method?: string; body?: unknown; headers?: Record<string, string> };
+export type ApiRequestOptions = { method?: string; body?: unknown; headers?: Record<string, string>; signal?: AbortSignal };
 export type ApiRequest = <T>(path: string, options?: ApiRequestOptions) => Promise<ApiResult<T>>;
 
 export function createApiClient({ baseUrl, fetcher = globalThis.fetch, timeoutMs = 12000, csrf = true }: {
@@ -25,8 +25,10 @@ export function createApiClient({ baseUrl, fetcher = globalThis.fetch, timeoutMs
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
     try {
+      const signal = options.signal ? AbortSignal.any([controller.signal, options.signal]) : controller.signal;
+      signal.throwIfAborted();
       const response = await fetcher(baseUrl.replace(/\/+$/, '') + path, {
-        method: options.method ?? 'GET', signal: controller.signal, credentials: 'include',
+        method: options.method ?? 'GET', signal, credentials: 'include',
         headers: { ...options.headers, Accept: 'application/json', 'X-Auth-Mode': 'cookie', ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}), ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }) },
         ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
       });
@@ -36,6 +38,7 @@ export function createApiClient({ baseUrl, fetcher = globalThis.fetch, timeoutMs
       if (record?.success !== true || !('data' in record) || typeof record.message !== 'string') throw new ApiError(response.status, 'INVALID_RESPONSE');
       return { status: response.status, body: record as ApiEnvelope<T> };
     } catch (error) {
+      options.signal?.throwIfAborted();
       if (timedOut) throw new ApiError(0, 'TIMEOUT');
       if (error instanceof ApiError) throw error;
       throw new ApiError(0, 'NETWORK_ERROR');

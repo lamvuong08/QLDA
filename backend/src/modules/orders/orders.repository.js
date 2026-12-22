@@ -19,8 +19,15 @@ function buildOrderFilter({ userId, trangThai, tuNgay, denNgay, search }) {
   // QLDA-52: quay tim theo ma don, ten, email hoac SDT khach (ky tu % _ ! duoc hieu theo nghia den).
   if (search) {
     const like = `%${search.replace(/[!%_]/g, c => '!' + c)}%`;
-    conditions.push("(d.ma_don_hang LIKE ? ESCAPE '!' OR u.ho_ten LIKE ? ESCAPE '!' OR u.email LIKE ? ESCAPE '!' OR u.sdt LIKE ? ESCAPE '!')");
+    const displayedBookingId = /^DH-B-(\d{6,10})$/i.exec(search)?.[1];
+    const matches = ["d.ma_don_hang LIKE ? ESCAPE '!'", "u.ho_ten LIKE ? ESCAPE '!'", "u.email LIKE ? ESCAPE '!'", "u.sdt LIKE ? ESCAPE '!'"];
     params.push(like, like, like, like);
+    // The UI also displays booking orders as DH-B-<padded numeric ID>.
+    if (displayedBookingId) {
+      matches.push("(d.donhang_id = ? AND d.ma_don_hang LIKE 'DH-B-%')");
+      params.push(Number(displayedBookingId));
+    }
+    conditions.push(`(${matches.join(' OR ')})`);
   }
 
   if (userId) {

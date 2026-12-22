@@ -16,6 +16,15 @@ npm.cmd run dev
 
 Mở địa chỉ local mà Vite in ra (mặc định http://localhost:5173, cố định port 5173 để khớp CORS). Chạy `npm run build` để kiểm tra TypeScript và tạo bản production trong `dist/`; `npm run preview` để xem bản build.
 
+## Trợ lý An Mộc (QLDA-37)
+
+- Widget xuất hiện trên các trang khách hàng cho Guest và Customer sau khi xác định trạng thái đăng nhập. Hội thoại giữ trong bộ nhớ của tab khi điều hướng giữa các trang này và được xóa khi đổi phiên đăng nhập hoặc rời tài liệu.
+- Chế độ phát triển bật câu trả lời mô phỏng mặc định. Đặt `VITE_CHATBOT_MOCK_ENABLED=false` để kiểm tra trạng thái tạm thời không khả dụng. Bản build production chỉ cho phép mô phỏng khi có cấu hình rõ ràng `VITE_CHATBOT_MOCK_ENABLED=true` tại thời điểm build.
+- Khi cần giá và thời lượng, trợ lý đọc danh mục công khai từ `GET /api/services`. Gói liệu trình dùng dữ liệu hiện có của trang gói. Trợ lý mở trang đặt lịch với `/dat-lich?service=<id>`; trang xác nhận tiếp tục dùng đăng nhập và tham số `next` hiện có.
+- Chạy `node --experimental-strip-types --test tests/chatbot.test.mjs` để kiểm tra quy tắc phản hồi, phân quyền hiển thị, đường dẫn và cách hủy truy vấn danh mục.
+
+Quản trị viên mở `/quan-tri/tro-ly` để quản lý FAQ, xem nhật ký mẫu và thử bật hoặc tắt trợ lý. Backend chưa có API quản trị trợ lý. Dữ liệu mẫu và thay đổi chỉ tồn tại trong bộ nhớ của trang demo, được đặt lại khi rời trang hoặc tải lại. Công tắc trên trang này dùng cho demo quản trị. Bản production chỉ bật demo khi đặt `VITE_ADMIN_CHATBOT_MOCK_ENABLED=true` tại thời điểm build.
+
 ## Trang chủ đã triển khai
 
 - Màn hình **C01 / QLDA-10**, node `1:21` trong [Figma An Mộc Spa](https://www.figma.com/design/8zkVASSL8xCBxfik33sgG0/?node-id=1-21).
@@ -110,19 +119,17 @@ Luồng đặt lịch dịch vụ lẻ gọi API thật của QLDA-30 theo [cont
 ## Staff bán gói và ghi nhận thanh toán tại quầy (QLDA-44)
 
 - Nhân viên đăng nhập vào `/nhan-vien` rồi chọn **Đơn hàng**. Các route bán gói thuộc `/nhan-vien/don-hang` và dùng `ProtectedRoute` với vai trò `STAFF`. Xác thực và đăng xuất dùng luồng hiện có.
-- **QLDA-52: đã dùng API thật** (`src/features/staff-orders/orders.api.ts`, contract `docs/03-design/api/orders.openapi.yaml`), không còn dữ liệu minh họa:
-  - Danh sách: `GET /api/orders` (tìm theo mã đơn/tên/email/SĐT, lọc trạng thái, phân trang 20 dòng ở server).
+- **QLDA-52** dùng API client chung `src/features/orders/orders.api.ts`. Xem [OpenAPI đơn hàng](../docs/03-design/api/orders.openapi.yaml).
+  - Danh sách dùng `GET /api/orders` để tìm theo mã đơn, tên, email hoặc số điện thoại, kết hợp bộ lọc trạng thái và ngày cùng phân trang trên máy chủ.
   - Lập đơn: tìm khách qua `GET /api/orders/customers`, gói đang bán qua `GET /api/packages`, lập đơn `POST /api/orders/packages` (giá lấy lại ở server).
-  - Thu tiền: `POST /api/orders/:id/confirm-payment`; trang kết quả báo email xác nhận đã gửi/chưa gửi (`?email=SENT|FAILED|DISABLED`).
-  - Trạng thái API `CONFIRMED` hiển thị là "Đã thanh toán" (`PAID` trong code FE). URL dùng `donhang_id`, màn hình hiển thị mã `DH…`.
-  - 401 → đăng nhập lại; 403 → trang không có quyền.
+  - Thu tiền qua `POST /api/orders/:id/confirm-payment`. Màn hình kết quả hiển thị tình trạng email xác nhận do API trả về.
+  - Trạng thái `CONFIRMED` hiển thị là “Đã thanh toán”. URL dùng `donhang_id` và màn hình hiển thị mã đơn.
 
 ## Khách xem đơn và theo dõi số buổi (QLDA-45 + QLDA-52)
 
-- `/don-hang` và `/don-hang/:id` đọc `GET /api/orders/my` (50 đơn gần nhất) và `GET /api/orders/:id` (chỉ đơn của mình; đơn người khác hiện "Không tìm thấy").
-- Lịch sử đơn gồm cả đơn gói và đơn dịch vụ lẻ (đơn đặt lịch của QLDA-30). Thẻ liệu trình chỉ cho gói đã thanh toán và đã kích hoạt.
-- Số buổi lấy từ API: **đã dùng** = buổi hoàn thành, **đã đặt** = lịch sắp tới, **còn lại** = tổng − đã dùng − đã đặt; kèm hạn sử dụng. Hết buổi còn lại hoặc quá hạn thì không cho đặt tiếp.
-- "Đặt buổi tiếp theo" mở `/dat-lich?service=<dichvu_id>` nếu dịch vụ còn bán. Lưu ý: API đặt lịch QLDA-30 hiện chỉ đặt **dịch vụ lẻ**, chưa trừ buổi của gói.
+- `/don-hang` dùng `GET /api/orders/my` để lọc và phân trang đơn của khách đang đăng nhập. `/don-hang/:id` dùng `GET /api/orders/:id`. API trả 404 với đơn của khách khác.
+- Lịch sử hiển thị cả đơn gói và đơn dịch vụ lẻ. Thẻ liệu trình của gói đã thanh toán lấy tên dịch vụ, tổng số buổi, số đã sử dụng, số đã đặt, số còn có thể đặt và hạn sử dụng từ API.
+- API đặt lịch QLDA-30 hiện tạo đơn dịch vụ lẻ. Việc đặt buổi từ một gói đã mua chưa được tích hợp.
 
 ## Cấu trúc dự kiến
 

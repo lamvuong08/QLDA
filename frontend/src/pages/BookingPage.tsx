@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react';
+import { navigateCustomer } from '../features/chatbot/customerNavigation';
+import { useEffect, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Heading } from '@astryxdesign/core/Heading';
@@ -65,7 +66,7 @@ export function BookingPage() {
       setError('Vui lòng chọn ngày và khung giờ còn trống trong tương lai.');
       return;
     }
-    window.location.assign(bookingHref('/dat-lich/xac-nhan', selection));
+    navigateCustomer(bookingHref('/dat-lich/xac-nhan', selection));
   }
 
   if (services.status !== 'ready' || !service) {

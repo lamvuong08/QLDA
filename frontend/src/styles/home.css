@@ -38,6 +38,7 @@ section[id] { scroll-margin-top: 1.5rem; }
 .home-main { display: flex; flex-direction: column; gap: var(--spa-gap); }
 .site-header { display: flex; align-items: center; justify-content: space-between; min-height: 4.25rem; background: var(--spa-white); border-radius: .75rem; padding: .75rem 1.25rem; gap: 1rem; }
 .brand { color: var(--spa-green); font-size: 1.5625rem; font-weight: 600; white-space: nowrap; }
+.brand-mobile { display: none; }
 .navigation { display: flex; align-items: center; justify-content: space-between; flex: 1; margin-left: 5.208333rem; gap: 1rem; }
 .navigation > a, .navigation > button:not(.spa-button) { padding: .6875rem .75rem; border: 0; border-radius: .5rem; background: transparent; font-weight: 600; font-size: var(--spa-font-sm); line-height: 1.125rem; white-space: nowrap; }
 .navigation > a:hover, .navigation > button:not(.spa-button):hover { background: var(--spa-sage); }
@@ -114,12 +115,16 @@ section[id] { scroll-margin-top: 1.5rem; }
   .hero-glass { padding-inline: 1.5rem; }
   .about { gap: 2rem; }
 }
+@media (max-width: 68rem) {
+  .site-header { position: relative; flex-wrap: wrap; }
+  .menu-toggle { display: inline-grid; place-items: center; flex: none; inline-size: 2.75rem; block-size: 2.75rem; border: 1px solid var(--spa-border); padding: 0; border-radius: .5rem; background: var(--spa-white); color: var(--spa-green); }
+  .navigation { display: none; flex-basis: 100%; min-width: 0; margin-left: 0; }
+  .navigation.is-open { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); align-items: stretch; gap: .375rem; }
+  .navigation > a { display: flex; align-items: center; min-height: 2.75rem; white-space: normal; }
+  .navigation > a[aria-current="page"] { background: var(--spa-sage); }
+}
 @media (max-width: 60rem) {
   .home-page { padding: 1.5rem; }
-  .site-header { position: relative; flex-wrap: wrap; }
-  .menu-toggle { display: block; border: 1px solid var(--spa-border); padding: .5rem .75rem; border-radius: .5rem; background: var(--spa-white); color: var(--spa-green); }
-  .navigation { display: none; flex-basis: 100%; margin-left: 0; }
-  .navigation.is-open { display: flex; flex-wrap: wrap; justify-content: flex-start; }
   .hero-glass { padding: 1.5rem; }
   .home-page .hero-description { font-size: var(--spa-font-md); }
   .home-page .about-title { font-size: 1.875rem; }
@@ -131,12 +136,18 @@ section[id] { scroll-margin-top: 1.5rem; }
 }
 @media (max-width: 42rem) {
   .home-page { padding: 1rem; gap: 1rem; }
+  .site-header { min-height: 0; padding: .625rem .75rem; gap: .5rem; }
+  .site-header .brand { font-size: 1.25rem; line-height: 1.5rem; }
+  .brand-desktop { display: none; }
+  .brand-mobile { display: inline; }
+  .navigation.is-open { grid-template-columns: minmax(0, 1fr); }
+  .site-header .navigation > .spa-button { width: 100%; justify-content: center; }
   .home-main { gap: 1.5rem; }
-  .hero { grid-template-columns: 1fr; }
-  .hero-backdrop { padding: 1.5rem; min-height: 23rem; }
-  .hero-image { height: 16rem; }
-  .home-page .hero-title { font-size: clamp(1.75rem, 7.5vw, 2.75rem); }
-  .hero-glass { gap: 1.25rem; }
+  .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .hero-backdrop { padding: clamp(.875rem, 4vw, 1.5rem); }
+  .hero-image { height: auto; aspect-ratio: 4 / 3; object-position: center; border-radius: 0; }
+  .home-page .hero-title { width: auto; font-size: clamp(1.75rem, 7.5vw, 2.75rem); }
+  .hero-glass { gap: 1rem; padding: clamp(1rem, 5vw, 1.5rem); backdrop-filter: blur(.375rem); }
   .three-columns { grid-template-columns: 1fr; }
   .highlights { gap: 1.5rem; }
   .about { grid-template-columns: 1fr; gap: 1.5rem; padding-block: 1rem; }
@@ -152,6 +163,11 @@ section[id] { scroll-margin-top: 1.5rem; }
   .home-page .package-title, .home-page .package-price { font-size: 1.5rem; }
   .padded-section { padding-block: 1rem; }
   .faq-card { padding: 1.125rem; }
+}
+.feature-dialog, .feature-dialog.admin-dialog, .appointment-cancel-dialog {
+  max-height: calc(100dvh - max(1rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

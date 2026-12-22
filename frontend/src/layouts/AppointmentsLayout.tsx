@@ -1,3 +1,4 @@
+import { navigateCustomer } from '../features/chatbot/customerNavigation';
 import type { ReactNode } from 'react';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Heading } from '@astryxdesign/core/Heading';
@@ -11,7 +12,7 @@ import { CustomerHeader } from '../components/CustomerHeader';
 type Props = { title: string; mobileTitle?: string; subtitle: string; mobileSubtitle?: string; children: ReactNode; detail?: boolean; newBooking?: boolean };
 
 export function AppointmentsLayout({ title, mobileTitle, subtitle, mobileSubtitle, children, detail = false, newBooking = false }: Props) {
-  const book = () => window.location.assign('/dat-lich');
+  const book = () => navigateCustomer('/dat-lich');
   return <>
     <a className="skip-link" href="#main-content">Đến nội dung chính</a>
     <CustomerLayout className="appointments-layout" pageClassName={`appointments-page${detail ? ' appointment-detail-page' : ''}`} footer={{ onBook: book }}>

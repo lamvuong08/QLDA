@@ -135,6 +135,24 @@ test('background revalidation revokes a locked session and blocks access when th
  }
 });
 
+test('background revalidation keeps a verified guest stable until it sees a new account', async () => {
+ const gate = deferred();
+ let calls = 0;
+ const store = createAuthStore({
+  me: async () => { if (++calls === 1) throw new ApiError(401, 'UNAUTHORIZED'); return gate.promise; },
+  login: async () => user,
+  logout: async () => {},
+ });
+ await store.restore();
+ const states = [];
+ store.subscribe(() => states.push(store.getSnapshot().status));
+ const pending = store.restore({ background: true });
+ assert.equal(store.getSnapshot().status, 'anonymous');
+ gate.resolve(user);
+ await pending;
+ assert.deepEqual(states, ['authenticated']);
+});
+
 test('an old restore neither blocks revalidation after login nor clears its pending request', async () => {
  const old=deferred(),fresh=deferred();let calls=0;
  const store=createAuthStore({me:()=>{calls++;return calls===1?old.promise:calls===2?Promise.resolve(user):fresh.promise},login:async()=>user,logout:async()=>{}});

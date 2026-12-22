@@ -1,7 +1,7 @@
 export const staffOrdersPath = '/nhan-vien/don-hang';
 export const createStaffOrderPath = `${staffOrdersPath}/lap-don`;
 
-export function staffOrderPath(id: string, step?: 'thanh-toan' | 'ket-qua') {
+export function staffOrderPath(id: number, step?: 'thanh-toan' | 'ket-qua') {
   return `${staffOrdersPath}/${encodeURIComponent(id)}${step ? `/${step}` : ''}`;
 }
 
