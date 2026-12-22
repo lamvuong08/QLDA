@@ -1,7 +1,9 @@
 import type { BookingService } from '../booking/booking.api.ts';
+import { packagePrice, packageValidityLabel } from '../packages/packagePresentation.ts';
+import type { TreatmentPackage } from '../packages/packages.api.ts';
 import type { ChatAction, ChatReply } from './chatbotModel.ts';
 
-type PackageSummary = { id: string; name: string; price: string; sessions: number; minutesPerSession: number };
+type PackageSummary = Pick<TreatmentPackage, 'id' | 'name' | 'priceValue' | 'sessions' | 'minutesPerSession' | 'validityDays'>;
 export const outsideReply: ChatReply = {
   kind: 'outside',
   text: 'Hiện tại mình chỉ hỗ trợ các thông tin liên quan đến dịch vụ và đặt lịch tại An Mộc Spa. Bạn có thể liên hệ nhân viên để được hỗ trợ thêm.',
@@ -12,7 +14,7 @@ const normalize = (value: string) => value.toLowerCase().normalize('NFD').replac
 const contains = (text: string, phrase: string) => ` ${text} `.includes(` ${phrase} `);
 
 // Local rules for the prototype. Catalog values come from the existing application.
-export async function mockChatReply(input: string, packages: readonly PackageSummary[], loadServices: () => Promise<BookingService[]>): Promise<ChatReply> {
+export async function mockChatReply(input: string, loadPackages: () => Promise<readonly PackageSummary[]>, loadServices: () => Promise<BookingService[]>): Promise<ChatReply> {
   const question = normalize(input);
   if (/\b(y khoa|y te|chan doan|chua benh|dieu tri|benh|thuoc|mang thai|trieu chung|bac si|chong chi dinh|dau lung)\b/.test(question)) {
     return { kind: 'medical', text: 'Mình không thể chẩn đoán hoặc đưa ra phương pháp điều trị y khoa. Bạn vui lòng tham khảo ý kiến của chuyên gia y tế để được tư vấn phù hợp.' };
@@ -26,15 +28,19 @@ export async function mockChatReply(input: string, packages: readonly PackageSum
   if (/\b(thanh toan|tra tien|tra phi|mua goi)\b/.test(question)) {
     return { text: 'Bạn thanh toán tại quầy khi đến An Mộc Spa. Nếu muốn mua gói liệu trình, bạn có thể nhờ nhân viên tại quầy tư vấn và làm thủ tục.', actions: [{ kind: 'packages' }] };
   }
-  const selectedPackage = packages.find(item => contains(question, normalize(item.name)));
-  if (selectedPackage || /\b(goi lieu trinh|lieu trinh|goi tap|cac goi)\b/.test(question)) {
+  // “Gói” and “gội” both normalize to “goi”. Keep hair-wash questions on the service path.
+  const packageQuestion = normalize(input.replace(/gội|gọi/gi, ' '));
+  if (/\b(?:lieu trinh|goi(?! dau\b))\b/.test(packageQuestion)) {
+    const packages = await loadPackages();
+    const selectedPackage = packages.find(item => contains(question, normalize(item.name)));
     const actions: ChatAction[] = [{ kind: 'packages' }];
+    if (!packages.length) return { text: 'Hiện chưa có gói liệu trình nào trong danh mục.', actions };
     if (selectedPackage) actions.unshift({ kind: 'package', id: selectedPackage.id });
     return {
       text: [selectedPackage
-        ? `${selectedPackage.name}: ${selectedPackage.sessions} buổi, ${selectedPackage.minutesPerSession} phút/buổi · ${selectedPackage.price}.`
+        ? `${selectedPackage.name}: ${selectedPackage.sessions} buổi, ${selectedPackage.minutesPerSession} phút/buổi · ${packagePrice(selectedPackage)}. ${packageValidityLabel(selectedPackage)}`
         : `Các gói trong danh mục: ${packages.map(item => item.name).join(', ')}.`,
-      'Gói được tư vấn, mua và thanh toán tại quầy. Sau khi mua, hãy xem chi tiết gói và đặt từng buổi theo khung giờ còn trống.'].join('\n\n'),
+      'Gói được tư vấn, mua và thanh toán tại quầy. Bạn có thể xem chi tiết gói trên website.'].join('\n\n'),
       actions,
     };
   }

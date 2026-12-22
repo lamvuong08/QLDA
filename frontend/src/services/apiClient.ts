@@ -63,4 +63,5 @@ export function createApiClient({ baseUrl, fetcher = globalThis.fetch, timeoutMs
 }
 
 // Base URL includes /api; feature services supply paths such as /auth/register.
-export const apiRequest = createApiClient({ baseUrl: import.meta.env?.VITE_API_BASE_URL ?? 'http://localhost:5000/api' });
+export const apiBaseUrl = import.meta.env?.VITE_API_BASE_URL ?? 'http://localhost:5000/api';
+export const apiRequest = createApiClient({ baseUrl: apiBaseUrl });

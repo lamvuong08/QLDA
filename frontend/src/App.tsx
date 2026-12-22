@@ -5,7 +5,6 @@ import { ServicesPage } from './pages/ServicesPage';
 import { ServiceDetailPage } from './pages/ServiceDetailPage';
 import { TreatmentPackagesPage } from './pages/TreatmentPackagesPage';
 import { TreatmentPackageDetailPage } from './pages/TreatmentPackageDetailPage';
-import { treatmentPackages } from './features/packages/data';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ProtectedRoute } from './features/auth/ProtectedRoute';
@@ -113,7 +112,7 @@ function RouteContent() {
   if (path === '/dich-vu') return <ServicesPage />;
   if (path === '/goi-lieu-trinh') return <TreatmentPackagesPage />;
   const packageMatch = /^\/goi-lieu-trinh\/([^/]+)$/.exec(path);
-  if (packageMatch) return <TreatmentPackageDetailPage item={treatmentPackages.find(item => item.id === packageMatch[1])} />;
+  if (packageMatch) return <TreatmentPackageDetailPage key={packageMatch[1]} id={packageMatch[1]} />;
   const match = /^\/dich-vu\/([^/]+)$/.exec(path);
   return <ServiceDetailPage key={match?.[1]} serviceId={match?.[1]} />;
 }

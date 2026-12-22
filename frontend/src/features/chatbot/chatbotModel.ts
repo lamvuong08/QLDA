@@ -31,8 +31,8 @@ export function chatActionLink(action: ChatAction): { href: string; label: strin
     case 'services': return { href: '/dich-vu', label: 'Xem danh mục dịch vụ' };
     case 'packages': return { href: '/goi-lieu-trinh', label: 'Xem các gói liệu trình' };
     case 'appointments': return { href: '/lich-hen', label: 'Xem lịch của tôi' };
-    case 'package': return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(action.id)
-      ? { href: `/goi-lieu-trinh/${action.id}`, label: 'Xem chi tiết gói' } : null;
+    case 'package': return isPublicPackageId(action.id)
+      ? { href: packageDetailHref(action.id), label: 'Xem chi tiết gói' } : null;
     case 'service':
     case 'booking':
       if (!/^[1-9]\d*$/.test(action.id)) return null;
@@ -41,3 +41,5 @@ export function chatActionLink(action: ChatAction): { href: string; label: strin
         : { href: `/dat-lich?service=${action.id}`, label: 'Đặt lịch ngay' };
   }
 }
+import { packageDetailHref } from '../packages/packagePresentation.ts';
+import { isPublicPackageId } from '../packages/packages.api.ts';
