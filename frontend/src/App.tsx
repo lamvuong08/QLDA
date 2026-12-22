@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { HomePage } from './pages/HomePage';
 import { ServicesPage } from './pages/ServicesPage';
 import { ServiceDetailPage } from './pages/ServiceDetailPage';
@@ -17,15 +18,64 @@ import { AppointmentsPage, AppointmentDetailPage } from './pages/AppointmentsPag
 import { matchStaffOrders } from './features/staff-orders/routes';
 import { matchAdminCatalog } from './features/admin-catalog/routes';
 import { matchCustomerOrders } from './features/customer-orders/routes';
+import { ChatbotSession } from './features/chatbot/ChatbotSession';
+import { customerNavigationEvent } from './features/chatbot/customerNavigation';
+import { useAuth } from './context/AuthContext';
+import { chatIdentity } from './features/chatbot/chatbotModel';
+import { adminChatbotPath } from './features/admin-chatbot/routes';
 
 const BookingPage = lazy(() => import('./pages/BookingPage').then(module => ({ default: module.BookingPage })));
 const StaffOrdersPage = lazy(() => import('./pages/StaffOrdersPage'));
 const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
+const AdminChatbotPage = lazy(() => import('./pages/AdminChatbotPage'));
 const CustomerOrdersPage = lazy(() => import('./pages/CustomerOrdersPage'));
 
-// Native links retain browser history and work with Vite's SPA fallback.
-// Production hosting must serve index.html for these frontend paths.
+const routeLocation = () => window.location.pathname + window.location.search;
+
 export function App() {
+  const { status, user } = useAuth();
+  const eligible = chatIdentity(status, user) !== null;
+  const [location, setLocation] = useState(routeLocation);
+  const destination = useRef<URL | null>(null);
+  useLayoutEffect(() => {
+    const restore = () => flushSync(() => setLocation(routeLocation()));
+    const navigate = (event: Event) => {
+      if (!eligible) return;
+      const { url, replace } = (event as CustomEvent<{ url: URL; replace: boolean }>).detail;
+      if (replace) window.history.replaceState(null, '', url);
+      else window.history.pushState(null, '', url);
+      event.preventDefault();
+      destination.current = url;
+      setLocation(routeLocation());
+    };
+    window.addEventListener('popstate', restore);
+    window.addEventListener(customerNavigationEvent, navigate);
+    return () => {
+      window.removeEventListener('popstate', restore);
+      window.removeEventListener(customerNavigationEvent, navigate);
+    };
+  }, [eligible]);
+
+  useLayoutEffect(() => {
+    const target = destination.current;
+    if (!target) return;
+    destination.current = null;
+    // Order details also handle hash targets after their data loads.
+    if (target.hash) document.getElementById(target.hash.slice(1))?.scrollIntoView();
+    else {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      const main = document.getElementById('main-content');
+      if (main) {
+        main.tabIndex = -1;
+        main.focus({ preventScroll: true });
+      }
+    }
+  }, [location]);
+
+  return <ChatbotSession><RouteContent key={location} /></ChatbotSession>;
+}
+
+function RouteContent() {
   const path = window.location.pathname.replace(/\/+$/, '') || '/';
   if (path === '/') return <HomePage />;
   if (path === '/dang-nhap') return <LoginPage />;
@@ -37,6 +87,9 @@ export function App() {
   )}</ProtectedRoute>;
   if (path === '/quan-tri') return <ProtectedRoute roles={['ADMIN']}>{() => <RoleHomePage role="ADMIN" />}</ProtectedRoute>;
   if (path === '/quan-tri/tai-khoan') return <ProtectedRoute roles={['ADMIN']}>{user => <AdminAccountsPage key={user.user_id} />}</ProtectedRoute>;
+  if (path === adminChatbotPath) return <ProtectedRoute roles={['ADMIN']}>{user => (
+    <Suspense fallback={<p role="status">Đang tải trang Trợ lý An Mộc…</p>}><AdminChatbotPage key={user.user_id} /></Suspense>
+  )}</ProtectedRoute>;
   const adminCatalogSection = matchAdminCatalog(path);
   if (adminCatalogSection) return <ProtectedRoute roles={['ADMIN']}>{user => (
     <Suspense fallback={<p role="status">Đang tải danh mục…</p>}>

@@ -7,7 +7,6 @@
 .staff-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; }
 .staff-workspace .staff-identity { display: flex; align-items: center; gap: .5rem; color: var(--spa-green); font-size: var(--spa-font-sm); font-weight: 600; overflow-wrap: anywhere; }
 .staff-identity svg, .staff-result-banner svg, .staff-search svg { flex: none; }
-.staff-demo { margin: 0; color: var(--spa-muted); font-size: var(--spa-font-xs); }
 .staff-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; color: var(--spa-muted); font-size: var(--spa-font-xs); }
 .staff-breadcrumb a, .staff-row-actions a, .staff-profile-links a { color: var(--spa-green); font-weight: 600; }
 .staff-breadcrumb a:hover, .staff-row-actions a:hover, .staff-profile-links a:hover { text-decoration: underline; text-underline-offset: .2em; }
@@ -133,6 +132,11 @@
 @media (max-width: 44rem) {
   .staff-toolbar .staff-search { flex-basis: 100%; }
   .staff-toolbar :is(.staff-filter, .staff-primary) { flex: 1 1 auto; }
+  .staff-filter, .staff-summary fieldset { min-width: 0; }
+  .staff-header .staff-identity { min-width: 0; }
+  .staff-panel { overflow-wrap: anywhere; }
+  .staff-filter select, .staff-field input { font-size: 1rem; }
+  .staff-row-actions a { min-height: 2.75rem; }
   .staff-workspace .staff-order-table .admin-table td { grid-template-columns: minmax(5.75rem, 31%) minmax(0, 1fr); }
 }
 @media (max-width: 26rem) {

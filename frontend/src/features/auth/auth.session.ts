@@ -18,7 +18,9 @@ export function createAuthStore(api = { me: getCurrentUser, login: loginAccount,
       if (activeAction) return Promise.resolve();
       if (restoring) return restoring;
       const current = ++generation;
-      if (!background || state.status !== 'authenticated') publish({ status: 'loading', user: null, error: '' });
+      if (!background || (state.status !== 'authenticated' && state.status !== 'anonymous')) {
+        publish({ status: 'loading', user: null, error: '' });
+      }
       restoring = api.me().then(user => {
         if (generation === current) publish({ status: 'authenticated', user, error: '' });
       }).catch(error => {

@@ -68,7 +68,7 @@
 @media (max-width: 42rem) {
   .customer-account-sidebar { grid-template-columns: minmax(0, 1fr); padding: 1rem; }
   .customer-account-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .customer-account-nav a { padding: .625rem; }
+  .customer-account-nav a { min-height: 2.75rem; padding: .625rem; overflow-wrap: anywhere; }
   .customer-account-exit { padding: .5rem 0 0; border-left: 0; border-top: 1px solid var(--spa-border); }
   .customer-account-content { gap: 1rem; }
   .customer-account-content .account-form { padding: 1rem; }

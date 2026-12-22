@@ -60,7 +60,7 @@ export function createApp({
   app.use('/api/admin', createCatalogAdminRoutes({ repository: catalogAdminRepository, authenticate }));
   app.use('/api/admin/users', createAdminRoutes({ repository: adminRepository, authenticate, hash: adminHash }));
   app.use('/api', createAppointmentsRoutes({ pool, authenticate, config, clock: appointmentClock }));
-  app.use('/api/orders', createOrdersRoutes({ pool, authenticate }));
+  app.use('/api/orders', createOrdersRoutes({ pool, authenticate, mailer }));
   // Injected ONLY by the automated tests: no production debug/RBAC endpoints.
   if (config.nodeEnv === 'test' && testRoutes) testRoutes(app, authenticate);
   app.use((_req, _res) => { throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy đường dẫn yêu cầu'); });

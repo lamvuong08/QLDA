@@ -16,6 +16,15 @@ npm.cmd run dev
 
 Mở địa chỉ local mà Vite in ra (mặc định http://localhost:5173, cố định port 5173 để khớp CORS). Chạy `npm run build` để kiểm tra TypeScript và tạo bản production trong `dist/`; `npm run preview` để xem bản build.
 
+## Trợ lý An Mộc (QLDA-37)
+
+- Widget xuất hiện trên các trang khách hàng cho Guest và Customer sau khi xác định trạng thái đăng nhập. Hội thoại giữ trong bộ nhớ của tab khi điều hướng giữa các trang này và được xóa khi đổi phiên đăng nhập hoặc rời tài liệu.
+- Chế độ phát triển bật câu trả lời mô phỏng mặc định. Đặt `VITE_CHATBOT_MOCK_ENABLED=false` để kiểm tra trạng thái tạm thời không khả dụng. Bản build production chỉ cho phép mô phỏng khi có cấu hình rõ ràng `VITE_CHATBOT_MOCK_ENABLED=true` tại thời điểm build.
+- Khi cần giá và thời lượng, trợ lý đọc danh mục công khai từ `GET /api/services`. Gói liệu trình dùng dữ liệu hiện có của trang gói. Trợ lý mở trang đặt lịch với `/dat-lich?service=<id>`; trang xác nhận tiếp tục dùng đăng nhập và tham số `next` hiện có.
+- Chạy `node --experimental-strip-types --test tests/chatbot.test.mjs` để kiểm tra quy tắc phản hồi, phân quyền hiển thị, đường dẫn và cách hủy truy vấn danh mục.
+
+Quản trị viên mở `/quan-tri/tro-ly` để quản lý FAQ, xem nhật ký mẫu và thử bật hoặc tắt trợ lý. Backend chưa có API quản trị trợ lý. Dữ liệu mẫu và thay đổi chỉ tồn tại trong bộ nhớ của trang demo, được đặt lại khi rời trang hoặc tải lại. Công tắc trên trang này dùng cho demo quản trị. Bản production chỉ bật demo khi đặt `VITE_ADMIN_CHATBOT_MOCK_ENABLED=true` tại thời điểm build.
+
 ## Trang chủ đã triển khai
 
 - Màn hình **C01 / QLDA-10**, node `1:21` trong [Figma An Mộc Spa](https://www.figma.com/design/8zkVASSL8xCBxfik33sgG0/?node-id=1-21).

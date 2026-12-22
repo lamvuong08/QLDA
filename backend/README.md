@@ -126,17 +126,22 @@ API dùng chung cơ chế xác thực và phân quyền, kiểm tra vai trò hi�
 
 Các bộ test Unit, HTTP và Integration tương ứng ở `tests/{unit,http,integration}/admin-accounts.test.js`. Xem [contract QLDA-89](../docs/03-design/api/QLDA-89-admin-account-api.md).
 
-## QLDA-31 Dịch vụ nhắc lịch (worker gửi Email/SMS)
+## QLDA-51 Trạng thái thanh toán tại quầy và email xác nhận đơn mua gói
 
-Code `src/modules/reminders/`. Worker chạy nền trong `server.js` khi `REMINDERS_ENABLED=true`, mỗi `REMINDER_POLL_INTERVAL_SECONDS` giây (mặc định 60) gửi các việc đến hạn trong bảng `nhaclich`:
+- `GET /api/orders` (STAFF/ADMIN) hỗ trợ lọc mọi đơn theo `trang_thai`, `user_id`, `tu_ngay`, `den_ngay` và phân trang. Với `GET /api/orders/:id`, STAFF/ADMIN đọc được mọi đơn và CUSTOMER đọc đơn của mình.
+- `POST /api/orders/:id/confirm-payment` (QLDA-21) dành cho STAFF. Sau khi giao dịch thanh toán được commit, mailer gửi email xác nhận đơn mua gói qua `src/modules/orders/orders.email.js`. Trường `data.email_xac_nhan` trả về `SENT`, `FAILED` (thanh toán vẫn được lưu), `DISABLED` (tắt email) hoặc `NOT_APPLICABLE` (đơn dịch vụ lẻ).
+- Đơn gói được gửi xác nhận trực tiếp vì chưa có lịch hẹn gắn với hàng đợi `nhaclich`. Xem [OpenAPI đơn hàng](../docs/03-design/api/orders.openapi.yaml). Các bài test nằm trong `tests/unit/orders-payment-email.test.js` và `tests/integration/counter-payment-email.test.js` (MySQL test và SMTP loopback).
 
-- QLDA-30 xếp sẵn 2 việc EMAIL khi khách đặt lịch: `BOOKING_CONFIRMATION` (gửi ngay) và `APPOINTMENT_REMINDER` (24 giờ trước giờ hẹn). QLDA-31 không tự quét lịch hẹn, không tạo việc mới.
-- Chỉ gửi khi lịch hẹn còn `BOOKED`; lịch đã hủy/đổi trạng thái → `CANCELLED`; lời nhắc đến muộn sau giờ hẹn → `CANCELLED`.
-- Thành công → `SENT` + `thoi_gian_gui`. Lỗi → thử lại ở lượt sau, quá `REMINDER_MAX_ATTEMPTS` (mặc định 3) → `FAILED`; `loi_gui` chỉ lưu mã lỗi ngắn (vd. `ESOCKET`), không lưu host/tài khoản SMTP.
-- Mỗi việc được khóa `FOR UPDATE SKIP LOCKED` (chỉ khóa dòng `nhaclich`) nên nhiều worker không gửi trùng và không deadlock với đặt/hủy lịch.
-- Email dùng chung `MAIL_MODE=smtp`, `SMTP_*`, `MAIL_FROM`. Khi `MAIL_MODE=disabled` việc EMAIL được giữ `PENDING`. SMS chỉ mô phỏng (ghi log đã che số), chưa có nhà cung cấp; QLDA-30 hiện chỉ xếp việc EMAIL.
-- Log che email/SĐT (PF02). Không đổi schema, không thêm dependency.
+## QLDA-31 Dịch vụ nhắc lịch
 
-Test: `tests/unit/reminders.test.js`, `tests/integration/reminders.test.js` (đặt lịch thật qua API QLDA-30 → worker gửi qua SMTP loopback; hủy lịch; SMTP lỗi; hai worker đồng thời).
+Worker trong `src/modules/reminders/` được khởi tạo tại `server.js` khi `REMINDERS_ENABLED=true`. Worker quét bảng `nhaclich` ngay khi khởi động và sau mỗi `REMINDER_POLL_INTERVAL_SECONDS` giây (mặc định 60).
 
-Thử tay: chạy Mailpit (SMTP 1025, giao diện http://localhost:8025), đặt trong `.env` `MAIL_MODE=smtp`, `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `MAIL_FROM=spa@example.test`, `REMINDERS_ENABLED=true`, rồi `npm.cmd run dev` và đặt một lịch trên web: email xác nhận tới trong khoảng 1 phút.
+- Khi đặt lịch dịch vụ, QLDA-30 tạo hai việc EMAIL trong cùng giao dịch đặt lịch. `BOOKING_CONFIRMATION` đến hạn ngay và `APPOINTMENT_REMINDER` đến hạn 24 giờ trước giờ hẹn, hoặc ngay khi đặt nếu lịch hẹn còn dưới 24 giờ. Thời điểm đến hạn và thời gian gửi dùng giờ Việt Nam (UTC+7).
+- Worker kiểm tra lịch hẹn còn `BOOKED` trước khi gửi. Việc đang chờ của lịch đã hủy được chuyển sang `CANCELLED`. Lời nhắc đến hạn khi lịch đã bắt đầu cũng được chuyển sang `CANCELLED`.
+- Worker dùng `FOR UPDATE SKIP LOCKED` trên dòng `nhaclich` để các worker không xử lý cùng một việc đồng thời. Nếu SMTP đã nhận thư nhưng giao dịch chưa commit, việc có thể được gửi lại. Yêu cầu hủy đến khi thư đang gửi có thể không ngăn được thư đó.
+- Gửi thành công ghi `SENT` và `thoi_gian_gui`. Gửi lỗi sẽ thử lại ở lượt quét sau, rồi chuyển sang `FAILED` khi đạt `REMINDER_MAX_ATTEMPTS` (mặc định 3). Lỗi gửi được lưu dưới dạng mã ngắn và log che địa chỉ email hoặc số điện thoại.
+- Email dùng `MAIL_MODE=smtp`, `SMTP_*` và `MAIL_FROM`. Khi tắt email, việc EMAIL đủ điều kiện gửi vẫn ở `PENDING`. Kênh SMS chỉ mô phỏng bằng log và QLDA-30 hiện chỉ tạo việc EMAIL.
+
+Bài test `tests/unit/reminders.test.js` dùng hàng đợi trong bộ nhớ. Bài test `tests/integration/reminders.test.js` dùng schema test riêng và SMTP loopback để kiểm tra gửi theo lịch, hủy lịch, thử lại và xử lý đồng thời.
+
+Để thử tay trên môi trường test riêng, cấu hình Mailpit với `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `MAIL_MODE=smtp`, `MAIL_FROM=spa@example.test` và `REMINDERS_ENABLED=true`. Sau khi đặt lịch thử, xem email xác nhận tại http://localhost:8025.

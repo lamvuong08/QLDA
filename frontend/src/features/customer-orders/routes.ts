@@ -1,11 +1,11 @@
 export const customerOrdersPath = '/don-hang';
 
-export function customerOrderPath(id: string) {
+export function customerOrderPath(id: number) {
   return `${customerOrdersPath}/${encodeURIComponent(id)}`;
 }
 
-export function treatmentAnchor(orderId: string) {
-  return `lieu-trinh-${encodeURIComponent(orderId)}`;
+export function treatmentAnchor(itemId: number) {
+  return `lieu-trinh-${itemId}`;
 }
 
 export function matchCustomerOrders(path: string) {
