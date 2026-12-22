@@ -20,7 +20,7 @@ export function AccountLayout({ kind, title, mobileTitle, subtitle, mobileSubtit
   return (
     <>
       <a className="skip-link" href="#main-content">Đến nội dung chính</a>
-      <CustomerLayout pageClassName={`account-page account-${kind}-page`} footer={{ onBook }}>
+      <CustomerLayout showChatbot={kind === 'profile'} pageClassName={`account-page account-${kind}-page`} footer={{ onBook }}>
         <CustomerHeader activePage="account" onUnavailable={onUnavailable} onBook={onBook} />
         <main id="main-content" className="account-main">
           <Stack className="account-heading">

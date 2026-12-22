@@ -50,7 +50,7 @@ export function CustomerFooter({ onBook, logoSrc, contact = {}, bookingHref, ass
           <Stack className="customer-footer-group">
             <Heading level={2} className="customer-footer-title">Hỗ trợ khách hàng</Heading>
             <nav className="customer-footer-nav" aria-label="Hỗ trợ khách hàng">
-              {assistantHref && <a href={assistantHref}>Trợ lý An Mộc AI</a>}
+              {assistantHref && <a href={assistantHref}>Trợ lý An Mộc</a>}
               {appointmentsHref && <a href={appointmentsHref}>Lịch hẹn của tôi</a>}
               <a href="/#ho-tro">Câu hỏi thường gặp</a>
               {privacyHref && <a href={privacyHref}>Chính sách bảo mật</a>}
