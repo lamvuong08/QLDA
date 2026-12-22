@@ -9,8 +9,8 @@ import { createApiClient } from '../src/services/apiClient.ts';
 const service = {
   id: '21', title: 'Massage thư giãn', categoryLabel: 'Massage', duration: 65, price: '310.000 ₫',
 };
-const packageItem = { id: 'an-nhien', name: 'An nhiên', price: '1.990.000 ₫', sessions: 5, minutesPerSession: 60 };
-const reply = question => mockChatReply(question, [packageItem], async () => [service]);
+const packageItem = { id: '91', name: 'Gói An nhiên', priceValue: 1990000, sessions: 5, minutesPerSession: 60, validityDays: 90 };
+const reply = question => mockChatReply(question, async () => [packageItem], async () => [service]);
 
 test('guest and customer identities are distinct, and hidden roles and restoration have no identity', () => {
   assert.equal(chatIdentity('loading', null), null);
@@ -22,7 +22,7 @@ test('guest and customer identities are distinct, and hidden roles and restorati
 });
 
 test('customer navigation includes commerce and appointments but excludes authentication and workspaces', () => {
-  for (const path of ['/', '/dich-vu/', '/dich-vu/21', '/goi-lieu-trinh/an-nhien', '/dat-lich/xac-nhan', '/lich-hen/1', '/ho-so', '/don-hang/1']) {
+  for (const path of ['/', '/dich-vu/', '/dich-vu/21', '/goi-lieu-trinh/91', '/dat-lich/xac-nhan', '/lich-hen/1', '/ho-so', '/don-hang/1']) {
     assert.equal(isCustomerPage(path), true, path);
   }
   for (const path of ['/dang-nhap', '/dang-ky', '/quen-mat-khau', '/dat-lai-mat-khau', '/nhan-vien', '/quan-tri/tai-khoan', '/dat-lich/khac']) {
@@ -45,7 +45,8 @@ test('Vietnamese questions use supplied catalog prices, durations and package in
   const packageReply = await reply('Gói An nhiên giá bao nhiêu?');
   assert.match(packageReply.text, /5 buổi, 60 phút\/buổi/);
   assert.match(packageReply.text, /1\.990\.000/);
-  assert.equal(chatActionLink(packageReply.actions[0]).href, '/goi-lieu-trinh/an-nhien');
+  assert.match(packageReply.text, /90 ngày/);
+  assert.equal(chatActionLink(packageReply.actions[0]).href, '/goi-lieu-trinh/91');
   for (const question of suggestions) assert.notEqual(await reply(question), outsideReply, question);
 });
 
@@ -67,11 +68,12 @@ test('navigation uses current service paths and rejects unsafe identifiers', () 
     assert.equal(chatActionLink({ kind: 'booking', id }), null);
     assert.equal(chatActionLink({ kind: 'package', id }), null);
   }
+  assert.equal(chatActionLink({ kind: 'package', id: 'an-nhien' }), null);
 });
 
 test('catalog failure propagates and an aborted chat catalog read cancels the HTTP request', async () => {
   const failure = new Error('catalog unavailable');
-  await assert.rejects(mockChatReply('Giá massage', [], async () => { throw failure; }), failure);
+  await assert.rejects(mockChatReply('Giá massage', async () => [], async () => { throw failure; }), failure);
   const controller = new AbortController();
   const request = createApiClient({
     baseUrl: 'http://localhost/api',
@@ -83,4 +85,17 @@ test('catalog failure propagates and an aborted chat catalog read cancels the HT
   const result = listBookableServices(request, controller.signal);
   controller.abort();
   await assert.rejects(result, { name: 'AbortError' });
+});
+
+test('the assistant loads the package catalog only for package questions', async () => {
+  let packageCalls = 0;
+  const load = async () => { packageCalls++; return []; };
+  for (const question of ['Giá massage thư giãn', 'Giá gội đầu', 'Hướng dẫn đặt lịch', 'Xin chào']) {
+    await mockChatReply(question, load, async () => [service]);
+  }
+  assert.equal(packageCalls, 0);
+  const empty = await mockChatReply('Các gói liệu trình', load, async () => assert.fail('package question should not fetch services'));
+  assert.match(empty.text, /chưa có gói/);
+  assert.equal(packageCalls, 1);
+  await assert.rejects(mockChatReply('Gói An nhiên', async () => { throw new Error('Packages unavailable'); }, async () => []), /Packages unavailable/);
 });

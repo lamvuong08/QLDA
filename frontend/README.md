@@ -20,7 +20,7 @@ Mở địa chỉ local mà Vite in ra (mặc định http://localhost:5173, c�
 
 - Widget xuất hiện trên các trang khách hàng cho Guest và Customer sau khi xác định trạng thái đăng nhập. Hội thoại giữ trong bộ nhớ của tab khi điều hướng giữa các trang này và được xóa khi đổi phiên đăng nhập hoặc rời tài liệu.
 - Chế độ phát triển bật câu trả lời mô phỏng mặc định. Đặt `VITE_CHATBOT_MOCK_ENABLED=false` để kiểm tra trạng thái tạm thời không khả dụng. Bản build production chỉ cho phép mô phỏng khi có cấu hình rõ ràng `VITE_CHATBOT_MOCK_ENABLED=true` tại thời điểm build.
-- Khi cần giá và thời lượng, trợ lý đọc danh mục công khai từ `GET /api/services`. Gói liệu trình dùng dữ liệu hiện có của trang gói. Trợ lý mở trang đặt lịch với `/dat-lich?service=<id>`; trang xác nhận tiếp tục dùng đăng nhập và tham số `next` hiện có.
+- Câu hỏi về dịch vụ đọc `GET /api/services` khi cần giá và thời lượng. Câu hỏi về gói đọc các trang dữ liệu từ `GET /api/packages` và mở chi tiết theo ID thật. Trợ lý mở trang đặt lịch với `/dat-lich?service=<id>`. Trang xác nhận tiếp tục dùng đăng nhập và tham số `next` hiện có.
 - Chạy `node --experimental-strip-types --test tests/chatbot.test.mjs` để kiểm tra quy tắc phản hồi, phân quyền hiển thị, đường dẫn và cách hủy truy vấn danh mục.
 
 Quản trị viên mở `/quan-tri/tro-ly` để quản lý FAQ, xem nhật ký mẫu và thử bật hoặc tắt trợ lý. Backend chưa có API quản trị trợ lý. Dữ liệu mẫu và thay đổi chỉ tồn tại trong bộ nhớ của trang demo, được đặt lại khi rời trang hoặc tải lại. Công tắc trên trang này dùng cho demo quản trị. Bản production chỉ bật demo khi đặt `VITE_ADMIN_CHATBOT_MOCK_ENABLED=true` tại thời điểm build.
@@ -45,12 +45,10 @@ Quản trị viên mở `/quan-tri/tro-ly` để quản lý FAQ, xem nhật ký 
 
 ## Danh sách và chi tiết gói liệu trình
 
-- `/goi-lieu-trinh`: 3 gói An nhiên, Rạng rỡ, Thư thái theo thiết kế C04 / M04, kèm footer dùng chung. Desktop 3 cột, tablet 2 cột, mobile 1 cột.
-- `/goi-lieu-trinh/an-nhien`, `/goi-lieu-trinh/rang-ro`, `/goi-lieu-trinh/thu-thai`: chi tiết theo bố cục C05 / M20. Figma có mẫu chi tiết riêng cho An nhiên; hai gói còn lại dùng cùng bố cục và thông tin đã được cung cấp.
-- Chỉ An nhiên có thời hạn **minh họa 90 ngày**. Thời hạn của Rạng rỡ và Thư thái chưa được xác định, hiển thị thông báo chờ cập nhật; không suy ra thời hạn từ gói khác.
-- Dữ liệu tại `src/features/packages/data.ts`, dùng chung cho trang chủ và trang gói. Ảnh tái sử dụng tại `src/assets/home/` đã đối chiếu trùng với tài nguyên Figma.
-- Trang chi tiết gói có nút **Đặt lịch** mở luồng đặt lịch hiện tại. Gói liệu trình được tư vấn và bán tại quầy.
-- Trang gói có trường hợp không tìm thấy mã gói và liên kết quay lại danh sách. Menu giữ kiểu chữ thông thường, không thêm nền active như yêu cầu giao diện hiện tại.
+- Trang chủ đọc tối đa 3 gói công khai theo thứ tự mặc định của API. `/goi-lieu-trinh` đọc `GET /api/packages` với 12 gói mỗi trang. Lưới tiếp tục dùng bố cục 3 cột trên desktop, 2 cột trên tablet và 1 cột trên mobile.
+- `/goi-lieu-trinh/:id` đọc `GET /api/packages/:id` bằng ID số. Liên kết slug cũ hiển thị trạng thái không tìm thấy vì API chưa cung cấp ánh xạ slug. Tên, giá, số buổi, thời lượng, thời hạn, mô tả và chính sách dùng dữ liệu API. Ảnh minh họa theo danh mục được dùng khi ảnh gói thiếu hoặc tải lỗi.
+- Nút **Đặt lịch** mở `/dat-lich?service=<dichvu_id>` để chọn trước dịch vụ đi kèm. Gói liệu trình được tư vấn và bán tại quầy.
+- Trang chủ, danh sách, chi tiết và trợ lý dùng `src/features/packages/packages.api.ts`. Bài kiểm thử mapping, phân trang và xử lý lỗi nằm ở `tests/public-packages.test.mjs`.
 
 ## Đăng nhập, đăng ký, hồ sơ và phân quyền
 

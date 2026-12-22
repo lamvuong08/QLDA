@@ -8,14 +8,21 @@ import { CustomerHeader } from '../components/CustomerHeader';
 import { FeatureNotice } from '../components/FeatureNotice';
 import { useFeatureNotice } from '../hooks/useFeatureNotice';
 import { HomeBookingProcessSection, HomeExperienceSection } from '../features/home/HomeWellnessSections';
-import { faqs, highlights, homeImages, packages } from '../features/home/content';
+import { faqs, highlights, homeImages } from '../features/home/content';
 import { useServices } from '../features/catalog/useServices';
 import { serviceImage } from '../features/booking/serviceImage';
+import { PackageListStatus } from '../features/packages/PackageListStatus';
+import { packageDetailHref, packagePrice, packageUsageSummary } from '../features/packages/packagePresentation';
+import { publicPackagesApi } from '../features/packages/packages.api';
+import { usePackageResource } from '../features/packages/usePackageResource';
+
+const loadHomePackages = (signal: AbortSignal) => publicPackagesApi.list(1, 3, signal);
 
 // C01 / QLDA-10, Figma node 1:21.
 export function HomePage() {
   const { dialogRef, message, showUpcoming, book } = useFeatureNotice();
   const { items: services, status, retry } = useServices();
+  const { state: packages, retry: retryPackages } = usePackageResource(loadHomePackages);
 
   return (
     <>
@@ -79,16 +86,17 @@ export function HomePage() {
 
           <section id="goi-lieu-trinh" className="packages-section" aria-labelledby="packages-title">
             <SectionHeading id="packages-title" label="CHĂM SÓC ĐỀU ĐẶN" title="Liệu trình cho nhịp sống của bạn" description="Lựa chọn các gói nhiều buổi, chủ động theo dõi và đặt lịch sử dụng." />
-            <Stack className="three-columns package-grid">
-              {packages.map(item => (
-                <article className="package-card" key={item.title}>
-                  <Text as="p" className="eyebrow">{item.label}</Text>
-                  <Heading level={3} className="package-title">{item.title}</Heading>
-                  <Text as="p" className="body-copy">{item.duration}</Text>
-                  <Text as="p" className="package-price">{item.price}</Text>
+            <PackageListStatus state={packages} retry={retryPackages} />
+            {packages.status === 'ready' && packages.data.items.length > 0 && <Stack className="three-columns package-grid">
+              {packages.data.items.map(item => (
+                <article className="package-card" key={item.id}>
+                  <Text as="p" className="eyebrow">{item.categoryName.toLocaleUpperCase('vi')}</Text>
+                  <Heading level={3} className="package-title"><a href={packageDetailHref(item.id)}>{item.name}</a></Heading>
+                  <Text as="p" className="body-copy">{packageUsageSummary(item)}</Text>
+                  <Text as="p" className="package-price">{packagePrice(item)}</Text>
                 </article>
               ))}
-            </Stack>
+            </Stack>}
             <Button className="spa-button" label="Xem gói liệu trình" variant="primary" href="/goi-lieu-trinh" />
           </section>
 

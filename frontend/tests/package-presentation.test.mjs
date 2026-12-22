@@ -1,11 +1,27 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { packageUsageSummary, packageValidityLabel } from '../src/features/packages/packagePresentation.ts';
+import { packageBookingHref, packageDetailHref, packagePrice, packageUsageSummary, packageValidityLabel, resolvePackageImage } from '../src/features/packages/packagePresentation.ts';
 
-test('An nhiên displays the illustrative validity provided in Figma', () => {
+test('package usage displays the validity provided by the catalog', () => {
   const item = { sessions: 5, minutesPerSession: 60, validityDays: 90 };
-  assert.equal(packageUsageSummary(item), '5 buổi · 60 phút/buổi · thời hạn minh họa 90 ngày');
-  assert.equal(packageValidityLabel(item), 'Thời hạn minh họa: 90 ngày.');
+  assert.equal(packageUsageSummary(item), '5 buổi · 60 phút/buổi · thời hạn 90 ngày');
+  assert.equal(packageValidityLabel(item), 'Thời hạn sử dụng: 90 ngày.');
+});
+
+test('price formatting preserves a decimal and the booking URL uses the service ID', () => {
+  const item = { id: '55', serviceId: '8', priceValue: 1500000.5 };
+  assert.equal(packagePrice(item), '1.500.000,5 đ');
+  assert.equal(packageDetailHref(item.id), '/goi-lieu-trinh/55');
+  assert.equal(packageBookingHref(item), '/dat-lich?service=8');
+});
+
+test('images use the API origin for relative paths and reject unsupported URL schemes', () => {
+  const resolve = image => resolvePackageImage(image, 'https://web.test', 'https://api.test/api');
+  assert.equal(resolve('https://images.test/package.png'), 'https://images.test/package.png');
+  assert.equal(resolve('/uploads/package.png'), 'https://api.test/uploads/package.png');
+  assert.equal(resolve('uploads/package.png'), 'https://api.test/uploads/package.png');
+  assert.equal(resolve(null), null);
+  assert.equal(resolve('data:image/png;base64,x'), null);
 });
 
 test('unknown validity is not borrowed from another package', () => {

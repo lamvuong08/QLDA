@@ -1,6 +1,5 @@
 import spaRoom from '../../assets/home/spa-room.png';
 import aboutRoom from '../../assets/home/about-room.png';
-export { treatmentPackages as packages } from '../packages/data';
 
 export const homeImages = { spaRoom, aboutRoom };
 
