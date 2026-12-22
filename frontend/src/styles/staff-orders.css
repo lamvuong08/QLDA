@@ -132,6 +132,11 @@
 @media (max-width: 44rem) {
   .staff-toolbar .staff-search { flex-basis: 100%; }
   .staff-toolbar :is(.staff-filter, .staff-primary) { flex: 1 1 auto; }
+  .staff-filter, .staff-summary fieldset { min-width: 0; }
+  .staff-header .staff-identity { min-width: 0; }
+  .staff-panel { overflow-wrap: anywhere; }
+  .staff-filter select, .staff-field input { font-size: 1rem; }
+  .staff-row-actions a { min-height: 2.75rem; }
   .staff-workspace .staff-order-table .admin-table td { grid-template-columns: minmax(5.75rem, 31%) minmax(0, 1fr); }
 }
 @media (max-width: 26rem) {

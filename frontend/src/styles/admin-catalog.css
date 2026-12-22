@@ -92,9 +92,6 @@
   .admin-catalog-field-row { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
   .admin-catalog-form { gap: .75rem; }
   .admin-catalog-pagination > :last-child { margin-inline-start: auto; }
-  .admin-catalog-form .account-field-shell {
-    text-align: center;
-  }
-  .admin-catalog-form :is(input:not([type="checkbox"]), select, textarea) { text-align: center; }
+  .admin-catalog-form :is(input:not([type="checkbox"]), select, textarea) { font-size: 1rem; }
   .admin-catalog-actions { display: grid; width: 100%; }
 }

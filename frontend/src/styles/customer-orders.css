@@ -130,6 +130,13 @@
     gap: .375rem .625rem;
     padding-inline: .25rem;
   }
-  .customer-order-row-price { justify-self: start; }
+  .customer-order-row-price { justify-self: start; white-space: normal; overflow-wrap: anywhere; }
   .customer-order-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-block-start: 1rem; }
+}
+
+@media (max-width: 26rem) {
+  .customer-order-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "identity arrow" "amount arrow" "status arrow";
+  }
 }

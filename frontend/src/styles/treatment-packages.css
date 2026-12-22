@@ -42,12 +42,8 @@
   .treatment-package-detail-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 42rem) {
-  .home-page.treatment-packages-page { min-height: 64rem; gap: .75rem; padding: 1.25rem 1rem 0; }
-  .treatment-packages-page .site-header { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .75rem; padding: .5rem; min-height: 0; border-radius: .625rem; }
-  .treatment-packages-page .brand-desktop, .treatment-packages-page .menu-toggle, .treatment-packages-page .navigation, .home-page.treatment-packages-page .package-desktop-copy { display: none; }
-  .treatment-packages-page .brand-mobile { display: inline; }
-  .treatment-packages-page .brand { font-size: 1.25rem; line-height: 1.5rem; }
-  .treatment-packages-page .catalog-mobile-navigation { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; color: var(--spa-muted); font-size: var(--spa-font-xs); line-height: 1rem; }
+  .home-page.treatment-packages-page { gap: .75rem; padding: 1.25rem 1rem 0; }
+  .home-page.treatment-packages-page .package-desktop-copy { display: none; }
   .home-page.treatment-packages-page .package-mobile-copy { display: block; }
   .treatment-packages-main { gap: .75rem; padding-bottom: 1.5rem; }
   .treatment-packages-heading { gap: .75rem; }
@@ -56,7 +52,7 @@
   .home-page.treatment-packages-page .treatment-packages-subtitle { font-size: .875rem; line-height: 1.0625rem; }
   .treatment-packages-grid { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
   .treatment-package-card { gap: .75rem; padding: 1rem; border-radius: .75rem; }
-  .treatment-package-image { width: 100%; height: 4.75rem; }
+  .treatment-package-image { width: 100%; height: auto; aspect-ratio: 5 / 2; }
   .home-page.treatment-packages-page .treatment-package-title { font-size: 1.25rem; line-height: 1.5rem; }
   .home-page.treatment-packages-page .treatment-package-duration { font-size: .875rem; line-height: 1.0625rem; }
   .home-page.treatment-packages-page .treatment-package-price { font-size: 1.25rem; line-height: 1.5rem; }
