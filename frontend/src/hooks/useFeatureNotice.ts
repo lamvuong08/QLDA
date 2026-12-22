@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { navigateCustomer } from '../features/chatbot/customerNavigation';
 
 export function useFeatureNotice() {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -9,5 +10,5 @@ export function useFeatureNotice() {
     dialogRef.current?.showModal();
   }
 
-  return { dialogRef, message, showUpcoming, book: () => window.location.assign('/dat-lich') };
+  return { dialogRef, message, showUpcoming, book: () => navigateCustomer('/dat-lich') };
 }

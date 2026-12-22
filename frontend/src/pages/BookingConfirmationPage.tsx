@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { navigateCustomer } from '../features/chatbot/customerNavigation';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Heading } from '@astryxdesign/core/Heading';
@@ -55,13 +56,13 @@ export function BookingConfirmationPage() {
     try {
       const appointment = await createAppointment(selection, key);
       clearBookingKey(window.sessionStorage);
-      window.location.replace(`/dat-lich/thanh-cong?id=${appointment.id}`);
+      navigateCustomer(`/dat-lich/thanh-cong?id=${appointment.id}`, true);
       return;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) { unauthorized(); window.location.assign(loginHref()); return; }
       if (error instanceof ApiError && error.code === 'SLOT_UNAVAILABLE') {
         clearBookingKey(window.sessionStorage);
-        window.location.assign(bookingHref('/dat-lich/khung-gio-da-kin', selection));
+        navigateCustomer(bookingHref('/dat-lich/khung-gio-da-kin', selection));
         return;
       }
       // The key belongs to another request (e.g. an older tab); the next attempt must use a fresh one.

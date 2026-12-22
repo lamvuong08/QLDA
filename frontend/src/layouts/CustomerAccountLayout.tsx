@@ -1,3 +1,4 @@
+import { navigateCustomer } from '../features/chatbot/customerNavigation';
 import type { ReactNode } from 'react';
 import { Avatar } from '@astryxdesign/core/Avatar';
 import { ClipboardList, LogOut, UserRound } from 'lucide-react';
@@ -14,7 +15,7 @@ type CustomerAccountLayoutProps = {
   children: ReactNode;
 };
 
-const book = () => window.location.assign('/dat-lich');
+const book = () => navigateCustomer('/dat-lich');
 const navigation = [
   { section: 'profile', href: '/ho-so', label: 'Hồ sơ cá nhân', icon: UserRound },
   { section: 'orders', href: customerOrdersPath, label: 'Gói và đơn hàng của tôi', icon: ClipboardList },

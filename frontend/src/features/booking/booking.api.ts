@@ -41,10 +41,12 @@ export function parseService(value: unknown): BookingService {
 }
 
 /** Bookable single services, sorted by name. */
-export async function listBookableServices(request: ApiRequest = apiRequest) {
+export async function listBookableServices(request: ApiRequest = apiRequest, signal?: AbortSignal) {
   const services = new Map<string, BookingService>();
   for (let page = 1; page <= 10000; page++) {
-    const result = await request<unknown>('/services?limit=100&sort_by=name&sort_order=asc' + (page > 1 ? `&page=${page}` : ''));
+    signal?.throwIfAborted();
+    const path = '/services?limit=100&sort_by=name&sort_order=asc' + (page > 1 ? `&page=${page}` : '');
+    const result = await request<unknown>(path, signal ? { signal } : undefined);
     const pagination = record(record(result.body)?.pagination);
     if (!Array.isArray(result.body.data) || pagination?.page !== page || !Number.isInteger(pagination.total_pages)
       || Number(pagination.total_pages) < 0) throw invalid(result.status);
