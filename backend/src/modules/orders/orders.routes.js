@@ -8,7 +8,7 @@ import { ROLES } from './orders.constants.js';
 import { createOrdersController } from './orders.controller.js';
 import { ordersRepository } from './orders.repository.js';
 import { createOrdersService } from './orders.service.js';
-import { confirmPaymentBody, listMyOrdersQuery, listOrdersQuery, orderIdParams, staffPackageOrderBody } from './orders.validation.js';
+import { confirmPaymentBody, customerSearchQuery, listMyOrdersQuery, listOrdersQuery, orderIdParams, staffPackageOrderBody } from './orders.validation.js';
 
 function validateOrderInput(source, schema) {
   return (req, res, next) => {
@@ -39,6 +39,8 @@ export function createOrdersRoutes({ pool, authenticate, mailer }) {
   router.post('/:id/confirm-payment', authenticate, staff, validateOrderInput('params', orderIdParams),
     validate(confirmPaymentBody), controller.confirmPayment);
   router.get('/', authenticate, counter, validateOrderInput('query', listOrdersQuery), controller.listAll);
+  // QLDA-52: phai dang ky truoc '/:id'.
+  router.get('/customers', authenticate, counter, validateOrderInput('query', customerSearchQuery), controller.searchCustomers);
   router.get('/my', authenticate, customer, validateOrderInput('query', listMyOrdersQuery), controller.listMine);
   // Khach chi doc don cua minh (service tra 404 cho don nguoi khac); STAFF/ADMIN doc moi don.
   router.get('/:id', authenticate, anyRole, validateOrderInput('params', orderIdParams), controller.getById);

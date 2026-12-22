@@ -145,3 +145,10 @@ Worker trong `src/modules/reminders/` được khởi tạo tại `server.js` kh
 Bài test `tests/unit/reminders.test.js` dùng hàng đợi trong bộ nhớ. Bài test `tests/integration/reminders.test.js` dùng schema test riêng và SMTP loopback để kiểm tra gửi theo lịch, hủy lịch, thử lại và xử lý đồng thời.
 
 Để thử tay trên môi trường test riêng, cấu hình Mailpit với `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `MAIL_MODE=smtp`, `MAIL_FROM=spa@example.test` và `REMINDERS_ENABLED=true`. Sau khi đặt lịch thử, xem email xác nhận tại http://localhost:8025.
+
+## QLDA-52 Tích hợp API đơn và theo dõi số buổi
+
+- `GET /api/orders?search=` (STAFF/ADMIN) tìm theo mã đơn, tên, email hoặc số điện thoại khách. Kết quả tìm kiếm dùng chung bộ lọc và phân trang của danh sách đơn.
+- `GET /api/orders/customers?search=&limit=` (STAFF/ADMIN) tìm theo tên, email hoặc số điện thoại và trả các trường `user_id`, `ho_ten`, `email`, `sdt` của CUSTOMER đang hoạt động.
+- Mỗi mục `chi_tiet` trả thêm `ten_dich_vu`, `so_buoi_da_dung` (lịch COMPLETED), `so_buoi_da_dat` (BOOKED, CHECKED_IN, IN_SERVICE) và `so_buoi_con_lai` (tổng trừ số đã dùng và đã đặt, tối thiểu 0). Việc đếm dựa trên `ctdh_id` của lịch hẹn. CANCELLED và NO_SHOW không tính.
+- Staff và Customer dùng API client chung `frontend/src/features/orders/orders.api.ts`. API đặt lịch hiện tạo đơn dịch vụ lẻ, chưa đặt buổi vào chi tiết gói đã mua. Kiểm thử tích hợp tại `tests/integration/order-sessions.test.js`.

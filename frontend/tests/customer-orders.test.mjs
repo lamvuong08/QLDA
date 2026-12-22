@@ -12,6 +12,10 @@ test('only a confirmed package with effective activation is shown as activated',
   for (const status of ['PENDING', 'CANCELLED']) assert.equal(treatmentState(item, status, now), 'inactive');
   assert.equal(treatmentState({ ...item, activatedAt: null }, 'CONFIRMED', now), 'inactive');
   assert.equal(treatmentState({ ...item, activatedAt: '2026-12-17T00:00:00+07:00' }, 'CONFIRMED', now), 'inactive');
+  assert.equal(treatmentState({ ...item, expiresAt: null }, 'CONFIRMED', now), 'active');
+  const exhausted = { ...item, progress: { usedSessions: 2, bookedSessions: 3, remainingSessions: 0 } };
+  assert.equal(treatmentState(exhausted, 'CONFIRMED', now), 'exhausted');
+  assert.equal(treatmentState(exhausted, 'CONFIRMED', Date.parse(item.expiresAt)), 'expired');
   assert.equal(treatmentState(item, 'CONFIRMED', Date.parse(item.expiresAt)), 'expired');
 });
 

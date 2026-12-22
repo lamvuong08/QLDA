@@ -12,9 +12,23 @@ const ORDER_COLUMNS = `
 
 const ORDER_FROM = 'FROM donhang d JOIN `user` u ON u.user_id = d.user_id';
 
-function buildOrderFilter({ userId, trangThai, tuNgay, denNgay }) {
+function buildOrderFilter({ userId, trangThai, tuNgay, denNgay, search }) {
   const conditions = [];
   const params = [];
+
+  // QLDA-52: quay tim theo ma don, ten, email hoac SDT khach (ky tu % _ ! duoc hieu theo nghia den).
+  if (search) {
+    const like = `%${search.replace(/[!%_]/g, c => '!' + c)}%`;
+    const displayedBookingId = /^DH-B-(\d{6,10})$/i.exec(search)?.[1];
+    const matches = ["d.ma_don_hang LIKE ? ESCAPE '!'", "u.ho_ten LIKE ? ESCAPE '!'", "u.email LIKE ? ESCAPE '!'", "u.sdt LIKE ? ESCAPE '!'"];
+    params.push(like, like, like, like);
+    // The UI also displays booking orders as DH-B-<padded numeric ID>.
+    if (displayedBookingId) {
+      matches.push("(d.donhang_id = ? AND d.ma_don_hang LIKE 'DH-B-%')");
+      params.push(Number(displayedBookingId));
+    }
+    conditions.push(`(${matches.join(' OR ')})`);
+  }
 
   if (userId) {
     conditions.push('d.user_id = ?');
@@ -85,6 +99,24 @@ export const ordersRepository = {
     return rows[0] ?? null;
   },
 
+  /** QLDA-52: khach hang dang hoat dong de quay chon khi lap don (toi da 20, tim theo ten/email/SDT). */
+  async searchActiveCustomers(db, search, limit) {
+    const params = [];
+    let filter = '';
+    if (search) {
+      const like = `%${search.replace(/[!%_]/g, c => '!' + c)}%`;
+      filter = "AND (ho_ten LIKE ? ESCAPE '!' OR email LIKE ? ESCAPE '!' OR sdt LIKE ? ESCAPE '!')";
+      params.push(like, like, like);
+    }
+    const [rows] = await db.query(
+      `SELECT user_id, ho_ten, email, sdt FROM \`user\`
+        WHERE role = 'CUSTOMER' AND trang_thai = 1 ${filter}
+        ORDER BY ho_ten, user_id LIMIT ?`,
+      [...params, limit],
+    );
+    return rows;
+  },
+
   async insertOrder(db, { maDonHang, userId, tongTien, ghiChu }) {
     const [result] = await db.query(
       `INSERT INTO donhang (ma_don_hang, user_id, tong_tien, ghi_chu) VALUES (?, ?, ?, ?)`,
@@ -125,7 +157,7 @@ export const ordersRepository = {
     const { where, params } = buildOrderFilter(filters);
 
     const [[{ total }]] = await db.query(
-      `SELECT COUNT(*) AS total FROM donhang d ${where}`,
+      `SELECT COUNT(*) AS total ${ORDER_FROM} ${where}`,
       params,
     );
     const [orders] = await db.query(
@@ -139,15 +171,25 @@ export const ordersRepository = {
 
   async findItemsByOrderIds(db, donhangIds) {
     if (donhangIds.length === 0) return [];
+    // QLDA-52: so buoi tinh tu lichhen (khong luu cot rieng). COMPLETED = da dung; BOOKED/CHECKED_IN/IN_SERVICE
+    // = da dat chua dung; CANCELLED/NO_SHOW khong tinh. Con lai = tong - da dung - da dat (so buoi con dat duoc).
     const [items] = await db.query(
-      `SELECT ctdh_id, donhang_id, dichvu_id, goi_id, ten_hang_muc, don_gia, tong_so_buoi,
-              thoi_luong, thoi_han_ngay, ngay_kich_hoat, ngay_het_han
-         FROM ct_donhang
-        WHERE donhang_id IN (?)
-        ORDER BY ctdh_id`,
+      `SELECT c.ctdh_id, c.donhang_id, c.dichvu_id, s.ten_dich_vu, c.goi_id, c.ten_hang_muc, c.don_gia, c.tong_so_buoi,
+              c.thoi_luong, c.thoi_han_ngay, c.ngay_kich_hoat, c.ngay_het_han,
+              COALESCE(SUM(l.trang_thai = 'COMPLETED'), 0) AS so_buoi_da_dung,
+              COALESCE(SUM(l.trang_thai IN ('BOOKED', 'CHECKED_IN', 'IN_SERVICE')), 0) AS so_buoi_da_dat
+         FROM ct_donhang c
+         JOIN dichvu s ON s.dichvu_id = c.dichvu_id
+         LEFT JOIN lichhen l ON l.ctdh_id = c.ctdh_id
+        WHERE c.donhang_id IN (?)
+        GROUP BY c.ctdh_id
+        ORDER BY c.ctdh_id`,
       [donhangIds],
     );
-    return items;
+    return items.map(item => {
+      const used = Number(item.so_buoi_da_dung), booked = Number(item.so_buoi_da_dat);
+      return { ...item, so_buoi_da_dung: used, so_buoi_da_dat: booked, so_buoi_con_lai: Math.max(0, item.tong_so_buoi - used - booked) };
+    });
   },
 
   // ---------- Doi trang thai (goi trong transaction) ----------

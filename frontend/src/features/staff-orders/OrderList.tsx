@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
 import { Button } from '@astryxdesign/core/Button';
 import { Icon } from '@astryxdesign/core/Icon';
@@ -6,11 +6,10 @@ import { Stack } from '@astryxdesign/core/Stack';
 import { Plus, Search } from 'lucide-react';
 import { OrderFilters, OrderLoadError, OrderLoading, OrderPagination } from '../orders/OrderControls';
 import { displayOrderCode, formatOrderDate, formatOrderPrice } from '../orders/orderPresentation';
-import { ordersApi, orderStatusLabels, paymentMethodLabels } from '../orders/orders.api';
+import { normalizeOrderSearch, ordersApi, orderStatusLabels, paymentMethodLabels } from '../orders/orders.api';
 import type { Order, OrderStatus } from '../orders/orders.api';
 import { useOrderList } from '../orders/useOrderList';
 import { useOrderResource } from '../orders/useOrderResource';
-import { filterOrderPage } from './orders';
 import { createStaffOrderPath, staffOrderPath } from './routes';
 
 const badgeVariants = { PENDING: 'warning', CONFIRMED: 'success', CANCELLED: 'error' } as const;
@@ -31,30 +30,36 @@ function OrderPaymentMethod({ order }: { order: Order }) {
 }
 
 export function OrderList() {
-  const { state, retry, filters, changeFilters, invalidDates, setPage } = useOrderList('staff');
+  const { state, retry, filters, changeFilters, invalidDates, setPage, search, changeSearch } = useOrderList('staff');
   const [query, setQuery] = useState('');
-  const results = state.status === 'ready' ? filterOrderPage(state.data.items, query) : [];
+  const term = normalizeOrderSearch(query);
+
+  useEffect(() => {
+    if (term === search) return;
+    const timer = window.setTimeout(() => changeSearch(term), 350);
+    return () => window.clearTimeout(timer);
+  }, [term, search, changeSearch]);
 
   return (
     <>
       <Stack direction="horizontal" className="staff-toolbar">
         <label className="staff-search">
-          <span className="admin-sr-only">Tìm mã đơn hoặc tên khách trong trang hiện tại</span>
+          <span className="admin-sr-only">Tìm đơn theo mã đơn, tên khách, email hoặc số điện thoại</span>
           <Search size={18} aria-hidden="true" />
-          <input type="search" placeholder="Tìm mã đơn hoặc tên khách trong trang này" value={query} onChange={event => setQuery(event.target.value)} />
+          <input type="search" placeholder="Mã đơn, tên khách, email hoặc SĐT" maxLength={100} value={query} onChange={event => setQuery(event.target.value)} />
         </label>
         <Button className="staff-primary" variant="primary" href={createStaffOrderPath} label="Lập đơn bán gói" icon={<Icon icon={Plus} size="sm" />} />
       </Stack>
       <OrderFilters value={filters} onChange={changeFilters} />
       {invalidDates ? <p role="alert">Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>
-        : state.status === 'loading' ? <section className="staff-panel"><OrderLoading label="Đang tải đơn hàng…" /></section>
+        : term !== search || state.status === 'loading' ? <section className="staff-panel"><OrderLoading label="Đang tải đơn hàng…" /></section>
         : state.status === 'error' ? <section className="staff-panel"><OrderLoadError error={state.error} onRetry={retry} buttonClass="staff-secondary" /></section>
         : <>
           <section className="staff-panel staff-order-table" aria-label="Danh sách đơn hàng">
             <p className="staff-list-count" role="status">
-              {state.data.total} đơn hàng{query.trim() && ` · ${results.length} kết quả trên trang này`}
+              {state.data.total} đơn hàng
             </p>
-            {results.length > 0 ? (
+            {state.data.items.length > 0 ? (
               <table className="admin-table" role="table" aria-label="Đơn hàng">
                 <thead role="rowgroup"><tr role="row">
                   <th role="columnheader" scope="col">Mã đơn</th>
@@ -66,7 +71,7 @@ export function OrderList() {
                   <th role="columnheader" scope="col">Thao tác</th>
                 </tr></thead>
                 <tbody role="rowgroup">
-                  {results.map(order => (
+                  {state.data.items.map(order => (
                     <tr key={order.id} role="row">
                       <td role="cell" data-label="Mã đơn"><strong>{displayOrderCode(order)}</strong></td>
                       <td role="cell" data-label="Khách hàng">{order.customer.name}</td>
@@ -86,7 +91,7 @@ export function OrderList() {
                   ))}
                 </tbody>
               </table>
-            ) : <p className="staff-empty">{state.data.items.length ? 'Không tìm thấy đơn phù hợp trên trang này.' : 'Không có đơn hàng phù hợp.'}</p>}
+            ) : <p className="staff-empty">Không có đơn hàng phù hợp.</p>}
           </section>
           <OrderPagination {...state.data} onPage={setPage} buttonClass="staff-secondary" label="Trang đơn hàng" />
         </>}

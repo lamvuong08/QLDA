@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiError } from '../src/services/apiClient.ts';
-import { canCreatePackageOrder, createCounterPayment, filterOrderPage } from '../src/features/staff-orders/orders.ts';
+import { canCreatePackageOrder, createCounterPayment } from '../src/features/staff-orders/orders.ts';
 import { createStaffOrderPath, matchStaffOrders, staffOrderPath, staffOrdersPath } from '../src/features/staff-orders/routes.ts';
 import { loginDestination } from '../src/features/auth/authorization.ts';
 
@@ -17,17 +17,6 @@ test('package creation requires a real numeric customer and package selection', 
   }
   assert.equal(canCreatePackageOrder(customer, null), false);
   assert.equal(canCreatePackageOrder(customer, { ...selected, id: 'an-nhien' }), false);
-});
-
-test('search only matches orders on the loaded page by real code or accent-insensitive customer name', () => {
-  const second = { ...order, id: 13, code: 'DH-0002', customer: { ...customer, name: 'Đặng Hoa' } };
-  assert.deepEqual(filterOrderPage([order, second], ' NGUYEN AN '), [order]);
-  assert.deepEqual(filterOrderPage([order, second], 'dh-0002'), [second]);
-  assert.deepEqual(filterOrderPage([order], 'dang hoa'), []);
-  assert.deepEqual(filterOrderPage([order, second], ' '), [order, second]);
-  const booking = { ...second, code: 'DH-B-bookingFixture' };
-  assert.deepEqual(filterOrderPage([order, booking], 'dh-b-000013'), [booking]);
-  assert.deepEqual(filterOrderPage([order, booking], 'dh-b-bookingfixture'), [booking]);
 });
 
 test('closed and already recorded orders cannot be paid; pending submission deduplicates even with a stale caller', async () => {

@@ -18,6 +18,10 @@ export function OrderItems({ items, compact = false }: { items: OrderItem[]; com
             <p>Đơn giá {formatOrderPrice(item.unitPrice)} · Thành tiền {formatOrderPrice(item.unitPrice)}</p>
           </>
         )}
+        {item.packageId !== null && item.serviceName && <p>Dịch vụ {item.serviceName}</p>}
+        {item.packageId !== null && item.activatedAt && item.progress && (
+          <p>Đã sử dụng {item.progress.usedSessions} buổi · Đã đặt {item.progress.bookedSessions} buổi · Còn có thể đặt {item.progress.remainingSessions} buổi</p>
+        )}
         {item.packageId !== null && item.activatedAt && <p>Kích hoạt <time dateTime={item.activatedAt}>{formatOrderDate(item.activatedAt)}</time></p>}
         {item.packageId !== null && item.expiresAt && <p>Hết hạn <time dateTime={item.expiresAt}>{formatOrderDate(item.expiresAt)}</time></p>}
       </li>

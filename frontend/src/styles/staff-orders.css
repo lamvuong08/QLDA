@@ -90,7 +90,7 @@
 .staff-choice-copy, .staff-customer-option { display: grid; gap: .25rem; min-width: 0; }
 .staff-choice-copy { flex: 1; }
 .staff-choice-copy > span, .staff-customer-option > span, .staff-selected-customer p { color: var(--spa-muted); font-size: var(--spa-font-xs); overflow-wrap: anywhere; }
-.staff-customer-results { display: grid; gap: .5rem; }
+.staff-customer-results { display: grid; gap: .5rem; margin-block-start: .75rem; }
 .staff-customer-option { width: 100%; color: var(--spa-ink); text-align: left; }
 .staff-selected-customer { justify-content: space-between; flex-wrap: wrap; }
 .staff-selected-customer p { margin: .25rem 0 0; }

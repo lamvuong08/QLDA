@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../services/apiClient';
 
 type LoadState<T> = { status: 'loading' } | { status: 'ready'; data: T } | { status: 'error'; error: unknown };
-type Load<T> = (isActive: () => boolean) => Promise<T>;
+type Load<T> = (isActive: () => boolean, signal: AbortSignal) => Promise<T>;
 
 export function useOrderResource<T>(load: Load<T> | null) {
   const [attempt, setAttempt] = useState(0);
@@ -12,15 +12,16 @@ export function useOrderResource<T>(load: Load<T> | null) {
 
   useEffect(() => {
     if (!load) return;
-    let active = true;
-    load(() => active).then(data => {
-      if (active) setResult({ load, attempt, state: { status: 'ready', data } });
+    const controller = new AbortController();
+    const { signal } = controller;
+    load(() => !signal.aborted, signal).then(data => {
+      if (!signal.aborted) setResult({ load, attempt, state: { status: 'ready', data } });
     }).catch(error => {
-      if (!active) return;
+      if (signal.aborted) return;
       if (error instanceof ApiError && error.status === 401) unauthorized();
       setResult({ load, attempt, state: { status: 'error', error } });
     });
-    return () => { active = false; };
+    return () => controller.abort();
   }, [load, attempt, unauthorized]);
 
   useEffect(() => {

@@ -58,7 +58,12 @@ export const listMyOrdersQuery = z.strictObject(orderFilters).refine(
   ({ tu_ngay, den_ngay }) => !tu_ngay || !den_ngay || tu_ngay <= den_ngay,
 );
 
-// QLDA-51: danh sach cho STAFF/ADMIN. Strict nhu /my: tham so la, mang hoac lap lai -> 400.
-export const listOrdersQuery = z.strictObject({ ...orderFilters, user_id: queryInteger(maxInt).optional() }).refine(
+const search = z.string().trim().transform(s => s.replace(/\s+/g, ' ')).pipe(z.string().max(100));
+
+// QLDA-51: danh sach cho STAFF/ADMIN. Strict nhu /my: tham so la, mang hoac lap lai -> 400. QLDA-52 them search.
+export const listOrdersQuery = z.strictObject({ ...orderFilters, user_id: queryInteger(maxInt).optional(), search: search.optional() }).refine(
   ({ tu_ngay, den_ngay }) => !tu_ngay || !den_ngay || tu_ngay <= den_ngay,
 );
+
+// QLDA-52: quay tim khach de lap don ban goi.
+export const customerSearchQuery = z.strictObject({ search: z.string().trim().max(100).optional(), limit: queryInteger(50).default(20) });

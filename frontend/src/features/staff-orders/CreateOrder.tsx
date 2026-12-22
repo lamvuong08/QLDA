@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
@@ -8,15 +8,19 @@ import { ApiError } from '../../services/apiClient';
 import { OrderLoadError, OrderLoading, OrderPagination } from '../orders/OrderControls';
 import { formatOrderPrice, orderErrorMessage } from '../orders/orderPresentation';
 import { ordersApi } from '../orders/orders.api';
-import type { SellablePackage } from '../orders/orders.api';
+import type { OrderCustomer, SellablePackage } from '../orders/orders.api';
 import { useOrderResource } from '../orders/useOrderResource';
 import { canCreatePackageOrder } from './orders';
-import type { CounterCustomer } from './orders';
 import { staffOrderPath, staffOrdersPath } from './routes';
 
-export function CreateOrder({ customer = null }: { customer?: CounterCustomer | null }) {
+export function CreateOrder() {
   const { unauthorized } = useAuth();
   const submitting = useRef(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const changeCustomerRef = useRef<HTMLButtonElement>(null);
+  const [customer, setCustomer] = useState<OrderCustomer | null>(null);
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SellablePackage | null>(null);
   const [page, setPage] = useState(1);
   const [pending, setPending] = useState(false);
@@ -24,7 +28,17 @@ export function CreateOrder({ customer = null }: { customer?: CounterCustomer | 
   const [error, setError] = useState('');
   const load = useCallback(() => ordersApi.sellablePackages(page), [page]);
   const { state, retry } = useOrderResource(load);
+  const term = query.trim();
+  const searchCustomers = useCallback((_: () => boolean, signal: AbortSignal) =>
+    ordersApi.searchCustomers(search, signal), [search]);
+  const customers = useOrderResource(!customer && term && term === search ? searchCustomers : null);
   const canSubmit = canCreatePackageOrder(customer, selected);
+
+  useEffect(() => {
+    if (customer || term === search) return;
+    const timer = window.setTimeout(() => setSearch(term), 350);
+    return () => window.clearTimeout(timer);
+  }, [customer, term, search]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,13 +69,36 @@ export function CreateOrder({ customer = null }: { customer?: CounterCustomer | 
         <section className="staff-panel" aria-labelledby="staff-customer-heading">
           <Heading level={2} id="staff-customer-heading">Khách hàng</Heading>
           {customer ? (
-            <p><strong>{customer.name}</strong> · {customer.email}{customer.phone && ` · ${customer.phone}`}</p>
+            <div className="staff-selected-customer">
+              <div><strong>{customer.name}</strong><p>{customer.email}{customer.phone && ` · ${customer.phone}`}</p></div>
+              <Button ref={changeCustomerRef} className="staff-secondary" label="Đổi khách hàng" isDisabled={pending || needsOrderCheck}
+                onClick={() => {
+                  setCustomer(null);
+                  setQuery('');
+                  setSearch('');
+                  setError('');
+                  requestAnimationFrame(() => searchRef.current?.focus());
+                }} />
+            </div>
           ) : (
             <>
               <label className="staff-field">Tìm khách hàng theo tên, email hoặc số điện thoại
-                <input type="search" disabled aria-describedby="staff-customer-unavailable" />
+                <input ref={searchRef} type="search" autoComplete="off" maxLength={100} value={query}
+                  onChange={event => setQuery(event.target.value)} />
               </label>
-              <p id="staff-customer-unavailable">Tra cứu khách hàng chưa khả dụng cho nhân viên. Cần chọn được khách hàng hợp lệ để lập đơn.</p>
+              {term && <div className="staff-customer-results" aria-label="Kết quả tìm khách hàng" aria-busy={customers.state.status === 'loading'}>
+                {customers.state.status === 'loading' && <OrderLoading label="Đang tìm khách hàng…" />}
+                {customers.state.status === 'error' && <OrderLoadError error={customers.state.error} buttonClass="staff-secondary" onRetry={customers.retry} />}
+                {customers.state.status === 'ready' && (customers.state.data.length
+                  ? customers.state.data.map(item => <button className="staff-customer-option" type="button" key={item.id} onClick={() => {
+                    setCustomer(item);
+                    setError('');
+                    requestAnimationFrame(() => changeCustomerRef.current?.focus());
+                  }}>
+                    <strong>{item.name}</strong><span>{item.email}{item.phone && ` · ${item.phone}`}</span>
+                  </button>)
+                  : <p className="staff-empty" role="status">Không tìm thấy khách hàng đang hoạt động phù hợp.</p>)}
+              </div>}
             </>
           )}
         </section>

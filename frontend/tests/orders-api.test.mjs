@@ -38,11 +38,13 @@ test('Staff lists the requested page with server filters, then reads payment inf
     if (url.pathname === '/api/orders/12') return success({ ...confirmed, thanh_toan: payment('TRANSFER') });
     assert.equal(url.pathname, '/api/orders');
     assert.deepEqual(Object.fromEntries(url.searchParams), {
-      page: '2', limit: '10', trang_thai: 'CONFIRMED', tu_ngay: '2026-12-01', den_ngay: '2026-12-31',
+      page: '2', limit: '10', trang_thai: 'CONFIRMED', tu_ngay: '2026-12-01', den_ngay: '2026-12-31', search: 'Nguyễn An', user_id: '7',
     });
     return success({ items: [confirmed], page: 2, limit: 10, total: 11 });
   });
-  const { items: [order], ...page } = await api.list('staff', { page: 2, status: 'CONFIRMED', from: '2026-12-01', to: '2026-12-31' });
+  const { items: [order], ...page } = await api.list('staff', {
+    page: 2, status: 'CONFIRMED', from: '2026-12-01', to: '2026-12-31', search: '  Nguyễn   An ', customerId: 7,
+  });
   assert.deepEqual(page, { page: 2, limit: 10, total: 11 });
   assert.equal(order.id, 12);
   assert.equal(order.code, 'DH-TEST-12');
@@ -56,6 +58,19 @@ test('Staff lists the requested page with server filters, then reads payment inf
   assert.deepEqual(detail.payment, { method: 'TRANSFER', paidAt: '2026-12-16T09:05:00+07:00' });
   assert.equal(detail.items[0].expiresAt, '2027-03-16T09:05:00+07:00');
   assert.equal('emailResult' in detail, false);
+});
+
+test('customer lookup sends the entered search and maps only contact fields', async () => {
+  const api = mockApi(async (raw, { credentials, headers }) => {
+    const url = new URL(raw);
+    assert.equal(url.pathname, '/api/orders/customers');
+    assert.deepEqual(Object.fromEntries(url.searchParams), { limit: '20', search: 'an@example.test' });
+    assert.equal(credentials, 'include');
+    assert.equal(headers['X-CSRF-Token'], undefined);
+    return success([{ ...pending.khach_hang, role: 'CUSTOMER' }]);
+  });
+  assert.deepEqual(await api.searchCustomers(' an@example.test '), [{ id: 7, name: 'Nguyễn An', email: 'an@example.test', phone: null }]);
+  await assert.rejects(mockApi(async () => success([{ ...pending.khach_hang, user_id: 0 }])).searchCustomers('An'), { code: 'INVALID_RESPONSE' });
 });
 
 test('sellable packages use public catalog pagination and numeric IDs', async () => {
@@ -122,7 +137,7 @@ test('Customer history uses only /orders/my and preserves empty pages; details g
     assert.deepEqual(Object.fromEntries(url.searchParams), { page: '1', limit: '10', trang_thai: 'CANCELLED' });
     return success({ items: [], page: 1, limit: 10, total: 0 });
   });
-  const empty = await api.list('customer', { page: 1, status: 'CANCELLED', user_id: 8 });
+  const empty = await api.list('customer', { page: 1, status: 'CANCELLED', customerId: 8, search: 'An' });
   assert.deepEqual(empty, { items: [], page: 1, limit: 10, total: 0 });
   const detail = await api.detail(orderIdFromPath('12'));
   assert.equal(detail.customer.id, 7);
@@ -144,14 +159,26 @@ test('purchased packages cross history pages using line IDs, skip service-only i
       ...Array.from({ length: 49 }, (_, index) => ({
         ...confirmed, donhang_id: 100 + index, chi_tiet: [{ ...item, ctdh_id: 100 + index, goi_id: null, tong_so_buoi: 1 }],
       })),
-    ] : [{ ...confirmed, donhang_id: 13, chi_tiet: [{ ...confirmed.chi_tiet[0], ctdh_id: 42 }] }];
+    ] : [{ ...confirmed, donhang_id: 13, chi_tiet: [{
+      ...confirmed.chi_tiet[0], ctdh_id: 42, ten_dich_vu: 'Massage', so_buoi_da_dung: 0, so_buoi_da_dat: 2, so_buoi_con_lai: 3,
+    }] }];
     return success({ items: orders, page, limit: 50, total: 51 });
   });
   const result = await api.purchasedPackages(() => true);
   assert.deepEqual(pages, [1, 2]);
   assert.deepEqual(result.map(({ orderId, item }) => [orderId, item.id, item.packageId, item.totalSessions]), [[12, 41, 9, 5], [13, 42, 9, 5]]);
-  assert.equal('usedSessions' in result[0].item, false);
-  assert.equal('remainingSessions' in result[0].item, false);
+  assert.equal(result[0].item.progress, null);
+  assert.equal(result[0].item.serviceName, null);
+  assert.equal(result[1].item.serviceName, 'Massage');
+  assert.deepEqual(result[1].item.progress, { usedSessions: 0, bookedSessions: 2, remainingSessions: 3 });
+});
+
+test('detail keeps missing session counts unknown and rejects a negative count', async () => {
+  const read = patch => mockApi(async () => success({
+    ...confirmed, thanh_toan: payment('CASH'), chi_tiet: [{ ...item, ...patch }],
+  })).detail(12);
+  assert.equal((await read({ so_buoi_da_dung: 2, so_buoi_da_dat: 1 })).items[0].progress, null);
+  await assert.rejects(read({ so_buoi_da_dung: -1, so_buoi_da_dat: 1, so_buoi_con_lai: 5 }), { code: 'INVALID_RESPONSE' });
 });
 
 test('HTTP 400/401/403/404/409/500, network and timeout remain distinguishable and messages are sanitized', async () => {

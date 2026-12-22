@@ -1,21 +1,8 @@
 import { ApiError } from '../../services/apiClient.ts';
-import { displayOrderCode } from '../orders/orderPresentation.ts';
 import { isOrderId, ordersApi } from '../orders/orders.api.ts';
-import type { Order, OrderDetail, PaymentMethod, PaymentResult, SellablePackage } from '../orders/orders.api.ts';
+import type { OrderCustomer, OrderDetail, PaymentMethod, PaymentResult, SellablePackage } from '../orders/orders.api.ts';
 
-export type CounterCustomer = Order['customer'];
-
-function searchText(value: string) {
-  return value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').trim();
-}
-
-export function filterOrderPage(orders: Order[], query: string) {
-  const needle = searchText(query);
-  return orders.filter(order => [order.code, displayOrderCode(order), order.customer.name]
-    .some(value => searchText(value).includes(needle)));
-}
-
-export function canCreatePackageOrder(customer: CounterCustomer | null, selected: SellablePackage | null) {
+export function canCreatePackageOrder(customer: OrderCustomer | null, selected: SellablePackage | null) {
   return isOrderId(customer?.id) && isOrderId(selected?.id);
 }
 

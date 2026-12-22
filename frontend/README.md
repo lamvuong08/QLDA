@@ -119,9 +119,17 @@ Luồng đặt lịch dịch vụ lẻ gọi API thật của QLDA-30 theo [cont
 ## Staff bán gói và ghi nhận thanh toán tại quầy (QLDA-44)
 
 - Nhân viên đăng nhập vào `/nhan-vien` rồi chọn **Đơn hàng**. Các route bán gói thuộc `/nhan-vien/don-hang` và dùng `ProtectedRoute` với vai trò `STAFF`. Xác thực và đăng xuất dùng luồng hiện có.
-- Luồng minh họa gồm danh sách đơn, lập đơn, chi tiết đơn, xác nhận thu tiền và kết quả. Đơn mới chờ thanh toán. Nhân viên chọn Tiền mặt hoặc Chuyển khoản tại quầy rồi xác nhận đã nhận đủ tiền. Kết quả ghi nhận đơn đã thanh toán và gói đã kích hoạt.
-- `src/features/staff-orders/mockOrders.ts` đọc, lập đơn và ghi nhận thanh toán bằng dữ liệu hư cấu trong `sessionStorage`, theo tài khoản Staff và tab hiện tại. Giá và số buổi lấy từ danh mục gói dùng chung với Customer rồi lưu theo đơn. Phiên xác thực tiếp tục do `AuthProvider` quản lý.
-- Khi tích hợp API, thay lớp đọc và ghi trong `mockOrders.ts` và nguồn tìm khách hàng. Backend khi đó cần xác nhận giá, quyền Staff, số tiền và chống ghi nhận trùng. Điều hướng và các màn hình dùng lại được với dữ liệu trả về.
+- **QLDA-52** dùng API client chung `src/features/orders/orders.api.ts`. Xem [OpenAPI đơn hàng](../docs/03-design/api/orders.openapi.yaml).
+  - Danh sách dùng `GET /api/orders` để tìm theo mã đơn, tên, email hoặc số điện thoại, kết hợp bộ lọc trạng thái và ngày cùng phân trang trên máy chủ.
+  - Lập đơn: tìm khách qua `GET /api/orders/customers`, gói đang bán qua `GET /api/packages`, lập đơn `POST /api/orders/packages` (giá lấy lại ở server).
+  - Thu tiền qua `POST /api/orders/:id/confirm-payment`. Màn hình kết quả hiển thị tình trạng email xác nhận do API trả về.
+  - Trạng thái `CONFIRMED` hiển thị là “Đã thanh toán”. URL dùng `donhang_id` và màn hình hiển thị mã đơn.
+
+## Khách xem đơn và theo dõi số buổi (QLDA-45 + QLDA-52)
+
+- `/don-hang` dùng `GET /api/orders/my` để lọc và phân trang đơn của khách đang đăng nhập. `/don-hang/:id` dùng `GET /api/orders/:id`. API trả 404 với đơn của khách khác.
+- Lịch sử hiển thị cả đơn gói và đơn dịch vụ lẻ. Thẻ liệu trình của gói đã thanh toán lấy tên dịch vụ, tổng số buổi, số đã sử dụng, số đã đặt, số còn có thể đặt và hạn sử dụng từ API.
+- API đặt lịch QLDA-30 hiện tạo đơn dịch vụ lẻ. Việc đặt buổi từ một gói đã mua chưa được tích hợp.
 
 ## Cấu trúc dự kiến
 

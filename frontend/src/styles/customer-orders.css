@@ -54,6 +54,7 @@
 .customer-treatment-card { scroll-margin-block-start: 1.25rem; }
 .customer-treatment-card:focus-visible { outline: 2px solid var(--spa-green); outline-offset: 2px; }
 .customer-treatment-used { color: var(--spa-green); font-size: 1.5rem; font-weight: 600; line-height: 1.2; }
+.customer-treatment-progress { inline-size: 100%; accent-color: var(--spa-green); }
 .home-page .customer-order-history-title { font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
 .home-page .customer-order-section-title { font-size: var(--spa-font-md); font-weight: 600; line-height: 1.4; }
 .customer-packages-empty { gap: .375rem; }
