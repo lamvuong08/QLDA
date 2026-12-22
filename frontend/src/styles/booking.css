@@ -81,6 +81,9 @@
   .booking-stepper li:not(:last-child)::after { top: 1rem; width: calc(100% - 2.5rem); right: calc(-50% + 1.25rem); }
   .booking-selected-service, .booking-date-picker, .booking-time-picker, .booking-summary { padding: 1rem; }
   .booking-service-thumbnail { width: 4.5rem; height: 4.5rem; }
+  .booking-service-copy { overflow-wrap: anywhere; }
+  .booking-service-field select { font-size: 1rem; }
+  .booking-time-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.25rem), 1fr)); }
   .booking-selected-service > .booking-service-copy { flex: 1; }
   .home-page.booking-page .booking-selected-service .booking-card-title { font-size: 1.125rem; }
   .booking-summary-content { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
@@ -136,7 +139,7 @@
 }
 
 @media (max-width: 42rem) {
-  .home-page.booking-page { padding: 1.25rem 1rem 0; gap: .75rem; min-height: 64rem; }
+  .home-page.booking-page { padding: 1.25rem 1rem 0; gap: .75rem; }
   .booking-main { gap: .75rem; padding-bottom: 1.5rem; }
   .booking-heading { gap: .75rem; }
   .home-page.booking-page .booking-title, .home-page.booking-page .booking-title .astryx-text { font-size: 1.75rem; line-height: 2.125rem; }
@@ -153,6 +156,10 @@
   .home-page.booking-page .booking-success-title { font-size: 1.5rem; line-height: 1.8125rem; }
   .home-page.booking-page .booking-conflict-title { font-size: 1.25rem; line-height: 1.5rem; }
   .booking-result-card .spa-button { align-self: stretch; width: 100%; }
+}
+
+@media (max-width: 26rem) {
+  .booking-date-picker { padding-inline: .625rem; }
 }
 
 
