@@ -1,3 +1,4 @@
+import { createChatRuntime } from './modules/faq/runtime.js';
 import { loadEnv } from './config/env.js';
 import { createPool } from './config/database.js';
 import { createMailer } from './services/mail.service.js';
@@ -11,7 +12,8 @@ try {
   mailer = createMailer(config);
   await pool.execute('SELECT user_id FROM `user` LIMIT 0');
   await pool.execute('SELECT hoso_id FROM hoso LIMIT 0');
-  const app = createApp({ config, pool, mailer });
+  const runtime = await createChatRuntime({ pool, database: config.db.database });
+  const app = createApp({ config, pool, mailer, ...runtime });
   // QLDA-31: background reminder worker, only when REMINDERS_ENABLED=true.
   reminders = createReminderWorkerFromConfig({ config, pool });
   server = app.listen(config.port, () => {

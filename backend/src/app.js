@@ -1,3 +1,5 @@
+import { createControls } from './modules/faq/controls.js';
+import { createChatbotAdminRoutes } from './modules/faq/chatbot-admin.routes.js';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -30,6 +32,8 @@ export function createApp({
   catalogRepository = createCatalogRepository(pool),
   catalogAdminRepository = createCatalogAdminRepository(pool),
   adminRepository = createAdminRepository(pool),
+  chatbotControls = createControls(pool, config.db?.database),
+  chatbotAdminService,
   adminHash,
   testRoutes,
   appointmentClock,
@@ -58,6 +62,7 @@ export function createApp({
   app.use('/api', createAuthRoutes({ controllers: createControllers(auth, users, cookies), authenticate, config, cookies }));
   app.use('/api', createCatalogRoutes(catalogRepository, config));
   app.use('/api/admin', createCatalogAdminRoutes({ repository: catalogAdminRepository, authenticate }));
+  app.use('/api/admin', createChatbotAdminRoutes({ pool, authenticate, controls: chatbotControls, service: chatbotAdminService }));
   app.use('/api/admin/users', createAdminRoutes({ repository: adminRepository, authenticate, hash: adminHash }));
   app.use('/api', createAppointmentsRoutes({ pool, authenticate, config, clock: appointmentClock }));
   app.use('/api/orders', createOrdersRoutes({ pool, authenticate, mailer }));
