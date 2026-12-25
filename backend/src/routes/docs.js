@@ -26,7 +26,7 @@ export function createDocsRouter() {
   for (const file of ['swagger-ui.css', 'swagger-ui-bundle.js', 'swagger-ui-standalone-preset.js']) {
     router.get('/' + file, (_req, res) => res.sendFile(join(assets, file)));
   }
-  for (const file of ['account.openapi.json', 'service-catalog.openapi.json', 'appointments.openapi.json', 'orders.openapi.yaml']) {
+  for (const file of ['account.openapi.json', 'service-catalog.openapi.json', 'appointments.openapi.json', 'orders.openapi.yaml', 'chatbot-admin.openapi.json']) {
     router.get('/' + file, (_req, res) => res.sendFile(join(docs, file)));
   }
   router.get('/init.js', (_req, res) => res.type('js').send(`SwaggerUIBundle({
@@ -35,6 +35,7 @@ export function createDocsRouter() {
     { url: '/api/docs/account.openapi.json', name: 'Tài khoản và phân quyền' },
     { url: '/api/docs/service-catalog.openapi.json', name: 'Danh mục, dịch vụ và gói' },
     { url: '/api/docs/appointments.openapi.json', name: 'Khung giờ và lịch hẹn' },
+    { url: '/api/docs/chatbot-admin.openapi.json', name: 'Quản trị chatbot' },
     { url: '/api/docs/orders.openapi.yaml', name: 'Đơn hàng của khách' }
   ],
   presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],

@@ -1,3 +1,4 @@
+import { createChatRuntime } from '../src/modules/faq/runtime.js';
 import { loadTestConfig } from './test-database.js';
 import { createPool } from '../src/config/database.js';
 import { writeRequestLog } from '../src/middlewares/requestLogger.js';
@@ -10,7 +11,8 @@ try {
   pool = createPool(config);
   await pool.execute('SELECT user_id FROM `user` LIMIT 0');
   mailer = createMailer(config);
-  server = createApp({ config, pool, mailer, logRequest: writeRequestLog }).listen(config.port, 'localhost', () => console.log(`Backend TEST: http://localhost:${config.port} | schema ${config.db.database}`));
+  const runtime = await createChatRuntime({ pool, database: config.db.database });
+  server = createApp({ config, pool, mailer, ...runtime, logRequest: writeRequestLog }).listen(config.port, 'localhost', () => console.log(`Backend TEST: http://localhost:${config.port} | schema ${config.db.database}`));
   server.on('error', async error => { console.error(error.code === 'EADDRINUSE' ? 'Port test đang được sử dụng' : 'Không thể mở backend test'); await pool.end(); mailer.close(); process.exitCode = 1; });
   const stop = () => server.close(async () => { await pool.end(); mailer.close(); });
   process.once('SIGINT', stop); process.once('SIGTERM', stop);

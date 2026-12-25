@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import mysql from 'mysql2/promise';
 import { catalogStatements, checksum, createBaseline, readBaseline, useDatabase, validateTarget, verifyBaseline } from './database-baseline.js';
@@ -71,6 +72,10 @@ export async function runDatabaseCommand(config, command, { allowMain = false, a
           applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB`, [metadata]);
         await connection.query('INSERT INTO ??.schema_migrations (version, checksum) VALUES (?, ?)', [metadata, baselineVersion, hash]);
+      }
+      const chatbotSql = await readFile(new URL('../../database/migrations/002-chatbot-meta.sql', import.meta.url), 'utf8');
+      for (const statement of chatbotSql.split(';').map(part => part.trim()).filter(Boolean)) {
+        await connection.query(statement, [metadata]);
       }
       if (!localSetup) return { schema: name, version: baselineVersion, applied: !ledger.length, tables: 14 };
     }
