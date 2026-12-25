@@ -180,7 +180,7 @@ function Widget({ chat, contact }: { chat: NonNullable<ReturnType<typeof useChat
                   {message.sender === 'user' ? message.text : message.reply.text}</Text>
                 {message.sender === 'assistant' && <>
                   {message.reply.services?.map(service => <article key={service.id} className="spa-chat-service">
-                    <img src={serviceImage(service)} alt="" width="56" height="56" loading="lazy" />
+                    <img src={serviceImage({ categoryLabel: service.categoryLabel, imageUrl: null })} alt="" width="56" height="56" loading="lazy" />
                     <Stack className="spa-chat-service-information">
                       <Text className="spa-chat-service-title">{service.title}</Text>
                       <Text>{service.price} · {service.duration} phút</Text>
@@ -190,13 +190,22 @@ function Widget({ chat, contact }: { chat: NonNullable<ReturnType<typeof useChat
                       <ChatLink action={{ kind: 'booking', id: service.id }} onClick={follow} />
                     </Stack>
                   </article>)}
-                  {(message.reply.actions || message.retry || message.reply.kind === 'outside') && <Stack className="spa-chat-actions">
+                  {message.reply.packages?.map(item => <article key={`package-${item.id}`} className="spa-chat-service">
+                    <Stack className="spa-chat-service-information">
+                      <Text className="spa-chat-service-title">{item.title}</Text>
+                      <Text>{item.price} · {item.sessions} buổi{item.validityDays === null ? '' : ` · ${item.validityDays} ngày`}</Text>
+                    </Stack>
+                    <Stack className="spa-chat-actions">
+                      <ChatLink action={{ kind: 'package', id: item.id }} onClick={follow} />
+                    </Stack>
+                  </article>)}
+                  {(message.reply.actions || message.retry || message.reply.kind === 'outside' || message.reply.kind === 'handoff') && <Stack className="spa-chat-actions">
                     {message.reply.actions?.map((action, position) => <ChatLink key={position} action={action} onClick={follow} />)}
                     {message.retry && index === messages.length - 1 && <Button className="spa-chat-action" label="Thử lại"
                       isDisabled={pending} onClick={() => { if (message.retry) send(message.retry, true); }} />}
-                    {(message.retry || message.reply.kind === 'outside') && contactHref &&
+                    {(message.retry || message.reply.kind === 'outside' || message.reply.kind === 'handoff') && contactHref &&
                       <Button className="spa-chat-action" label="Liên hệ nhân viên" href={contactHref} />}
-                    {message.reply.kind === 'outside' && !contactHref &&
+                    {(message.reply.kind === 'outside' || message.reply.kind === 'handoff') && !contactHref &&
                       <Button className="spa-chat-action" label="Câu hỏi thường gặp" href="/#ho-tro" onClick={follow} />}
                   </Stack>}
                 </>}

@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { chatIdentity, maxChatLength, replyError } from './chatbotModel';
-import type { ChatReply } from './chatbotModel';
-import { chatbotAvailable, getChatReply } from './chatbotService';
+import { chatIdentity, maxChatLength } from './chatbotModel';
+import type { ChatHistoryTurn, ChatReply } from './chatbotModel';
+import { chatErrorMessage, chatbotAvailable, getChatReply } from './chatbotService';
 
 export type ChatMessage = { time: Date } & (
   | { sender: 'user'; text: string }
@@ -55,10 +55,19 @@ function useConversation(identity: string | null, restoring: boolean) {
     setPending(true);
     setMessages(previous => retry ? previous.slice(0, -1) : [...previous, { sender: 'user', text, time: new Date() }]);
     try {
-      const reply = await getChatReply(text, controller.signal);
+      const history: ChatHistoryTurn[] = [];
+      for (let index = 0; index < messages.length; index++) {
+        const user = messages[index];
+        const assistant = messages[index + 1];
+        if (user.sender === 'user' && assistant?.sender === 'assistant' && !assistant.retry) {
+          history.push({ role: 'user', text: user.text }, { role: 'model', text: assistant.reply.text });
+          index++;
+        }
+      }
+      const reply = await getChatReply(text, history.slice(-8), controller.signal);
       if (!controller.signal.aborted) setMessages(previous => [...previous, { sender: 'assistant', reply, time: new Date() }]);
-    } catch {
-      if (!controller.signal.aborted) setMessages(previous => [...previous, { sender: 'assistant', reply: { text: replyError }, retry: text, time: new Date() }]);
+    } catch (error) {
+      if (!controller.signal.aborted) setMessages(previous => [...previous, { sender: 'assistant', reply: { text: chatErrorMessage(error) }, retry: text, time: new Date() }]);
     } finally {
       if (request.current === controller) {
         request.current = null;
