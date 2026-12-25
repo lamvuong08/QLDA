@@ -42,8 +42,9 @@ function parsePackage(value: unknown): ChatPackage {
 }
 
 export async function getChatReply(message: string, history: ChatHistoryTurn[], signal: AbortSignal, request: ApiRequest = apiRequest): Promise<ChatReply> {
+  const recentHistory = history.slice(-8).map(turn => ({ role: turn.role, text: turn.text.slice(0, 1000) }));
   const { body } = await request<ChatApiResponse>('/chat', {
-    method: 'POST', body: { message, ...(history.length ? { history: history.slice(-8) } : {}) }, signal,
+    method: 'POST', body: { message, ...(recentHistory.length ? { history: recentHistory } : {}) }, signal,
   });
   const data = record(body.data);
   if (!data || !['answer', 'outside', 'medical', 'handoff'].includes(String(data.kind))

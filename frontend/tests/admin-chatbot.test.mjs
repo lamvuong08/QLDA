@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { canAccess, loginDestination } from '../src/features/auth/authorization.ts';
 import { adminChatbotPath } from '../src/features/admin-chatbot/routes.ts';
-import { createAdminChatbotDemo } from '../src/features/admin-chatbot/adminChatbotService.ts';
+import { createAdminChatbotDemo } from '../src/features/admin-chatbot/adminChatbotDemo.ts';
 import { defaultFaqFilters, defaultLogFilters, filterFaqs, filterInteractions, paginate, validateFaq } from '../src/features/admin-chatbot/adminChatbot.ts';
 
 const now = () => Date.parse('2026-12-22T07:30:00Z');
