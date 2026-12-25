@@ -1,4 +1,3 @@
-import type { BookingService } from '../booking/booking.api.ts';
 import type { AuthSnapshot } from '../auth/auth.session.ts';
 
 export type ChatAction =
@@ -7,10 +6,16 @@ export type ChatAction =
 
 export type ChatReply = {
   text: string;
-  kind?: 'outside' | 'medical';
+  kind?: 'answer' | 'outside' | 'medical' | 'handoff';
   actions?: ChatAction[];
-  services?: BookingService[];
+  services?: ChatService[];
+  packages?: ChatPackage[];
 };
+
+export type ChatService = { id: string; title: string; categoryLabel: string; duration: number; price: string };
+export type ChatPackage = { id: string; title: string; price: string; sessions: number; validityDays: number | null };
+export type ChatTurn = { role: 'user' | 'model'; text: string };
+export type ChatHistoryTurn = ChatTurn;
 
 export const maxChatLength = 500;
 export const welcome = 'Xin chào! Mình là trợ lý tự động của An Mộc Spa. Mình có thể giúp bạn tìm hiểu dịch vụ, gói liệu trình, giá cả và hướng dẫn đặt lịch.';
