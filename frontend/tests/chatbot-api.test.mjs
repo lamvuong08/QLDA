@@ -69,7 +69,7 @@ test('optional null or missing catalog arrays render as empty results for every 
   assert.deepEqual(missingCatalog.packages, []);
 });
 
-test('chat history is capped at eight items and known API failures get safe retry copy', async () => {
+test('chat history is capped at eight items and 1000 characters and known API failures get safe retry copy', async () => {
   let payload;
   const request = createApiClient({
     baseUrl: 'http://localhost:5000/api',
@@ -79,9 +79,10 @@ test('chat history is capped at eight items and known API failures get safe retr
       return response({ success: true, message: 'Thành công', data: { kind: 'outside', answer: 'Chỉ hỗ trợ thông tin Spa.' } });
     },
   });
-  const history = Array.from({ length: 10 }, (_, index) => ({ role: index % 2 ? 'model' : 'user', text: `turn-${index}` }));
+  const history = Array.from({ length: 10 }, (_, index) => ({ role: index % 2 ? 'model' : 'user', text: index === 9 ? 'x'.repeat(1200) : `turn-${index}` }));
   await getChatReply('Thời tiết?', history, new AbortController().signal, request);
-  assert.deepEqual(payload.history, history.slice(-8));
+  assert.deepEqual(payload.history, history.slice(-8).map(turn => ({ ...turn, text: turn.text.slice(0, 1000) })));
+  assert.equal(payload.history.at(-1).text.length, 1000);
   assert.match(chatErrorMessage(new ApiError(429, 'RATE_LIMITED')), /chờ một chút/);
   assert.match(chatErrorMessage(new ApiError(503, 'CHATBOT_UNAVAILABLE')), /chưa thể phản hồi/);
   assert.match(chatErrorMessage(new ApiError(0, 'TIMEOUT')), /quá lâu/);

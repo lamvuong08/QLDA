@@ -1,6 +1,8 @@
 .admin-page .assistant-page-heading { align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .875rem 1.5rem; }
 .admin-page .assistant-page-description { color: var(--spa-muted); font-size: var(--spa-font-sm); line-height: 1.45; }
 .admin-page .assistant-status { align-items: center; gap: .625rem; min-height: 2.75rem; }
+.admin-page .assistant-usage { align-self: stretch; gap: .5rem; padding: .875rem 1rem; font-size: var(--spa-font-sm); }
+.admin-page .assistant-usage > .astryx-stack { align-items: flex-start; }
 .admin-page .assistant-status .astryx-badge[data-variant='success'] { background: var(--spa-sage); color: var(--spa-green); }
 .assistant-status .astryx-switch { background-color: var(--spa-muted); }
 .assistant-status .astryx-switch[data-checked='checked'] { background-color: var(--spa-green); }
