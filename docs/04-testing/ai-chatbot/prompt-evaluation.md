@@ -40,4 +40,5 @@ Một câu **đúng** khi đạt cả 4 tiêu chí đầu. Mục tiêu: ≥ 24/3
 
 | Phiên bản | Ngày | Thay đổi | Kết quả bộ 30 câu |
 |---|---|---|---|
-| 2026-12-23.1 | 23/12/2026 | Bản đầu: phạm vi, từ chối y khoa, chỉ dựa ngữ cảnh, chính sách cố định, đầu ra JSON | Chưa chạy (chờ QLDA-33 và bộ câu TV5) |
+| 2026-12-23.1 | 23/12/2026 | Bản đầu: phạm vi, từ chối y khoa, chỉ dựa ngữ cảnh, chính sách cố định, đầu ra JSON | Chạy thử 25/12 với `gemini-3.5-flash-lite`, FAQ nháp + catalog DEMO29: 9/9 câu đại diện đúng phân loại và dữ liệu, 0,9–4,0 s/câu. Lỗi văn phong: giá hiện dạng thô "200000.00 đ" |
+| 2026-12-25.1 | 25/12/2026 | Ngữ cảnh ghi giá theo kiểu Việt Nam ("200.000 đ") thay cho chuỗi DECIMAL | Chờ bộ 30 câu TV5 |

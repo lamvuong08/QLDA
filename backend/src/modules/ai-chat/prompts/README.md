@@ -12,7 +12,7 @@ Tối ưu qua log (1.12.2.1.1), PR review kỹ thuật TV4/TV2, nội dung TV1. 
 
 ## Trạng thái (QLDA-25)
 
-Đã có bản đầu `PROMPT_VERSION = 2026-12-23.1`:
+Phiên bản hiện tại `PROMPT_VERSION = 2026-12-25.1` (lịch sử: `docs/04-testing/ai-chatbot/prompt-evaluation.md`):
 
 - `system-prompt.md`, `grounding-rules.md`, `response-templates.md` (file này cùng thư mục).
 - Code dùng chung cho QLDA-33: `../prompt.js` (`buildChatPrompt`, `REPLY_SCHEMA`, `parseModelReply`), `../guard.js` (chuẩn hóa câu hỏi, chặn câu y khoa trước khi gọi mô hình), `../templates.js` (mẫu cố định).

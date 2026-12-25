@@ -6,7 +6,7 @@ import { REPLY_KINDS, SPA_NAME, TEMPLATES } from './templates.js';
  * `{ system, messages }` to Gemini (system instruction + contents), with REPLY_SCHEMA as the JSON schema.
  * Bump PROMPT_VERSION whenever a prompt file or this builder changes (logged with each answer).
  */
-export const PROMPT_VERSION = '2026-12-23.1';
+export const PROMPT_VERSION = '2026-12-25.1';
 export const LIMITS = Object.freeze({ faqs: 5, services: 8, packages: 5, faqChars: 600, historyTurns: 4, historyChars: 300 });
 
 const systemPrompt = readFileSync(new URL('./prompts/system-prompt.md', import.meta.url), 'utf8').replaceAll('{{SPA_NAME}}', SPA_NAME);
@@ -34,6 +34,13 @@ const clip = (value, max) => {
   const text = String(value ?? '').replace(/\s+/g, ' ').trim();
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 };
+/** DECIMAL string '200000.00' → '200.000 đ' (exact value, Vietnamese grouping; decimals kept only when non-zero). */
+export function formatMoney(value) {
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(String(value ?? '').trim());
+  if (!match) return `${String(value ?? '')} đ`;
+  const cents = (match[2] ?? '').replace(/0+$/, '');
+  return `${match[1].replace(/\B(?=(\d{3})+(?!\d))/g, '.')}${cents ? `,${cents}` : ''} đ`;
+}
 const positiveId = value => Number.isSafeInteger(Number(value)) && Number(value) > 0;
 // Data from the database is quoted as data: strip the markers this prompt uses for its own blocks.
 const safe = value => String(value ?? '').replace(/<<<|>>>|^#+\s/gm, '');
@@ -42,9 +49,9 @@ export function formatContext({ faqs = [], services = [], packages = [] } = {}) 
   const faqLines = faqs.filter(f => positiveId(f.faq_id)).slice(0, LIMITS.faqs).map(f =>
     `[FAQ#${f.faq_id}]${f.chu_de ? ` (Chủ đề: ${clip(safe(f.chu_de), 80)})` : ''}\nHỏi: ${clip(safe(f.cau_hoi), 200)}\nĐáp: ${clip(safe(f.cau_tra_loi), LIMITS.faqChars)}`);
   const serviceLines = services.filter(s => positiveId(s.dichvu_id)).slice(0, LIMITS.services).map(s =>
-    `[DV#${s.dichvu_id}] ${clip(safe(s.ten_dich_vu), 150)} | ${s.thoi_luong} phút | ${s.don_gia} đ${s.ten_danh_muc ? ` | Loại: ${clip(safe(s.ten_danh_muc), 100)}` : ''}${s.mo_ta_ngan ? ` | Mô tả ngắn: ${clip(safe(s.mo_ta_ngan), 200)}` : ''}`);
+    `[DV#${s.dichvu_id}] ${clip(safe(s.ten_dich_vu), 150)} | ${s.thoi_luong} phút | ${formatMoney(s.don_gia)}${s.ten_danh_muc ? ` | Loại: ${clip(safe(s.ten_danh_muc), 100)}` : ''}${s.mo_ta_ngan ? ` | Mô tả ngắn: ${clip(safe(s.mo_ta_ngan), 200)}` : ''}`);
   const packageLines = packages.filter(p => positiveId(p.goi_id)).slice(0, LIMITS.packages).map(p =>
-    `[GOI#${p.goi_id}] ${clip(safe(p.ten_goi), 150)}${p.ten_dich_vu ? ` | Dịch vụ: ${clip(safe(p.ten_dich_vu), 150)}` : ''} | ${p.so_buoi} buổi | ${p.don_gia} đ | Hạn ${p.thoi_han_ngay} ngày`);
+    `[GOI#${p.goi_id}] ${clip(safe(p.ten_goi), 150)}${p.ten_dich_vu ? ` | Dịch vụ: ${clip(safe(p.ten_dich_vu), 150)}` : ''} | ${p.so_buoi} buổi | ${formatMoney(p.don_gia)} | Hạn ${p.thoi_han_ngay} ngày`);
   const sections = [
     ['FAQ đã duyệt', faqLines],
     ['Dịch vụ đang kinh doanh', serviceLines],

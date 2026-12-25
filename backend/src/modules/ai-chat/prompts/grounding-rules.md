@@ -5,7 +5,7 @@ File này mô tả cách backend dựng khối **NGỮ CẢNH** cho mỗi lượ
 ## Nguồn dữ liệu và thứ tự ưu tiên
 
 1. **Chính sách cố định**: nằm trong `system-prompt.md`, đã đối chiếu với code backend (đặt lịch QLDA-30, thanh toán tại quầy QLDA-21/51, nhắc lịch QLDA-31).
-2. **Danh mục**: dịch vụ và gói đang bán (`trang_thai = 1`) lấy từ API/CSDL lúc hỏi. Giá là chuỗi DECIMAL, hiển thị đúng như đã lưu.
+2. **Danh mục**: dịch vụ và gói đang bán (`trang_thai = 1`) lấy từ API/CSDL lúc hỏi. Giá lấy từ cột DECIMAL và được viết sẵn theo kiểu Việt Nam (`200000.00` → `200.000 đ`), đúng giá trị đã lưu.
 3. **FAQ**: chỉ các dòng `faq.trang_thai = 1` (đã được Spa duyệt, TV1/TV2 quản lý).
 
 ## Giới hạn để giữ chi phí và độ chính xác
@@ -21,8 +21,8 @@ File này mô tả cách backend dựng khối **NGỮ CẢNH** cho mỗi lượ
 Hỏi: ...
 Đáp: ...
 
-[DV#5] Massage thư giãn | 60 phút | 450000.00 đ | Loại: Massage | Mô tả ngắn: ...
-[GOI#2] Gói An Nhiên 5 buổi | Dịch vụ: Massage thư giãn | 5 buổi | 1250000.00 đ | Hạn 90 ngày
+[DV#5] Massage thư giãn | 60 phút | 450.000 đ | Loại: Massage | Mô tả ngắn: ...
+[GOI#2] Gói An Nhiên 5 buổi | Dịch vụ: Massage thư giãn | 5 buổi | 1.250.000 đ | Hạn 90 ngày
 ```
 
 Mã `FAQ#`, `DV#`, `GOI#` giúp mô hình trả về `faq_ids`, `service_ids`, `package_ids` để:

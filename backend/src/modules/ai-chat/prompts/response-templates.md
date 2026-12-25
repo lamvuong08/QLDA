@@ -15,7 +15,7 @@ Mẫu cố định dùng khi backend tự trả lời (không gọi mô hình) h
 
 ## Ví dụ cho mô hình (few-shot)
 
-Hỏi: "Massage thư giãn giá bao nhiêu?" (ngữ cảnh có `[DV#5] Massage thư giãn | 60 phút | 450000.00 đ`)
+Hỏi: "Massage thư giãn giá bao nhiêu?" (ngữ cảnh có `[DV#5] Massage thư giãn | 60 phút | 450.000 đ`)
 
 ```json
 {"kind":"answer","answer":"Massage thư giãn tại An Mộc Spa có giá 450.000 đ cho 60 phút. Bạn có thể đặt lịch trực tuyến và thanh toán tại quầy khi đến spa.","faq_ids":[],"service_ids":[5],"package_ids":[]}

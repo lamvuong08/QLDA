@@ -156,3 +156,7 @@ Bài test `tests/unit/reminders.test.js` dùng hàng đợi trong bộ nhớ. B�
 ## QLDA-25 Prompt chatbot AI
 
 Prompt và quy tắc trả lời của chatbot ở `src/modules/ai-chat/prompts/` (phạm vi, từ chối y khoa, chỉ dựa FAQ/danh mục, chính sách cố định, đầu ra JSON). `src/modules/ai-chat/prompt.js` dựng prompt không phụ thuộc nhà cung cấp cho QLDA-33 (Gemini); `guard.js` chặn câu y khoa trước khi gọi mô hình. Chưa gọi LLM, chưa có route. Xem `src/modules/ai-chat/prompts/README.md`.
+
+## QLDA-33 API chatbot AI và truy xuất FAQ (RAG)
+
+`POST /api/chat` (công khai, giới hạn theo IP): chặn câu y khoa (QLDA-25) → truy xuất FAQ đã duyệt + dịch vụ/gói đang bán → kiểm tra giới hạn chi tiêu tháng → gọi Google Gemini (`src/services/llm/gemini.client.js`, chỉ backend) → lọc câu trả lời JSON. Bật bằng `CHATBOT_ENABLED=true` và `LLM_API_KEY` (xem `.env.example`). FAQ nháp: `database/seeds/03_faq_seed.sql`. Contract: [QLDA-33](../docs/03-design/api/QLDA-33-chatbot-api.md). Test: `tests/unit/ai-chat.test.js`, `tests/integration/ai-chat.test.js`.

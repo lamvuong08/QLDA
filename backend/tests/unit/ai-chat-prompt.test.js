@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LIMITS, PROMPT_VERSION, REPLY_SCHEMA, buildChatPrompt, formatContext, parseModelReply } from '../../src/modules/ai-chat/prompt.js';
+import { LIMITS, PROMPT_VERSION, REPLY_SCHEMA, buildChatPrompt, formatContext, formatMoney, parseModelReply } from '../../src/modules/ai-chat/prompt.js';
 import { MAX_QUESTION_LENGTH, isMedicalQuestion, normalizeQuestion, screenQuestion } from '../../src/modules/ai-chat/guard.js';
 import { TEMPLATES } from '../../src/modules/ai-chat/templates.js';
 
@@ -27,9 +27,10 @@ test('prompt documentation files exist next to the code', () => {
 test('context lists approved FAQ, services and packages with their ids and exact prices', () => {
   const text = formatContext({ faqs: [faq], services: [service], packages: [pkg] });
   assert.ok(text.includes('[FAQ#12] (Chủ đề: Đặt lịch)\nHỏi: Đặt lịch thế nào?\nĐáp: Chọn dịch vụ, ngày, giờ rồi đăng nhập.'));
-  assert.ok(text.includes('[DV#5] Massage thư giãn | 60 phút | 450000.00 đ | Loại: Massage | Mô tả ngắn: Thư giãn toàn thân'));
-  assert.ok(text.includes('[GOI#2] Gói An Nhiên | Dịch vụ: Massage thư giãn | 5 buổi | 1250000.00 đ | Hạn 90 ngày'));
+  assert.ok(text.includes('[DV#5] Massage thư giãn | 60 phút | 450.000 đ | Loại: Massage | Mô tả ngắn: Thư giãn toàn thân'));
+  assert.ok(text.includes('[GOI#2] Gói An Nhiên | Dịch vụ: Massage thư giãn | 5 buổi | 1.250.000 đ | Hạn 90 ngày'));
   assert.equal(formatContext({}), '(Không có dữ liệu liên quan cho câu hỏi này.)');
+  assert.deepEqual(['200000.00', '1250000', '999.50', '0.05', '45'].map(formatMoney), ['200.000 đ', '1.250.000 đ', '999,5 đ', '0,05 đ', '45 đ']);
 });
 
 test('context respects size limits and drops rows without a valid id', () => {
