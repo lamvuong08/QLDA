@@ -152,3 +152,11 @@ Bài test `tests/unit/reminders.test.js` dùng hàng đợi trong bộ nhớ. B�
 - `GET /api/orders/customers?search=&limit=` (STAFF/ADMIN) tìm theo tên, email hoặc số điện thoại và trả các trường `user_id`, `ho_ten`, `email`, `sdt` của CUSTOMER đang hoạt động.
 - Mỗi mục `chi_tiet` trả thêm `ten_dich_vu`, `so_buoi_da_dung` (lịch COMPLETED), `so_buoi_da_dat` (BOOKED, CHECKED_IN, IN_SERVICE) và `so_buoi_con_lai` (tổng trừ số đã dùng và đã đặt, tối thiểu 0). Việc đếm dựa trên `ctdh_id` của lịch hẹn. CANCELLED và NO_SHOW không tính.
 - Staff và Customer dùng API client chung `frontend/src/features/orders/orders.api.ts`. API đặt lịch hiện tạo đơn dịch vụ lẻ, chưa đặt buổi vào chi tiết gói đã mua. Kiểm thử tích hợp tại `tests/integration/order-sessions.test.js`.
+
+## QLDA-25 Prompt chatbot AI
+
+Prompt và quy tắc trả lời của chatbot ở `src/modules/ai-chat/prompts/` (phạm vi, từ chối y khoa, chỉ dựa FAQ/danh mục, chính sách cố định, đầu ra JSON). `src/modules/ai-chat/prompt.js` dựng prompt không phụ thuộc nhà cung cấp cho QLDA-33 (Gemini); `guard.js` chặn câu y khoa trước khi gọi mô hình. Chưa gọi LLM, chưa có route. Xem `src/modules/ai-chat/prompts/README.md`.
+
+## QLDA-33 API chatbot AI và truy xuất FAQ (RAG)
+
+`POST /api/chat` (công khai, giới hạn theo IP): chặn câu y khoa (QLDA-25) → truy xuất FAQ đã duyệt + dịch vụ/gói đang bán → kiểm tra giới hạn chi tiêu tháng → gọi Google Gemini (`src/services/llm/gemini.client.js`, chỉ backend) → lọc câu trả lời JSON. Bật bằng `CHATBOT_ENABLED=true` và `LLM_API_KEY` (xem `.env.example`). FAQ nháp: `database/seeds/03_faq_seed.sql`. Contract: [QLDA-33](../docs/03-design/api/QLDA-33-chatbot-api.md). Test: `tests/unit/ai-chat.test.js`, `tests/integration/ai-chat.test.js`.

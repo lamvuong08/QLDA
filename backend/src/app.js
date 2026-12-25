@@ -21,6 +21,7 @@ import { createCatalogAdminRepository } from './modules/catalog/catalog.admin.re
 import { createCatalogAdminRoutes } from './modules/catalog/catalog.admin.routes.js';
 import { createAdminRepository } from './modules/admin/admin.repository.js';
 import { createAdminRoutes } from './modules/admin/admin.routes.js';
+import { createChatRoutes, createChatServiceFromEnv } from './modules/ai-chat/ai-chat.routes.js';
 
 export function createApp({
   config,
@@ -33,6 +34,8 @@ export function createApp({
   adminHash,
   testRoutes,
   appointmentClock,
+  // QLDA-33: injectable chat service for tests; default reads CHATBOT_ENABLED / LLM_* from the environment.
+  chat = createChatServiceFromEnv({ pool }),
   logRequest = config.nodeEnv === 'test' ? undefined : writeRequestLog,
 }) {
   const tokens = createTokens(config);
@@ -61,6 +64,7 @@ export function createApp({
   app.use('/api/admin/users', createAdminRoutes({ repository: adminRepository, authenticate, hash: adminHash }));
   app.use('/api', createAppointmentsRoutes({ pool, authenticate, config, clock: appointmentClock }));
   app.use('/api/orders', createOrdersRoutes({ pool, authenticate, mailer }));
+  app.use('/api', createChatRoutes({ service: chat.service, rateLimitPerMinute: chat.config?.rateLimitPerMinute }));
   // Injected ONLY by the automated tests: no production debug/RBAC endpoints.
   if (config.nodeEnv === 'test' && testRoutes) testRoutes(app, authenticate);
   app.use((_req, _res) => { throw new AppError(404, 'NOT_FOUND', 'Không tìm thấy đường dẫn yêu cầu'); });
