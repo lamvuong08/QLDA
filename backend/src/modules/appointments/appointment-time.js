@@ -29,6 +29,17 @@ export function overlaps(start, end, existingStart, existingEnd) {
   return existingStart < end && existingEnd > start;
 }
 
+/** Number of appointments per staff ID. */
+export function countByStaff(appointments) {
+  const load = new Map();
+  for (const { staffId } of appointments) load.set(staffId, (load.get(staffId) ?? 0) + 1);
+  return load;
+}
+
+export function leastBusy(staffIds, load) {
+  return [...staffIds].sort((a, b) => (load.get(a) ?? 0) - (load.get(b) ?? 0) || a - b);
+}
+
 export function availableStarts(date, durationMinutes, shifts, appointments, now) {
   const dayStart = fromLocal(date);
   const duration = durationMinutes * minute;

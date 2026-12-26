@@ -23,6 +23,17 @@ function queries(db) {
       `SELECT ngay_gio_bat_dau AS starts, ngay_gio_ket_thuc AS ends FROM lichhen
        WHERE nhanvien_id=? AND ngay_gio_bat_dau>=? AND ngay_gio_bat_dau<? + INTERVAL 1 DAY
          AND trang_thai IN ('BOOKED','CHECKED_IN','IN_SERVICE')`, [staffId, date, date]),
+    // Every appointment that occupies these staff in these days, with what an admin needs to recognise it.
+    staffAppointments: (staffIds, first, to = first) => rows(
+      `SELECT l.lichhen_id AS id, l.ma_lich_hen AS code, l.nhanvien_id AS staffId, l.trang_thai AS status,
+         l.ngay_gio_bat_dau AS starts, l.ngay_gio_ket_thuc AS ends, c.ten_hang_muc AS serviceName, k.ho_ten AS customerName
+       FROM lichhen l JOIN ct_donhang c ON c.ctdh_id=l.ctdh_id
+       JOIN donhang o ON o.donhang_id=c.donhang_id JOIN \`user\` k ON k.user_id=o.user_id
+       WHERE l.nhanvien_id IN (${marks(staffIds)}) AND l.ngay_gio_bat_dau>=? AND l.ngay_gio_bat_dau<? + INTERVAL 1 DAY
+         AND l.trang_thai IN ('BOOKED','CHECKED_IN','IN_SERVICE','COMPLETED')
+       ORDER BY l.ngay_gio_bat_dau, l.lichhen_id`, [...staffIds, first, to]),
+    moveAppointment: async (id, fromStaff, toStaff) => (await rows(
+      "UPDATE lichhen SET nhanvien_id=? WHERE lichhen_id=? AND nhanvien_id=? AND trang_thai='BOOKED'", [toStaff, id, fromStaff])).affectedRows === 1,
     insert: ({ staffId, date, starts, ends }) => rows(
       'INSERT INTO lichlamviec (nhanvien_id,ngay,gio_bat_dau,gio_ket_thuc) VALUES (?,?,?,?)', [staffId, date, starts, ends]),
     update: (id, { starts, ends, active }) => rows(

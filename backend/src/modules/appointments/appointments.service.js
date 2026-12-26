@@ -3,7 +3,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { runInTransaction } from '../../config/database.js';
 import { AppError, unauthorized } from '../../utils/AppError.js';
 import { createAppointmentsRepository } from './appointments.repository.js';
-import { availableStarts, fromLocal, fromSql, minute, timeZone, toApi, toSql } from './appointment-time.js';
+import { availableStarts, countByStaff, fromLocal, fromSql, leastBusy, minute, timeZone, toApi, toSql } from './appointment-time.js';
 
 const day = 24 * 60 * minute;
 const cancellationWindow = 120 * minute;
@@ -97,10 +97,16 @@ export function createAppointmentsService(pool, clock = Date.now) {
         const candidates = [...new Set((await db.shifts(date))
           .filter(shift => shift.starts <= start.slice(11) && shift.ends >= end.slice(11, 19))
           .map(shift => shift.staffId))].sort((a, b) => a - b);
+        // Customer first, then every candidate in ascending ID order. All writes use this connection.
+        const working = [];
         for (const staffId of candidates) {
-          // Customer first, then staff in ascending ID order. All writes use this connection.
           const staff = await db.lockUser(staffId);
-          if (staff?.role !== 'STAFF' || !staff.active) continue;
+          if (staff?.role === 'STAFF' && staff.active) working.push(staffId);
+        }
+        // Share the work: fewest appointments that day first, then the lowest ID.
+        const dayStart = fromLocal(date);
+        const load = countByStaff(await db.dayAppointments(toSql(dayStart), toSql(dayStart + day)));
+        for (const staffId of leastBusy(working, load)) {
           if (!await db.lockMatchingShift(staffId, date, start.slice(11), end.slice(11, 19))) continue;
           if (await db.lockStaffOverlap(staffId, start, end)) continue;
           if (await db.lockCustomerOverlap(customerId, start, end)) {
@@ -148,7 +154,7 @@ export function createAppointmentsService(pool, clock = Date.now) {
         await db.lockPayment(initial.orderId);
         const row = await db.byId(id, customerId);
         if (!row) throw missingAppointment();
-        // Staff reassignment must follow the same lock protocol when added.
+        // Granting leave (time-slots) can move the appointment to another staff member.
         if (row.staffId !== initial.staffId) throw new AppError(409, 'BOOKING_BUSY', 'Lịch đang được cập nhật. Vui lòng thử lại');
         const now = clock();
         if (row.status === 'CANCELLED') return present(row, now);

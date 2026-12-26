@@ -20,6 +20,8 @@ function memoryShifts(users) {
     lockStaff: async ids => ids.filter(id => users.has(id)).map(id => ({ id, role: users.get(id).role, active: users.get(id).trang_thai })),
     staffShifts: async (ids, from, to) => shifts.filter(s => ids.includes(s.staffId) && s.date >= from && s.date <= to).map(view),
     openAppointments: async (staffId, date) => appointments.filter(a => a.staffId === staffId && a.starts.startsWith(date)),
+    staffAppointments: async (ids, first, to = first) => appointments.filter(a => ids.includes(a.staffId) && a.starts.slice(0, 10) >= first && a.starts.slice(0, 10) <= to).map(a => ({ ...a })),
+    moveAppointment: async (id, from, to) => { const row = appointments.find(a => a.id === id && a.staffId === from); if (row) row.staffId = to; return Boolean(row); },
     insert: async row => { shifts.push({ id: shifts.length + 1, ...row, active: 1 }); },
     update: async (id, next) => { Object.assign(shifts.find(s => s.id === id), next, { active: next.active ? 1 : 0 }); },
   };
@@ -52,10 +54,15 @@ test('staff read only their own active shifts', async () => {
   await f.login('other@example.test', 'STAFF');
   await f.call('post', path, { ...input, staff_ids: [2, 3], to: '2031-07-03' }).expect(201);
   f.shifts.shifts.find(s => s.staffId === 2 && s.date === '2031-07-03').active = 0;
+  const visit = { status: 'BOOKED', starts: '2031-07-02 13:00:00', ends: '2031-07-02 14:00:00', serviceName: 'Massage' };
+  f.shifts.appointments.push({ ...visit, id: 1, staffId: 2, customerName: 'Hoa' }, { ...visit, id: 2, staffId: 3, customerName: 'Khách của người khác' });
   await f.api.get(own + week).expect(401);
   await f.call('get', own + week).expect(403);
   const list = await f.call('get', own + week, undefined, f.staff).expect(200);
-  assert.deepEqual(list.body.data, { shifts: [{ id: 1, staffId: 2, staffName: 'STAFF', date: '2031-07-02', starts: '09:00', ends: '17:00', active: true }] });
+  assert.deepEqual(list.body.data, { shifts: [{
+    id: 1, staffId: 2, staffName: 'STAFF', date: '2031-07-02', starts: '09:00', ends: '17:00', active: true,
+    appointments: [{ id: 1, starts: '13:00', ends: '14:00', customerName: 'Hoa', serviceName: 'Massage' }],
+  }] });
   assert.equal(list.headers['cache-control'], 'no-store');
   for (const query of [week + '&staff_id=3', '', '?from=2031-07-01&to=2031-08-01']) {
     assert.equal((await f.call('get', own + query, undefined, f.staff).expect(400)).body.code, 'VALIDATION_ERROR', query);
@@ -68,7 +75,7 @@ test('creates a week, lists it, and skips days that overlap', async () => {
   assert.deepEqual((await f.call('post', path, input).expect(201)).body.data, { created: 7, skipped: 0 });
   const list = await f.call('get', path + '?from=2031-07-02&to=2031-07-08').expect(200);
   assert.equal(list.body.data.shifts.length, 7);
-  assert.deepEqual(list.body.data.shifts[0], { id: 1, staffId: 2, staffName: 'STAFF', date: '2031-07-02', starts: '09:00', ends: '17:00', active: true });
+  assert.deepEqual(list.body.data.shifts[0], { id: 1, staffId: 2, staffName: 'STAFF', date: '2031-07-02', starts: '09:00', ends: '17:00', active: true, appointments: [] });
   assert.deepEqual(list.body.data.staff, [{ id: 2, name: 'STAFF' }]);
   assert.equal(list.headers['cache-control'], 'no-store');
   assert.equal((await f.call('post', path, { ...input, starts: '16:00', ends: '18:00' }).expect(409)).body.code, 'SHIFT_OVERLAP');
@@ -122,4 +129,32 @@ test('keeps shifts that still hold customer appointments', async () => {
     assert.equal((await f.call('patch', path + '/1', body).expect(409)).body.code, 'SHIFT_HAS_APPOINTMENTS');
   }
   await f.call('patch', path + '/1', { starts: '15:00', ends: '16:00' }).expect(200);
+});
+
+test('leave previews and moves appointments, and refuses an outdated or impossible plan', async () => {
+  const f = await setup(), url = path + '/1/leave';
+  await f.login('other@example.test', 'STAFF');
+  await f.call('post', path, { ...input, staff_ids: [2, 3], to: input.from }).expect(201);
+  const add = (id, staffId, from, to) => f.shifts.appointments.push({
+    id, code: 'LH-' + id, staffId, status: 'BOOKED', starts: `2031-07-02 ${from}:00`, ends: `2031-07-02 ${to}:00`, serviceName: 'Massage', customerName: 'Hoa',
+  });
+  add(1, 2, '13:00', '14:00');
+  const held = (await f.call('get', path + '?from=2031-07-02&to=2031-07-08').expect(200)).body.data.shifts.map(s => [s.staffId, s.appointments]);
+  assert.deepEqual(held, [[2, [{ id: 1, starts: '13:00', ends: '14:00', customerName: 'Hoa', serviceName: 'Massage' }]], [3, []]]);
+  for (const method of ['get', 'post']) await f.call(method, url, method === 'get' ? undefined : { replacements: [] }, f.staff).expect(403);
+  const plan = (await f.call('get', url).expect(200)).body.data.appointments;
+  assert.deepEqual(plan, [{ id: 1, code: 'LH-1', starts: '13:00', ends: '14:00', serviceName: 'Massage', customerName: 'Hoa', replacement: { id: 3, name: 'STAFF' }, reason: null }]);
+  assert.equal(f.shifts.appointments[0].staffId, 2);
+  const body = { replacements: [{ appointment_id: 1, staff_id: 3 }] };
+  assert.equal((await f.call('post', url, { replacements: [] }).expect(409)).body.code, 'LEAVE_PLAN_CHANGED');
+  await f.call('post', url, {}).expect(400);
+  add(2, 3, '13:30', '14:30');
+  assert.equal((await f.call('get', url).expect(200)).body.data.appointments[0].reason, 'NO_STAFF');
+  assert.equal((await f.call('post', url, body).expect(409)).body.code, 'NO_REPLACEMENT');
+  assert.equal(f.shifts.shifts[0].active, 1);
+  f.shifts.appointments.pop();
+  const done = (await f.call('post', url, body).expect(200)).body.data;
+  assert.deepEqual([done.moved, done.shift.active, f.shifts.appointments[0].staffId], [1, false, 3]);
+  assert.equal((await f.call('get', url).expect(409)).body.code, 'SHIFT_INACTIVE');
+  await f.call('get', path + '/99/leave').expect(404);
 });

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createStaffShiftsApi, weekDays } from '../src/features/staff-shifts/staffShifts.api.ts';
 import { loginDestination } from '../src/features/auth/authorization.ts';
 
-const shift = { id: 4, staffId: 9, staffName: 'Lê Bình', date: '2027-01-01', starts: '13:00', ends: '17:00', active: true };
+const shift = { id: 4, staffId: 9, staffName: 'Lê Bình', date: '2027-01-01', starts: '13:00', ends: '17:00', active: true,
+  appointments: [{ id: 7, starts: '14:00', ends: '15:00', customerName: 'Hoa', serviceName: 'Massage' }] };
 
 test('requests the week without a staff id and rejects malformed data', async () => {
   const paths = [];

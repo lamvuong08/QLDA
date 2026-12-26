@@ -30,6 +30,11 @@ export const updateShiftSchema = z.object({
   starts: time.optional(), ends: time.optional(), active: z.boolean().optional(),
 }).strict().refine(v => Object.keys(v).length > 0);
 
+// The replacements the admin saw in the preview; the server refuses to apply a different plan.
+export const leaveSchema = z.object({
+  replacements: z.array(z.object({ appointment_id: id, staff_id: id }).strict()).max(200),
+}).strict();
+
 function parseRange(schema, input) {
   const result = schema.safeParse(input);
   if (!result.success) throw new AppError(400, 'VALIDATION_ERROR', `Khoảng ngày không hợp lệ (tối đa ${MAX_RANGE_DAYS} ngày)`);
