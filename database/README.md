@@ -6,8 +6,10 @@ QLDA-27 cung cấp [schema V3](schema/01_web_spa_v3_erd.sql) và [ERD](../docs/0
 |---|---|
 | `schema/01_web_spa_v3_erd.sql` | Cấu trúc gốc gồm 14 bảng nghiệp vụ |
 | `migrations/v3-structure.json` | Kết quả SHOW CREATE TABLE từ schema sạch, dùng để đối chiếu cột, PK, FK, UNIQUE, CHECK, ENUM, engine và collation |
-| `<schema>_meta.schema_migrations` | Phiên bản, SHA-256 của SQL baseline và thời điểm áp dụng |
+| Bảng `schema_migrations` | Phiên bản, SHA-256 của SQL baseline và thời điểm áp dụng |
 | `seeds/02_service_catalog_seed.sql` | Dữ liệu mẫu DEMO29 gồm 3 danh mục, 9 dịch vụ, 6 gói |
+
+Mỗi schema có 14 bảng nghiệp vụ và 3 bảng hệ thống: `schema_migrations`, `chatbot_settings`, `chatbot_usage`. Trước đây 3 bảng này nằm ở schema `<schema>_meta`. `db:migrate` tự chép dữ liệu cũ sang schema chính, không sửa hay xóa schema cũ.
 
 Runner hiện có một phiên bản `001-v3-baseline`. Nó tạo bảng nếu schema đích chưa có bảng, hoặc kiểm tra đủ 14 bảng đã có trước khi ghi baseline. Chạy lại trả `applied:false`. So sánh cấu trúc bỏ qua bộ đếm AUTO_INCREMENT vì giá trị đó phụ thuộc dữ liệu. Nếu MySQL phiên bản khác xuất DDL khác hoặc schema chỉ có một phần bảng, runner dừng để kiểm tra. Không có migration nâng cấp schema nghiệp vụ trong QLDA-85. Khi cần migration tiếp theo, thêm bước phiên bản mới vào runner qua PR và kiểm thử trên DB riêng. DDL MySQL có thể tự commit, nên không sửa lịch sử hay chạy lệnh phá cấu trúc để phục hồi.
 
@@ -44,7 +46,7 @@ Runner hiện có một phiên bản `001-v3-baseline`. Nó tạo bảng nếu s
    USE web_spa_test_qlda85_manual;
    SELECT DATABASE() AS schema_name;
    SHOW FULL TABLES;
-   SELECT version, applied_at FROM web_spa_test_qlda85_manual_meta.schema_migrations;
+   SELECT version, applied_at FROM web_spa_test_qlda85_manual.schema_migrations;
    SELECT role, COUNT(*) AS total FROM `user` GROUP BY role;
    SELECT 'danhmuc' AS resource, COUNT(*) AS total FROM danhmuc
    UNION ALL SELECT 'dichvu', COUNT(*) FROM dichvu
@@ -157,7 +159,7 @@ Kết quả in `booking_date`, `booking_service_id`, `customer_email` và `secon
    npm.cmd run db:status
    ```
 
-   DB mới được tạo đủ 14 bảng. DB đã có được đối chiếu cấu trúc trước khi ghi baseline vào `web_spa_v3_meta`, giữ dữ liệu cũ. Nếu cấu trúc không khớp, runner dừng.
+   DB mới được tạo đủ 14 bảng. DB đã có được đối chiếu cấu trúc trước khi ghi baseline vào bảng `schema_migrations`, giữ dữ liệu cũ. Nếu cấu trúc không khớp, runner dừng.
 
    Để tạo tài khoản mẫu trên MySQL local, thêm hai biến sau vào `backend/.env` và thay giá trị mật khẩu bằng mật khẩu riêng của bạn, ít nhất 8 ký tự, tối đa 72 byte UTF-8.
 
