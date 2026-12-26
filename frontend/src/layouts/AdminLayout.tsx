@@ -7,12 +7,13 @@ import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import type { WorkspaceNavItem } from '../components/WorkspaceSidebar';
 import { adminPackagesPath, adminServicesPath } from '../features/admin-catalog/routes';
 import { adminChatbotNavKey, adminChatbotPath } from '../features/admin-chatbot/routes';
+import { adminShiftsPath } from '../features/admin-shifts/routes';
 
 // A11 sidebar. Only pages that exist get a link; the rest open the "coming soon" notice.
 const adminNavItems: WorkspaceNavItem[] = [
   { key: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
   { key: 'appointments', label: 'Lịch hẹn', icon: CalendarDays },
-  { key: 'schedules', label: 'Lịch làm việc', icon: Clock },
+  { key: 'schedules', label: 'Lịch làm việc', icon: Clock, href: adminShiftsPath },
   { key: 'services', label: 'Dịch vụ', icon: Sparkles, href: adminServicesPath },
   { key: 'packages', label: 'Gói liệu trình', icon: Package, href: adminPackagesPath },
   { key: 'orders', label: 'Đơn hàng', icon: ClipboardList },

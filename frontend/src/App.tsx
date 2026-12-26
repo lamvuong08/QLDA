@@ -22,11 +22,13 @@ import { customerNavigationEvent } from './features/chatbot/customerNavigation';
 import { useAuth } from './context/AuthContext';
 import { chatIdentity } from './features/chatbot/chatbotModel';
 import { adminChatbotPath } from './features/admin-chatbot/routes';
+import { adminShiftsPath } from './features/admin-shifts/routes';
 
 const BookingPage = lazy(() => import('./pages/BookingPage').then(module => ({ default: module.BookingPage })));
 const StaffOrdersPage = lazy(() => import('./pages/StaffOrdersPage'));
 const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
 const AdminChatbotPage = lazy(() => import('./pages/AdminChatbotPage'));
+const AdminShiftsPage = lazy(() => import('./pages/AdminShiftsPage'));
 const CustomerOrdersPage = lazy(() => import('./pages/CustomerOrdersPage'));
 
 const routeLocation = () => window.location.pathname + window.location.search;
@@ -88,6 +90,9 @@ function RouteContent() {
   if (path === '/quan-tri/tai-khoan') return <ProtectedRoute roles={['ADMIN']}>{user => <AdminAccountsPage key={user.user_id} />}</ProtectedRoute>;
   if (path === adminChatbotPath) return <ProtectedRoute roles={['ADMIN']}>{user => (
     <Suspense fallback={<p role="status">Đang tải trang Trợ lý An Mộc…</p>}><AdminChatbotPage key={user.user_id} /></Suspense>
+  )}</ProtectedRoute>;
+  if (path === adminShiftsPath) return <ProtectedRoute roles={['ADMIN']}>{user => (
+    <Suspense fallback={<p role="status">Đang tải lịch làm việc…</p>}><AdminShiftsPage key={user.user_id} /></Suspense>
   )}</ProtectedRoute>;
   const adminCatalogSection = matchAdminCatalog(path);
   if (adminCatalogSection) return <ProtectedRoute roles={['ADMIN']}>{user => (

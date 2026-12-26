@@ -1,0 +1,17 @@
+import { Router } from 'express';
+import { authorize } from '../../middlewares/authorize.js';
+import { validate } from '../../middlewares/validate.js';
+import { sendSuccess } from '../../utils/response.js';
+import { createShiftsService } from './shifts.service.js';
+import { createShiftsSchema, updateShiftSchema } from './shifts.validation.js';
+
+// Mounted at /api/admin/shifts, ADMIN only.
+export function createShiftsRoutes({ repository, authenticate, clock }) {
+  const router = Router(), service = createShiftsService({ repository, clock });
+  router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
+  router.use(authenticate, authorize('ADMIN'));
+  router.get('/', async (req, res) => sendSuccess(res, await service.list(req.query)));
+  router.post('/', validate(createShiftsSchema), async (req, res) => sendSuccess(res, await service.create(req.body), 'Đã tạo ca làm việc', 201));
+  router.patch('/:id', validate(updateShiftSchema), async (req, res) => sendSuccess(res, await service.update(req.params.id, req.body), 'Đã cập nhật ca làm việc'));
+  return router;
+}
