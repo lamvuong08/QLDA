@@ -12,6 +12,12 @@ try {
   mailer = createMailer(config);
   await pool.execute('SELECT user_id FROM `user` LIMIT 0');
   await pool.execute('SELECT hoso_id FROM hoso LIMIT 0');
+  try {
+    await pool.execute('SELECT id FROM chatbot_settings LIMIT 0');
+  } catch (error) {
+    if (error.code !== 'ER_NO_SUCH_TABLE') throw error;
+    console.warn('Thiếu bảng chatbot. Chạy: npm run db:migrate -- --allow-main');
+  }
   const runtime = await createChatRuntime({ pool, database: config.db.database });
   const app = createApp({ config, pool, mailer, ...runtime });
   // QLDA-31: background reminder worker, only when REMINDERS_ENABLED=true.

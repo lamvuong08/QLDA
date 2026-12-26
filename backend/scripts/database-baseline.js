@@ -6,6 +6,8 @@ const seedFile = new URL('../../database/seeds/02_service_catalog_seed.sql', imp
 const expectedFile = new URL('../../database/migrations/v3-structure.json', import.meta.url);
 const tableNames = ['ct_donhang', 'danhmuc', 'dichvu', 'donhang', 'faq', 'goilieutrinh', 'hoso',
   'lichhen', 'lichlamviec', 'nhaclich', 'phien_chat', 'thanhtoan', 'tin_nhan', 'user'];
+// Support tables kept beside the 14 business tables; they are not part of the V3 ERD comparison.
+export const systemTables = ['chatbot_settings', 'chatbot_usage', 'schema_migrations'];
 
 export const checksum = text => createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex');
 const uncomment = sql => sql.replace(/^\s*--[^\r\n]*/gm, '').trim();
@@ -58,13 +60,17 @@ export async function catalogStatements() {
 export async function readStructure(connection, name) {
   await useDatabase(connection, name);
   const [tables] = await connection.query('SHOW FULL TABLES');
-  const actual = tables.map(row => Object.values(row)).sort(([a], [b]) => a.localeCompare(b));
+  const actual = tables.map(row => Object.values(row)).filter(([table]) => !systemTables.includes(table)).sort(([a], [b]) => a.localeCompare(b));
   if (actual.length !== tableNames.length || actual.some(([table, type], i) =>
-    table !== tableNames[i] || type !== 'BASE TABLE')) throw new Error('Schema không có đúng 14 bảng V3.');
+    table !== tableNames[i] || type !== 'BASE TABLE')) throw new Error('Schema không có đúng 14 bảng nghiệp vụ V3.');
   const result = {};
   for (const table of tableNames) {
     const [[row]] = await connection.query('SHOW CREATE TABLE ??', [table]);
-    result[table] = row['Create Table'].replace(/\) ENGINE=([^ ]+) AUTO_INCREMENT=\d+ /, ') ENGINE=$1 ');
+    result[table] = row['Create Table']
+      .replace(/\) ENGINE=([^ ]+) AUTO_INCREMENT=\d+ /, ') ENGINE=$1 ')
+      // MySQL 9.1 reports ASCII CHECK literals as utf8mb3 even when the
+      // V3 baseline declares them utf8mb4. Normalize this metadata-only form.
+      .replace(/_utf8mb3(?=')/g, '_utf8mb4');
   }
   return result;
 }

@@ -1,11 +1,21 @@
 import { readFile } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import mysql from 'mysql2/promise';
-import { catalogStatements, checksum, createBaseline, readBaseline, useDatabase, validateTarget, verifyBaseline } from './database-baseline.js';
+import { catalogStatements, checksum, createBaseline, readBaseline, systemTables, useDatabase, validateTarget, verifyBaseline } from './database-baseline.js';
 import { seedBookingTestFixtures, seedLocalBookingDemo } from './seed-local-booking-demo.js';
 import { bookingTestAccounts, localAccounts as localAccountFixtures, localBookingAccounts, seedTestAccounts, validateFixturePassword } from './seed-test-accounts.js';
 
 const baselineVersion = '001-v3-baseline';
+
+async function tablesIn(connection, schema) {
+  const [rows] = await connection.execute('SELECT TABLE_NAME AS name FROM information_schema.TABLES WHERE TABLE_SCHEMA=?', [schema]);
+  return rows.map(row => row.name);
+}
+
+async function readLedger(connection, schema, tables) {
+  if (!tables.includes('schema_migrations')) return [];
+  return (await connection.query('SELECT version, checksum FROM ??.schema_migrations ORDER BY version', [schema]))[0];
+}
 
 export async function runDatabaseCommand(config, command, { allowMain = false, accounts = false, booking = false, localAccounts = false, localSeedEnabled = false, password } = {}) {
   if (!['status', 'migrate', 'seed', 'setup-local'].includes(command)) throw new Error('Lệnh DB không hợp lệ.');
@@ -36,7 +46,8 @@ export async function runDatabaseCommand(config, command, { allowMain = false, a
   }
   if (accounts || booking) validateFixturePassword(password);
 
-  const metadata = name + '_meta';
+  // Older checkouts kept the support tables in a second schema. It is only read here, never changed or dropped.
+  const legacy = name + '_meta';
   const lock = 'qlda85:' + name;
   const connection = await mysql.createConnection({ ...config.db, database: undefined, multipleStatements: true });
   try {
@@ -51,33 +62,42 @@ export async function runDatabaseCommand(config, command, { allowMain = false, a
     const sql = await readBaseline();
     const hash = checksum(sql);
     const [schemas] = await connection.execute('SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME=?', [name]);
-    const [tables] = await connection.execute('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=?', [name]);
-    const [ledgers] = await connection.execute('SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=? AND TABLE_NAME=?', [metadata, 'schema_migrations']);
-    const ledger = ledgers.length ? (await connection.query('SELECT version, checksum FROM ??.schema_migrations ORDER BY version', [metadata]))[0] : [];
-    if (ledger.some(row => row.version !== baselineVersion || row.checksum !== hash)) {
+    const allTables = await tablesIn(connection, name);
+    const tables = allTables.filter(table => !systemTables.includes(table));
+    const legacyTables = await tablesIn(connection, legacy);
+    const ledger = await readLedger(connection, name, allTables);
+    const legacyLedger = await readLedger(connection, legacy, legacyTables);
+    const applied = !ledger.length && !legacyLedger.length;
+    if ([...ledger, ...legacyLedger].some(row => row.version !== baselineVersion || row.checksum !== hash)) {
       throw new Error('Lịch sử phiên bản hoặc checksum không khớp baseline.');
     }
-    if (!tables.length && ledger.length) throw new Error('Có lịch sử migration nhưng mất bảng nghiệp vụ.');
+    if (!tables.length && !applied) throw new Error('Có lịch sử migration nhưng mất bảng nghiệp vụ.');
     if (!tables.length && (command === 'migrate' || localSetup)) await createBaseline(connection, name, sql);
     else if (!tables.length && command === 'status') return { schema: name, exists: Boolean(schemas.length), version: null, tables: 0 };
     await verifyBaseline(connection, name);
 
     if (command === 'status') return { schema: name, version: ledger[0]?.version ?? null, tables: 14 };
     if (command === 'migrate' || localSetup) {
+      // INSERT IGNORE keeps rows already in the main schema, so rerunning never restores old values.
+      const copyLegacy = async table => {
+        if (legacyTables.includes(table)) await connection.query('INSERT IGNORE INTO ??.?? SELECT * FROM ??.??', [name, table, legacy, table]);
+      };
       if (!ledger.length) {
-        await connection.query('CREATE SCHEMA IF NOT EXISTS ??', [metadata]);
         await connection.query(`CREATE TABLE IF NOT EXISTS ??.schema_migrations (
           version VARCHAR(80) PRIMARY KEY,
           checksum CHAR(64) NOT NULL,
           applied_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB`, [metadata]);
-        await connection.query('INSERT INTO ??.schema_migrations (version, checksum) VALUES (?, ?)', [metadata, baselineVersion, hash]);
+        ) ENGINE=InnoDB`, [name]);
+        await copyLegacy('schema_migrations');
+        await connection.query('INSERT IGNORE INTO ??.schema_migrations (version, checksum) VALUES (?, ?)', [name, baselineVersion, hash]);
       }
       const chatbotSql = await readFile(new URL('../../database/migrations/002-chatbot-meta.sql', import.meta.url), 'utf8');
       for (const statement of chatbotSql.split(';').map(part => part.trim()).filter(Boolean)) {
-        await connection.query(statement, [metadata]);
+        await connection.query(statement, [name]);
+        const created = /^CREATE TABLE IF NOT EXISTS \?\?\.(\w+)/.exec(statement)?.[1];
+        if (created) await copyLegacy(created);
       }
-      if (!localSetup) return { schema: name, version: baselineVersion, applied: !ledger.length, tables: 14 };
+      if (!localSetup) return { schema: name, version: baselineVersion, applied, tables: 14 };
     }
 
     if (!ledger.length && !localSetup) throw new Error('Chạy db:migrate trước khi seed.');
@@ -104,7 +124,7 @@ export async function runDatabaseCommand(config, command, { allowMain = false, a
       throw error;
     }
     if (localSetup) {
-      return { schema: name, version: baselineVersion, applied: !ledger.length, catalog: 'DEMO29', ...bookingFixture };
+      return { schema: name, version: baselineVersion, applied, catalog: 'DEMO29', ...bookingFixture };
     }
     if (booking) return { schema: name, catalog: 'DEMO29', accounts: true, ...bookingFixture };
     if (localAccounts) return { schema: name, localAccounts: true };

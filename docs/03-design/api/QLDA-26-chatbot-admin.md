@@ -16,7 +16,7 @@ Test MySQL dùng schema ngẫu nhiên mới, không cần tài khoản seed. Khi
 
 - Mọi đường dẫn /api/admin/faqs và /api/admin/chatbot yêu cầu ADMIN. Xem hợp đồng chatbot-admin.openapi.json.
 - FAQ lưu trong faq V3. PATCH visible=false để ẩn. Trùng câu hỏi sau chuẩn hóa trả 409 kể cả bản đã ẩn.
-- db:migrate và setup:local khởi tạo hai bảng phụ trong <DB_NAME>_meta qua 002-chatbot-meta.sql. Không chạy file SQL trực tiếp vì tên schema được truyền vào bởi db-version.js.
+- db:migrate và setup:local khởi tạo hai bảng phụ trong chính <DB_NAME> qua 002-chatbot-meta.sql. Không chạy file SQL trực tiếp vì tên schema được truyền vào bởi db-version.js.
 - Tài khoản chạy migration cần quyền tạo bảng. Backend cần đọc và cập nhật chatbot_settings, đọc, thêm và cập nhật chatbot_usage. Không cấp quyền ghi schema_migrations cho tiến trình web.
 - Mỗi lượt chat tạo một phien_chat ẩn danh đã đóng và hai tin_nhan. API công khai QLDA-33 không cung cấp định danh phiên đáng tin cậy. Không lưu history, khóa API hoặc nội dung ngoại lệ. Che email, số dài và một số mẫu thông tin nhạy cảm. Đây không phải cơ chế ẩn danh hoàn toàn.
 - FAQ công khai khớp nguyên câu, không có history và không kèm thẻ dịch vụ/gói mới được cache tối đa 60 giây, 100 mục mỗi tiến trình. Thay đổi FAQ qua API hoặc cấu hình tăng revision để vô hiệu hóa cache. Sửa DB thủ công có thể làm cache cũ tồn tại đến hết hạn.

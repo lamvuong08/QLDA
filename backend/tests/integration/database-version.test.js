@@ -60,9 +60,49 @@ test('QLDA-85 bootstrap, adoption, schema checks and repeatable seed', async () 
       await connection.rollback();
     }
 
+    // Support tables live in the main schema; no second schema is created.
+    const [names] = await connection.query('SHOW TABLES');
+    assert.equal(names.length, 17);
+    const [schemas] = await connection.execute('SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME IN (?,?)', [name + '_meta', fresh.db.database + '_meta']);
+    assert.equal(schemas.length, 0);
+
     await useDatabase(connection, fresh.db.database);
     await connection.query('ALTER TABLE hoso ADD COLUMN qlda85_test_drift INT');
     await assert.rejects(runDatabaseCommand(fresh, 'migrate'), /Khác cấu trúc V3: hoso/);
+  } finally {
+    await connection.end();
+  }
+});
+
+test('moves settings, usage and history from the old _meta schema once', async () => {
+  const base = loadTestConfig();
+  const name = 'web_spa_test_gop_' + randomBytes(4).toString('hex'), legacy = name + '_meta';
+  const config = { ...base, db: { ...base.db, database: name } };
+  assertTestDatabase(config);
+  const connection = await mysql.createConnection({ ...config.db, database: undefined, multipleStatements: true });
+  try {
+    // Recreate the old layout: support tables only in <name>_meta.
+    await runDatabaseCommand(config, 'migrate');
+    await connection.query('CREATE SCHEMA ??', [legacy]);
+    for (const table of ['chatbot_settings', 'chatbot_usage', 'schema_migrations']) {
+      await connection.query('RENAME TABLE ??.?? TO ??.??', [name, table, legacy, table]);
+    }
+    await connection.query('UPDATE ??.chatbot_settings SET enabled=0, limit_vnd=500, revision=7', [legacy]);
+    await connection.query("INSERT INTO ??.chatbot_usage (month_key,spent,requests) VALUES ('2030-01',12.5,3)", [legacy]);
+    await connection.query("UPDATE ??.schema_migrations SET applied_at='2030-01-02 03:04:05'", [legacy]);
+
+    assert.equal((await runDatabaseCommand(config, 'status')).version, null);
+    assert.equal((await runDatabaseCommand(config, 'migrate')).applied, false);
+    const read = async (schema, table) => (await connection.query('SELECT * FROM ??.??', [schema, table]))[0];
+    for (const table of ['chatbot_settings', 'chatbot_usage', 'schema_migrations']) {
+      assert.deepEqual(await read(name, table), await read(legacy, table), table);
+    }
+    // Rerunning keeps newer values and leaves the old schema alone.
+    await connection.query('UPDATE ??.chatbot_settings SET enabled=1, limit_vnd=900', [name]);
+    await runDatabaseCommand(config, 'migrate');
+    assert.deepEqual((await read(name, 'chatbot_settings')).map(row => [row.enabled, row.limit_vnd]), [[1, 900]]);
+    assert.deepEqual((await read(legacy, 'chatbot_settings')).map(row => [row.enabled, row.limit_vnd]), [[0, 500]]);
+    assert.notEqual((await runDatabaseCommand(config, 'status')).version, null);
   } finally {
     await connection.end();
   }
