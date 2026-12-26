@@ -7,19 +7,20 @@ import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import type { WorkspaceNavItem } from '../components/WorkspaceSidebar';
 import { useFeatureNotice } from '../hooks/useFeatureNotice';
 import { staffOrdersPath } from '../features/staff-orders/routes';
+import { staffShiftsPath } from '../features/staff-shifts/routes';
 import '../styles/staff-orders.css';
 
 const staffNavItems: WorkspaceNavItem[] = [
   { key: 'overview', label: 'Tổng quan', icon: LayoutDashboard, href: '/nhan-vien' },
   { key: 'appointments', label: 'Lịch hẹn', icon: CalendarDays },
-  { key: 'schedules', label: 'Lịch làm việc', icon: Clock },
+  { key: 'schedules', label: 'Lịch làm việc', icon: Clock, href: staffShiftsPath },
   { key: 'orders', label: 'Đơn hàng', icon: ClipboardList, href: staffOrdersPath },
   { key: 'sessions', label: 'Buổi liệu trình', icon: Sparkles },
   { key: 'reminders', label: 'Nhắc lịch', icon: Bell },
 ];
 
 export function StaffLayout({ title, staffName, activeItem, children }: {
-  title: string; staffName: string; activeItem: 'orders' | 'overview'; children: ReactNode;
+  title: string; staffName: string; activeItem: 'orders' | 'overview' | 'schedules'; children: ReactNode;
 }) {
   const notice = useFeatureNotice();
   return (

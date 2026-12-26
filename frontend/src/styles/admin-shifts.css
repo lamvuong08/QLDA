@@ -1,4 +1,6 @@
 .shift-week-nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+.shift-day { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.shift-day-off { color: var(--spa-muted); font-weight: 400; }
 .shift-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .shift-choices { display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
 .shift-choices legend, .shift-date span { padding: 0; color: var(--spa-muted); font-size: var(--spa-font-xs); font-weight: 600; }

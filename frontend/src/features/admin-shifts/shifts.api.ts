@@ -13,7 +13,7 @@ const validId = (value: unknown): value is number => Number.isSafeInteger(value)
 const count = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
 const invalid = () => new ApiError(200, 'INVALID_RESPONSE');
 
-function parseShift(value: unknown): Shift {
+export function parseShift(value: unknown): Shift {
   const row = record(value);
   if (!row || !validId(row.id) || !validId(row.staffId) || typeof row.staffName !== 'string'
     || typeof row.date !== 'string' || !isDate(row.date) || typeof row.starts !== 'string' || !time.test(row.starts)
@@ -67,6 +67,6 @@ export function shiftErrorMessage(error: unknown) {
   if (!(error instanceof ApiError)) return 'Đã xảy ra lỗi. Vui lòng thử lại.';
   if (error.code.startsWith('CSRF_')) return 'Không xác minh được yêu cầu. Vui lòng thử lại.';
   if (error.status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
-  if (error.status === 403) return 'Bạn không có quyền quản lý lịch làm việc.';
+  if (error.status === 403) return 'Bạn không có quyền truy cập lịch làm việc.';
   return messages[error.code] ?? 'Máy chủ gặp lỗi. Vui lòng thử lại sau.';
 }

@@ -36,7 +36,7 @@ async function setup() {
   };
   const admin = await login('admin@example.test', 'ADMIN'), staff = await login('staff@example.test', 'STAFF');
   const call = (method, url, body, token = admin) => api[method](url).set('Authorization', token).send(body);
-  return { api, call, staff, shifts, users: repository.rows };
+  return { api, call, login, staff, shifts, users: repository.rows };
 }
 
 test('only ADMIN can read or change shifts', async () => {
@@ -45,6 +45,22 @@ test('only ADMIN can read or change shifts', async () => {
   for (const [method, url] of [['get', path], ['post', path], ['patch', path + '/1']]) {
     assert.equal((await f.call(method, url, method === 'get' ? undefined : input, f.staff).expect(403)).body.code, 'FORBIDDEN');
   }
+});
+
+test('staff read only their own active shifts', async () => {
+  const f = await setup(), own = '/api/staff/shifts', week = '?from=2031-07-02&to=2031-07-08';
+  await f.login('other@example.test', 'STAFF');
+  await f.call('post', path, { ...input, staff_ids: [2, 3], to: '2031-07-03' }).expect(201);
+  f.shifts.shifts.find(s => s.staffId === 2 && s.date === '2031-07-03').active = 0;
+  await f.api.get(own + week).expect(401);
+  await f.call('get', own + week).expect(403);
+  const list = await f.call('get', own + week, undefined, f.staff).expect(200);
+  assert.deepEqual(list.body.data, { shifts: [{ id: 1, staffId: 2, staffName: 'STAFF', date: '2031-07-02', starts: '09:00', ends: '17:00', active: true }] });
+  assert.equal(list.headers['cache-control'], 'no-store');
+  for (const query of [week + '&staff_id=3', '', '?from=2031-07-01&to=2031-08-01']) {
+    assert.equal((await f.call('get', own + query, undefined, f.staff).expect(400)).body.code, 'VALIDATION_ERROR', query);
+  }
+  for (const method of ['post', 'patch']) await f.call(method, own, input, f.staff).expect(404);
 });
 
 test('creates a week, lists it, and skips days that overlap', async () => {

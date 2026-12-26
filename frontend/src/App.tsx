@@ -23,9 +23,11 @@ import { useAuth } from './context/AuthContext';
 import { chatIdentity } from './features/chatbot/chatbotModel';
 import { adminChatbotPath } from './features/admin-chatbot/routes';
 import { adminShiftsPath } from './features/admin-shifts/routes';
+import { staffShiftsPath } from './features/staff-shifts/routes';
 
 const BookingPage = lazy(() => import('./pages/BookingPage').then(module => ({ default: module.BookingPage })));
 const StaffOrdersPage = lazy(() => import('./pages/StaffOrdersPage'));
+const StaffShiftsPage = lazy(() => import('./pages/StaffShiftsPage'));
 const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
 const AdminChatbotPage = lazy(() => import('./pages/AdminChatbotPage'));
 const AdminShiftsPage = lazy(() => import('./pages/AdminShiftsPage'));
@@ -82,6 +84,9 @@ function RouteContent() {
   if (path === '/dang-nhap') return <LoginPage />;
   if (path === '/dang-ky') return <RegisterPage />;
   if (path === '/nhan-vien') return <ProtectedRoute roles={['STAFF']}>{() => <RoleHomePage role="STAFF" />}</ProtectedRoute>;
+  if (path === staffShiftsPath) return <ProtectedRoute roles={['STAFF']}>{user => (
+    <Suspense fallback={<p role="status">Đang tải lịch làm việc…</p>}><StaffShiftsPage key={user.user_id} user={user} /></Suspense>
+  )}</ProtectedRoute>;
   const staffOrderRoute = matchStaffOrders(path);
   if (staffOrderRoute) return <ProtectedRoute roles={['STAFF']}>{user => (
     <Suspense fallback={<p role="status">Đang tải đơn hàng…</p>}><StaffOrdersPage key={user.user_id} route={staffOrderRoute} user={user} /></Suspense>

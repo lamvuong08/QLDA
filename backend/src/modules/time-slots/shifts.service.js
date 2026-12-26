@@ -1,6 +1,6 @@
 import { AppError } from '../../utils/AppError.js';
 import { toSql } from '../appointments/appointment-time.js';
-import { datesInRange, parseShiftId, parseShiftQuery } from './shifts.validation.js';
+import { datesInRange, parseOwnShiftQuery, parseShiftId, parseShiftQuery } from './shifts.validation.js';
 
 const shiftNotFound = () => new AppError(404, 'SHIFT_NOT_FOUND', 'Không tìm thấy ca làm việc');
 const staffNotFound = () => new AppError(404, 'STAFF_NOT_FOUND', 'Nhân viên không tồn tại hoặc không còn hoạt động');
@@ -33,6 +33,12 @@ export function createShiftsService({ repository, clock = Date.now }) {
       const query = parseShiftQuery(input);
       const [shifts, staff] = await Promise.all([repository.list(query), repository.activeStaff()]);
       return { shifts: shifts.map(present), staff };
+    },
+
+    /** Active shifts of one staff member. staffId must come from the session. */
+    async listOwn(staffId, input) {
+      const shifts = await repository.list({ ...parseOwnShiftQuery(input), staff_id: staffId });
+      return { shifts: shifts.filter(row => row.active).map(present) };
     },
 
     /** Creates one shift per staff member and matching day. Days that already overlap an active shift are skipped. */

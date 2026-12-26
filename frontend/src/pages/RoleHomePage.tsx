@@ -13,6 +13,7 @@ import { useFeatureNotice } from '../hooks/useFeatureNotice';
 import { FeatureNotice } from '../components/FeatureNotice';
 import { StaffLayout } from '../layouts/StaffLayout';
 import { staffOrdersPath } from '../features/staff-orders/routes';
+import { staffShiftsPath } from '../features/staff-shifts/routes';
 export function RoleHomePage({ role }: { role: 'STAFF' | 'ADMIN' }) {
   const notice = useFeatureNotice();
   const { user: currentUser, unauthorized, restore } = useAuth();
@@ -41,7 +42,7 @@ export function RoleHomePage({ role }: { role: 'STAFF' | 'ADMIN' }) {
       <section className="staff-panel staff-detail" aria-label="Tài khoản đã xác thực">
         <Heading level={2}>Xin chào, {user.ho_ten}</Heading>
         <p>{user.email}</p>
-        <div className="staff-actions"><Button className="staff-primary" variant="primary" href={staffOrdersPath} label="Xem đơn hàng" /></div>
+        <div className="staff-actions"><Button className="staff-primary" variant="primary" href={staffOrdersPath} label="Xem đơn hàng" /><Button className="staff-secondary" href={staffShiftsPath} label="Xem lịch làm việc" /></div>
         <nav className="staff-profile-links" aria-label="Chức năng hiện có">
           <a href="/ho-so">Hồ sơ của tôi</a><a href="/">Trang chủ</a><a href="/dich-vu">Dịch vụ</a><a href="/goi-lieu-trinh">Gói liệu trình</a>
         </nav>

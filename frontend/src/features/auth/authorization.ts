@@ -4,6 +4,7 @@ import { matchAdminCatalog } from '../admin-catalog/routes.ts';
 import { matchCustomerOrders } from '../customer-orders/routes.ts';
 import { adminChatbotPath } from '../admin-chatbot/routes.ts';
 import { adminShiftsPath } from '../admin-shifts/routes.ts';
+import { staffShiftsPath } from '../staff-shifts/routes.ts';
 
 export const roleHome = (role: UserRole) => role === 'ADMIN' ? '/quan-tri' : role === 'STAFF' ? '/nhan-vien' : '/ho-so';
 export const canAccess = (role: UserRole, allowed?: readonly UserRole[]) => !allowed || allowed.includes(role);
@@ -17,7 +18,7 @@ export function loginDestination(next: string | null, role: UserRole) {
   if (path === '/quan-tri' && role !== 'ADMIN') return fallback;
   if (path === '/quan-tri/tai-khoan' || path === adminChatbotPath || path === adminShiftsPath || matchAdminCatalog(path)) return role === 'ADMIN' ? path + url.search : fallback;
   if (path === '/nhan-vien' && role !== 'STAFF') return fallback;
-  if (matchStaffOrders(path)) return role === 'STAFF' ? path + url.search : fallback;
+  if (path === staffShiftsPath || matchStaffOrders(path)) return role === 'STAFF' ? path + url.search : fallback;
   if (matchCustomerOrders(path)) return role === 'CUSTOMER' ? path + url.search : fallback;
   if (path === '/lich-hen' || /^\/lich-hen\/[1-9]\d*$/.test(path)) return role === 'CUSTOMER' ? path + url.search : fallback;
   if (!['/', '/ho-so', '/nhan-vien', '/quan-tri', '/dich-vu', '/goi-lieu-trinh', '/dat-lich', '/dat-lich/xac-nhan'].includes(path) && !/^\/(?:dich-vu|goi-lieu-trinh)\/[^/]+$/.test(path)) return fallback;

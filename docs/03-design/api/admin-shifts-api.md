@@ -1,8 +1,8 @@
-# API ca làm việc cho quản trị
+# API ca làm việc
 
 Quản lý bảng `lichlamviec`. Khung giờ khách đặt được (`GET /api/services/{id}/available-slots`) tính từ các ca đang mở.
 
-Mọi endpoint yêu cầu vai trò `ADMIN` (Bearer hoặc cookie; ghi bằng cookie cần CSRF). Ngày và giờ theo giờ Việt Nam.
+Các endpoint `/api/admin/shifts` yêu cầu vai trò `ADMIN` (Bearer hoặc cookie; ghi bằng cookie cần CSRF). Ngày và giờ theo giờ Việt Nam.
 
 | Endpoint | Mô tả |
 |---|---|
@@ -19,6 +19,13 @@ Mọi endpoint yêu cầu vai trò `ADMIN` (Bearer hoặc cookie; ghi bằng coo
 - `weekdays`: 1 là Thứ Hai, 7 là Chủ Nhật.
 - Ngày nhân viên đã có ca đang mở trùng giờ được bỏ qua. Kết quả trả về `{ "created": 12, "skipped": 0 }`.
 - Nếu đã có ca tắt với cùng giờ bắt đầu, ca đó được bật lại với giờ kết thúc mới.
+
+## Nhân viên xem ca của mình
+
+`GET /api/staff/shifts?from=2027-01-04&to=2027-01-10` yêu cầu vai trò `STAFF` và chỉ đọc.
+
+- Nhân viên được lấy từ phiên đăng nhập; gửi kèm `staff_id` sẽ nhận lỗi 400.
+- Chỉ trả về ca đang mở: `{ "shifts": [...] }`. Tối đa 31 ngày.
 
 ## Mã lỗi
 
