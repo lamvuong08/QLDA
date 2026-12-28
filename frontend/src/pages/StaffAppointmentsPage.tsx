@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
-import { Button } from '@astryxdesign/core/Button';
+import { Text } from '@astryxdesign/core/Text';
 import { CalendarDays, List } from 'lucide-react';
 import { addDays, weekStart } from '../features/admin-shifts/shifts';
 import type { AccountUser } from '../features/auth/auth.api';
 import { spaNow } from '../features/booking/model';
 import { AppointmentCalendar } from '../features/staff-appointments/AppointmentCalendar';
 import { AppointmentList } from '../features/staff-appointments/AppointmentList';
-import { filterAppointments } from '../features/staff-appointments/model';
+import { filterAppointments, hasStatuses, noFilters } from '../features/staff-appointments/model';
 import type { AppointmentFilters, StaffAppointment } from '../features/staff-appointments/model';
-import { AppointmentDetailDialog, LoadState } from '../features/staff-appointments/StaffAppointmentParts';
+import { AppointmentDetailDialog, InlineNotice, LoadState } from '../features/staff-appointments/StaffAppointmentParts';
 import { useStaffAppointments } from '../features/staff-appointments/useStaffAppointments';
 import { StaffLayout } from '../layouts/StaffLayout';
 import '../styles/staff-appointments.css';
@@ -23,7 +23,7 @@ export default function StaffAppointmentsPage({ user }: { user: AccountUser }) {
   const [date, setDate] = useState(today);
   const [range, setRange] = useState(() => ({ from: weekStart(today), to: addDays(weekStart(today), 13) }));
   const [rangeError, setRangeError] = useState('');
-  const [filters, setFilters] = useState<AppointmentFilters>({ search: '', status: 'ALL', date: '' });
+  const [filters, setFilters] = useState<AppointmentFilters>(noFilters);
   const [selected, setSelected] = useState<StaffAppointment | null>(null);
   const fallback = useRef<HTMLElement | null>(null);
 
@@ -36,25 +36,49 @@ export default function StaffAppointmentsPage({ user }: { user: AccountUser }) {
     if (spanDays(nextFrom, nextTo) > maxSpanDays) { setRangeError('Chỉ xem được tối đa 31 ngày mỗi lần.'); return; }
     setRangeError('');
     setRange({ from: nextFrom, to: nextTo });
-    if (filters.date && (filters.date < nextFrom || filters.date > nextTo)) setFilters({ ...filters, date: '' });
+  }
+  function preset(kind: 'today' | 'week') {
+    if (kind === 'today') changeRange(today, today);
+    else changeRange(weekStart(today), addDays(weekStart(today), 6));
   }
 
   const items = state.status === 'ready' ? state.items : [];
+  const showStatus = hasStatuses(items);
   return (
     <StaffLayout title="Lịch hẹn" staffName={user.ho_ten} activeItem="appointments">
       <div className="sa-page">
-        <div className="sa-views" role="group" aria-label="Kiểu hiển thị">
-          <Button variant={view === 'calendar' ? 'primary' : 'secondary'} label="Lịch" icon={<CalendarDays size={16} aria-hidden="true" />} aria-pressed={view === 'calendar'} onClick={() => setView('calendar')} />
-          <Button variant={view === 'list' ? 'primary' : 'secondary'} label="Danh sách" icon={<List size={16} aria-hidden="true" />} aria-pressed={view === 'list'} onClick={() => setView('list')} />
+        <Text as="p" className="sa-subtitle">
+          Theo dõi lịch hẹn khách hàng theo khung giờ và danh sách trong ca làm việc được phân công.
+        </Text>
+
+        <div className="sa-topbar">
+          <div className="sa-segmented" role="group" aria-label="Kiểu hiển thị">
+            <button type="button" aria-pressed={view === 'calendar'} onClick={() => setView('calendar')}>
+              <CalendarDays size={16} aria-hidden="true" /><span>Lịch</span>
+            </button>
+            <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
+              <List size={16} aria-hidden="true" /><span>Danh sách</span>
+            </button>
+          </div>
+
+          {state.status === 'ready' && items.length > 0 && !showStatus && (
+            <InlineNotice tone="info" title="Chưa có trạng thái lịch hẹn"
+              description="Máy chủ chưa trả trạng thái lịch hẹn cho nhân viên nên chưa hiển thị trạng thái." />
+          )}
         </div>
-        {state.status === 'ready' && state.incomplete && <p className="sa-state sa-state-error" role="alert">Một số ca chưa tải được lịch hẹn nên danh sách có thể chưa đầy đủ.</p>}
+
+        {state.status === 'ready' && state.incomplete && (
+          <InlineNotice tone="warning" title="Danh sách có thể chưa đầy đủ"
+            description="Một số ca làm việc chưa tải được dữ liệu lịch hẹn." role="alert" />
+        )}
+
         <LoadState loading={state.status === 'loading'} error={state.status === 'error' ? state.message : undefined} onRetry={reload}>
           {view === 'calendar'
             ? <AppointmentCalendar items={items} mode={mode} date={date} today={today} onMode={setMode} onDate={setDate} onOpen={setSelected} />
-            : <AppointmentList items={filterAppointments(items, filters)} total={items.length} filters={filters} from={range.from} to={range.to}
-              onFilters={setFilters} onRange={changeRange} onOpen={setSelected} rangeError={rangeError} />}
+            : <AppointmentList items={filterAppointments(items, filters)} total={items.length} filters={filters} from={range.from} to={range.to} today={today} showStatus={showStatus}
+              onFilters={setFilters} onRange={changeRange} onPreset={preset} onOpen={setSelected} rangeError={rangeError} />}
         </LoadState>
-        <AppointmentDetailDialog item={selected} fallbackFocus={fallback} onClose={() => setSelected(null)} />
+        <AppointmentDetailDialog item={selected} staffName={user.ho_ten} fallbackFocus={fallback} onClose={() => setSelected(null)} />
       </div>
     </StaffLayout>
   );

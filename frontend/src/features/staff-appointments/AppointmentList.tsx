@@ -1,59 +1,138 @@
-import { Button } from '@astryxdesign/core/Button';
+import { CalendarDays, RotateCcw, Search, X } from 'lucide-react';
 import { appointmentStatuses } from '../admin-shifts/appointments';
+import { addDays, weekStart } from '../admin-shifts/shifts';
 import { displayDate } from '../booking/model';
-import { statusOrder } from './model';
+import { durationMinutes, noFilters, statusOrder } from './model';
 import type { AppointmentFilters, StaffAppointment } from './model';
-import { StatusBadge } from './StaffAppointmentParts';
+import { DateField, InlineNotice, StatusBadge } from './StaffAppointmentParts';
 
 type Props = {
-  items: StaffAppointment[]; total: number; filters: AppointmentFilters; from: string; to: string;
-  onFilters: (filters: AppointmentFilters) => void; onRange: (from: string, to: string) => void; onOpen: (item: StaffAppointment) => void;
-  rangeError?: string;
+  items: StaffAppointment[]; total: number; filters: AppointmentFilters; from: string; to: string; today: string; showStatus: boolean;
+  onFilters: (filters: AppointmentFilters) => void; onRange: (from: string, to: string) => void; onPreset: (preset: 'today' | 'week') => void;
+  onOpen: (item: StaffAppointment) => void; rangeError?: string;
 };
 
-export function AppointmentList({ items, total, filters, from, to, onFilters, onRange, onOpen, rangeError }: Props) {
-  const filtered = Boolean(filters.search || filters.date || filters.status !== 'ALL');
+export function AppointmentList({ items, total, filters, from, to, today, showStatus, onFilters, onRange, onPreset, onOpen, rangeError }: Props) {
+  const filtered = Boolean(filters.search.trim() || filters.status !== 'ALL');
+  const isTodayRange = from === today && to === today;
+  const monday = weekStart(today);
+  const isWeekRange = from === monday && to === addDays(monday, 6);
+
   return (
     <section className="sa-list" aria-label="Danh sách lịch hẹn">
-      <form className="sa-filters" role="search" onSubmit={event => event.preventDefault()}>
-        <label>Tìm khách hàng
-          <input type="search" value={filters.search} placeholder="Tên khách hàng" onChange={event => onFilters({ ...filters, search: event.target.value })} />
+      <form className="sa-card sa-filter-panel" role="search" onSubmit={event => event.preventDefault()}>
+        <label className="sa-field sa-field-search">
+          <span className="sa-field-label">Tìm khách hàng</span>
+          <span className="sa-input-wrap">
+            <Search size={15} className="sa-input-icon" aria-hidden="true" />
+            <input type="search" value={filters.search} placeholder="Nhập tên khách hàng..."
+              onChange={event => onFilters({ ...filters, search: event.target.value })} />
+            {filters.search && (
+              <button type="button" className="sa-clear-btn" aria-label="Xóa từ khóa tìm kiếm"
+                onClick={() => onFilters({ ...filters, search: '' })}>
+                <X size={14} aria-hidden="true" />
+              </button>
+            )}
+          </span>
         </label>
-        <label>Từ ngày
-          <input type="date" value={from} onChange={event => event.target.value && onRange(event.target.value, to)} />
-        </label>
-        <label>Đến ngày
-          <input type="date" value={to} min={from} onChange={event => event.target.value && onRange(from, event.target.value)} />
-        </label>
-        <label>Lọc theo ngày
-          <input type="date" value={filters.date} min={from} max={to} onChange={event => onFilters({ ...filters, date: event.target.value })} />
-        </label>
-        <label>Trạng thái
-          <select value={filters.status} onChange={event => onFilters({ ...filters, status: event.target.value as AppointmentFilters['status'] })}>
-            <option value="ALL">Tất cả</option>
-            {statusOrder.map(status => <option key={status} value={status}>{appointmentStatuses[status].label}</option>)}
-            <option value="UNKNOWN">Chưa có trạng thái</option>
-          </select>
-        </label>
-        {filtered && <Button variant="secondary" label="Xóa bộ lọc" onClick={() => onFilters({ search: '', status: 'ALL', date: '' })} />}
+
+        <DateField label="Từ ngày" value={from} max={to} onChange={value => onRange(value, to)} />
+        <DateField label="Đến ngày" value={to} min={from} onChange={value => onRange(from, value)} />
+
+        {showStatus && (
+          <label className="sa-field sa-field-status">
+            <span className="sa-field-label">Trạng thái</span>
+            <select className="sa-select" value={filters.status}
+              onChange={event => onFilters({ ...filters, status: event.target.value as AppointmentFilters['status'] })}>
+              <option value="ALL">Tất cả trạng thái</option>
+              {statusOrder.map(status => <option key={status} value={status}>{appointmentStatuses[status].label}</option>)}
+            </select>
+          </label>
+        )}
+
+        <div className="sa-filter-actions" role="group" aria-label="Khoảng thời gian nhanh">
+          <button type="button" className="sa-btn" data-active={isTodayRange || undefined} onClick={() => onPreset('today')}>
+            Hôm nay
+          </button>
+          <button type="button" className="sa-btn" data-active={isWeekRange || undefined} onClick={() => onPreset('week')}>
+            Tuần này
+          </button>
+          {filtered && (
+            <button type="button" className="sa-btn sa-btn-ghost" onClick={() => onFilters(noFilters)}>
+              <RotateCcw size={14} aria-hidden="true" /><span>Xóa lọc</span>
+            </button>
+          )}
+        </div>
       </form>
-      {rangeError && <p className="sa-state sa-state-error" role="alert">{rangeError}</p>}
-      <p className="sa-count" role="status">{items.length} / {total} lịch hẹn</p>
-      {items.length === 0
-        ? <p className="sa-state">{total === 0 ? 'Bạn chưa có lịch hẹn nào trong khoảng thời gian này.' : 'Không có lịch hẹn phù hợp với bộ lọc.'}</p>
-        : <table className="admin-table sa-table">
-          <thead><tr><th scope="col">Khách hàng</th><th scope="col">Dịch vụ</th><th scope="col">Ngày</th><th scope="col">Giờ</th><th scope="col">Trạng thái</th><th scope="col"><span className="visually-hidden">Thao tác</span></th></tr></thead>
-          <tbody>{items.map(item => (
-            <tr key={item.id}>
-              <td data-label="Khách hàng">{item.customerName}</td>
-              <td data-label="Dịch vụ">{item.serviceName}</td>
-              <td data-label="Ngày">{displayDate(item.date, true)}</td>
-              <td data-label="Giờ">{item.starts} – {item.ends}</td>
-              <td data-label="Trạng thái"><StatusBadge status={item.status} /></td>
-              <td data-label="Thao tác"><Button variant="secondary" label="Xem chi tiết" aria-label={`Xem chi tiết lịch hẹn của ${item.customerName}`} onClick={() => onOpen(item)} /></td>
-            </tr>))}
-          </tbody>
-        </table>}
+
+      {rangeError && <InlineNotice tone="warning" title="Khoảng ngày chưa hợp lệ" description={rangeError} role="alert" />}
+
+      <div className="sa-card sa-table-card">
+        <div className="sa-table-header">
+          <strong className="sa-table-title">Danh sách lịch hẹn</strong>
+          <p className="sa-count" role="status">
+            Hiển thị <strong>{items.length}</strong> / {total} lịch hẹn · {displayDate(from)} – {displayDate(to)}
+          </p>
+        </div>
+
+        {items.length === 0 ? (
+          <div className="sa-empty-box" role="status">
+            <span className="sa-state-icon" aria-hidden="true"><CalendarDays size={20} /></span>
+            <strong className="sa-state-title">{total === 0 ? 'Chưa có lịch hẹn trong khoảng ngày này' : 'Không tìm thấy lịch hẹn phù hợp'}</strong>
+            <p className="sa-state-desc">
+              {total === 0
+                ? 'Chọn khoảng thời gian khác hoặc bấm Tuần này để kiểm tra lịch hẹn được phân công.'
+                : 'Hãy thử đổi từ khóa tên khách hàng hoặc xóa bộ lọc hiện tại.'}
+            </p>
+            {filtered && (
+              <button type="button" className="sa-btn" onClick={() => onFilters(noFilters)}>
+                Xóa bộ lọc
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="sa-table-wrap">
+            <table className="admin-table sa-table">
+              <thead>
+                <tr>
+                  <th scope="col">Khách hàng</th>
+                  <th scope="col">Dịch vụ</th>
+                  <th scope="col">Ngày hẹn</th>
+                  <th scope="col">Khung giờ</th>
+                  {showStatus && <th scope="col">Trạng thái</th>}
+                  <th scope="col" className="sa-col-action">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map(item => (
+                  <tr key={item.id}>
+                    <td data-label="Khách hàng"><strong className="sa-customer-cell">{item.customerName}</strong></td>
+                    <td data-label="Dịch vụ">{item.serviceName}</td>
+                    <td data-label="Ngày hẹn">
+                      <span className="sa-date-cell">
+                        {displayDate(item.date, true)}
+                        {item.date === today && <em className="sa-today-pill">Hôm nay</em>}
+                      </span>
+                    </td>
+                    <td data-label="Khung giờ">
+                      <span className="sa-time-cell">{item.starts} – {item.ends}</span>
+                      <small className="sa-duration-cell">{durationMinutes(item)} phút</small>
+                    </td>
+                    {showStatus && <td data-label="Trạng thái"><StatusBadge status={item.status} /></td>}
+                    <td data-label="Thao tác" className="sa-col-action">
+                      <button type="button" className="sa-btn sa-btn-sm sa-btn-detail"
+                        aria-label={`Xem chi tiết lịch hẹn của ${item.customerName}`}
+                        onClick={() => onOpen(item)}>
+                        Xem chi tiết
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

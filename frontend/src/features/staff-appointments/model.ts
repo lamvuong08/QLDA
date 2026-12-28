@@ -54,14 +54,17 @@ export function placeAppointments(items: StaffAppointment[]): PlacedAppointment[
   return placed;
 }
 
-export type AppointmentFilters = { search: string; status: AppointmentStatus | 'ALL' | 'UNKNOWN'; date: string };
+export type AppointmentFilters = { search: string; status: AppointmentStatus | 'ALL' };
+export const noFilters: AppointmentFilters = { search: '', status: 'ALL' };
+
+/** True when the server sent a status for at least one appointment. */
+export const hasStatuses = (items: StaffAppointment[]) => items.some(item => item.status);
 
 const fold = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 
-export function filterAppointments(items: StaffAppointment[], { search, status, date }: AppointmentFilters) {
+export function filterAppointments(items: StaffAppointment[], { search, status }: AppointmentFilters) {
   const needle = fold(search.trim());
-  return items.filter(item => (!date || item.date === date)
-    && (status === 'ALL' || (status === 'UNKNOWN' ? !item.status : item.status === status))
+  return items.filter(item => (status === 'ALL' || item.status === status)
     && (!needle || fold(item.customerName).includes(needle)));
 }
 

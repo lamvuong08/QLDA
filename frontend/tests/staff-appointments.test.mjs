@@ -22,9 +22,8 @@ test('places simultaneous appointments in separate lanes', () => {
 
 test('searches customers without accents and filters by status and date', () => {
   const flat = appointmentsFromShifts([shift('2026-12-29', [item(1, '09:00', '10:00', 'Nguyễn Văn An', 'BOOKED'), item(2, '10:00', '11:00', 'Lê Đức', 'CANCELLED'), item(3, '11:00', '12:00', 'Trần Bình')]), shift('2026-12-30', [item(4, '09:00', '10:00', 'Nguyen Van Binh', 'BOOKED')])]).items;
-  const ids = filters => filterAppointments(flat, { search: '', status: 'ALL', date: '', ...filters }).map(row => row.id);
+  const ids = filters => filterAppointments(flat, { search: '', status: 'ALL', ...filters }).map(row => row.id);
   assert.deepEqual(ids({ search: 'nguyen van' }), [1, 4]);
   assert.deepEqual(ids({ search: 'duc' }), [2]);
-  assert.deepEqual(ids({ status: 'BOOKED', date: '2026-12-30' }), [4]);
-  assert.deepEqual(ids({ status: 'UNKNOWN' }), [3]);
+  assert.deepEqual(ids({ status: 'BOOKED' }), [1, 4]);
 });
