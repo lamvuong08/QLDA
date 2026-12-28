@@ -13,9 +13,14 @@ import { emailResultLabels, paymentMethodLabels } from '../orders/orders.api';
 import type { EmailResult, OrderDetail as Order, PaymentMethod } from '../orders/orders.api';
 import { canRecordPayment, createCounterPayment } from './orders';
 import { OrderStatusBadge } from './OrderList';
+import { OrderTreatmentProgressSection } from '../staff-sessions/SessionComponents';
+import { hasConfirmedPackage } from '../staff-sessions/model';
+import { staffSessionOrderPath } from '../staff-sessions/routes';
 import { createStaffOrderPath, staffOrderPath, staffOrdersPath } from './routes';
 
-function OrderFacts({ order, contacts = false }: { order: Order; contacts?: boolean }) {
+function OrderFacts({ order, contacts = false, showTreatmentMeta = true }: {
+  order: Order; contacts?: boolean; showTreatmentMeta?: boolean;
+}) {
   return (
     <>
       <dl className="staff-facts">
@@ -29,7 +34,7 @@ function OrderFacts({ order, contacts = false }: { order: Order; contacts?: bool
           <div><dt>Thời điểm ghi nhận</dt><dd><time dateTime={order.payment.paidAt}>{formatOrderDate(order.payment.paidAt)}</time></dd></div>
         </>}
       </dl>
-      <OrderItems items={order.items} />
+      <OrderItems items={order.items} showTreatmentMeta={showTreatmentMeta} />
       <Stack direction="horizontal" className="staff-total">
         <strong>{order.status === 'CONFIRMED' ? 'Tổng đã thu' : order.status === 'CANCELLED' ? 'Giá trị đơn' : 'Tổng cần thu'}</strong>
         <strong>{formatOrderPrice(order.total)}</strong>
@@ -39,12 +44,15 @@ function OrderFacts({ order, contacts = false }: { order: Order; contacts?: bool
 }
 
 export function OrderDetail({ order }: { order: Order }) {
+  const showSessions = hasConfirmedPackage(order);
   return (
     <section className="staff-panel staff-detail" aria-label="Thông tin đơn hàng">
       <Heading level={2}>Đơn {displayOrderCode(order)}</Heading>
-      <OrderFacts order={order} contacts />
+      <OrderFacts order={order} contacts showTreatmentMeta={!showSessions} />
+      {showSessions && <OrderTreatmentProgressSection order={order} />}
       <Stack direction="horizontal" className="staff-actions">
         {canRecordPayment(order) && <Button className="staff-primary" variant="primary" label="Xác nhận thu tiền" href={staffOrderPath(order.id, 'thanh-toan')} />}
+        {showSessions && <Button className="staff-primary" variant="primary" label="Buổi liệu trình" href={staffSessionOrderPath(order.id)} />}
         <Button className="staff-secondary" label="Về danh sách đơn hàng" href={staffOrdersPath} />
       </Stack>
     </section>

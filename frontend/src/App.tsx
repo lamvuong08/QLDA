@@ -15,6 +15,7 @@ import { BookingConfirmationPage } from './pages/BookingConfirmationPage';
 import { BookingSuccessPage, BookingConflictPage } from './pages/BookingResultPage';
 import { AppointmentsPage, AppointmentDetailPage } from './pages/AppointmentsPage';
 import { matchStaffOrders } from './features/staff-orders/routes';
+import { matchStaffSessions } from './features/staff-sessions/routes';
 import { matchAdminCatalog } from './features/admin-catalog/routes';
 import { matchCustomerOrders } from './features/customer-orders/routes';
 import { ChatbotSession } from './features/chatbot/ChatbotSession';
@@ -28,6 +29,7 @@ import { staffAppointmentsPath } from './features/staff-appointments/routes';
 
 const BookingPage = lazy(() => import('./pages/BookingPage').then(module => ({ default: module.BookingPage })));
 const StaffOrdersPage = lazy(() => import('./pages/StaffOrdersPage'));
+const StaffSessionsPage = lazy(() => import('./pages/StaffSessionsPage'));
 const StaffShiftsPage = lazy(() => import('./pages/StaffShiftsPage'));
 const StaffAppointmentsPage = lazy(() => import('./pages/StaffAppointmentsPage'));
 const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
@@ -95,6 +97,10 @@ function RouteContent() {
   const staffOrderRoute = matchStaffOrders(path);
   if (staffOrderRoute) return <ProtectedRoute roles={['STAFF']}>{user => (
     <Suspense fallback={<p role="status">Đang tải đơn hàng…</p>}><StaffOrdersPage key={user.user_id} route={staffOrderRoute} user={user} /></Suspense>
+  )}</ProtectedRoute>;
+  const staffSessionRoute = matchStaffSessions(path);
+  if (staffSessionRoute) return <ProtectedRoute roles={['STAFF']}>{user => (
+    <Suspense fallback={<p role="status">Đang tải buổi liệu trình…</p>}><StaffSessionsPage key={user.user_id} route={staffSessionRoute} user={user} /></Suspense>
   )}</ProtectedRoute>;
   if (path === '/quan-tri') return <ProtectedRoute roles={['ADMIN']}>{() => <RoleHomePage role="ADMIN" />}</ProtectedRoute>;
   if (path === '/quan-tri/tai-khoan') return <ProtectedRoute roles={['ADMIN']}>{user => <AdminAccountsPage key={user.user_id} />}</ProtectedRoute>;
