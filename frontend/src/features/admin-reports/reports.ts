@@ -373,7 +373,7 @@ export function buildReportExcelXml(summary: ReportSummary): string {
     '<Row/>',
     `<Row>${cell('Chỉ số tổng quan', 'String', 'Head')}${cell('Giá trị', 'String', 'Head')}${cell('Chi tiết', 'String', 'Head')}</Row>`,
     `<Row>${cell('Tổng lịch hẹn')}${cell(totals.appointments.total, 'Number')}${cell(`${formatAppointmentBreakdown(totals.appointments)} (Tỷ lệ hoàn tất: ${completionRate})`)}</Row>`,
-    `<Row>${cell('Tổng đơn hàng')}${cell(totals.orders.total, 'Number')}${cell(`${totals.orders.paid} đã thanh toán · ${unpaid} chưa thanh toán (Tỷ lệ: ${paymentRate})`)}</Row>`,
+    `<Row>${cell('Tổng đơn hàng')}${cell(totals.orders.total, 'Number')}${cell(`${totals.orders.paid} đã thanh toán · ${unpaid} chưa thanh toán/hủy (Tỷ lệ: ${paymentRate})`)}</Row>`,
     `<Row>${cell('Tổng doanh thu thực thu (VNĐ)')}${cell(moneyToCents(totals.revenue.total) / 100, 'Number', 'Money')}${cell(`Dịch vụ lẻ: ${formatFullRevenue(totals.revenue.service)} · Gói liệu trình: ${formatFullRevenue(totals.revenue.package)}`)}</Row>`,
     `<Row>${cell('Giá trị đơn trung bình (VNĐ)')}${cell(aov, 'Number', 'Money')}${cell('Tính trên các đơn hàng đã thanh toán')}</Row>`,
   ].join('');

@@ -25,7 +25,7 @@ import {
   validateReportRange,
   zeroMetrics,
 } from '../src/features/admin-reports/reports.ts';
-import { createReportsApi, reportErrorMessage } from '../src/features/admin-reports/reports.api.ts';
+import { createReportsApi, reportErrorMessage, reportsApi } from '../src/features/admin-reports/reports.api.ts';
 import { buildMockReportSummary, mockReportsApi } from '../src/features/admin-reports/reports.mock.ts';
 import { reportsSource } from '../src/features/admin-reports/reportsSource.ts';
 import { adminReportsPath } from '../src/features/admin-reports/routes.ts';
@@ -120,8 +120,8 @@ test('splits December 2026 into 5 Monday-to-Sunday clipped weeks and builds day/
 });
 
 test('mock report summary totals equal sum of weeks, ranks top services descending, and exports valid Excel XML', async () => {
-  assert.equal(reportsSource, mockReportsApi);
-  assert.equal(reportsSource.isMock, true);
+  assert.equal(reportsSource, reportsApi);
+  assert.equal(reportsSource.isMock, false);
 
   const december = await mockReportsApi.summary('2026-12-01', '2026-12-31');
   assert.equal(december.weeks.length, 5);

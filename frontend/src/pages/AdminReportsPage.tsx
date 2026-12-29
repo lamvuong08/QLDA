@@ -383,7 +383,7 @@ export default function AdminReportsPage() {
                   </div>
                   <dd className="report-kpi-value">{totals.orders.total}</dd>
                   <dd className="report-kpi-sub">
-                    {totals.orders.paid} đã thanh toán · {unpaidOrders} chưa thanh toán
+                    {totals.orders.paid} đã thanh toán · {unpaidOrders} chưa thanh toán/hủy
                   </dd>
                   <dd className="report-kpi-foot">
                     <span className="report-rate-pill">Tỷ lệ thanh toán {formatPercent(paymentRate)}</span>
