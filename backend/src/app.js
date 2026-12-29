@@ -26,6 +26,8 @@ import { createAdminRoutes } from './modules/admin/admin.routes.js';
 import { createShiftsRepository } from './modules/time-slots/shifts.repository.js';
 import { createShiftsRoutes, createStaffShiftsRoutes } from './modules/time-slots/shifts.routes.js';
 import { createChatRoutes, createChatServiceFromEnv } from './modules/ai-chat/ai-chat.routes.js';
+import { createReportsRepository } from './modules/reports/reports.repository.js';
+import { createReportsRoutes } from './modules/reports/reports.routes.js';
 
 export function createApp({
   config,
@@ -36,6 +38,7 @@ export function createApp({
   catalogAdminRepository = createCatalogAdminRepository(pool),
   adminRepository = createAdminRepository(pool),
   shiftsRepository = createShiftsRepository(pool),
+  reportsRepository = createReportsRepository(pool),
   chatbotControls = createControls(pool, config.db?.database),
   chatbotAdminService,
   adminHash,
@@ -70,6 +73,7 @@ export function createApp({
   app.use('/api/admin', createCatalogAdminRoutes({ repository: catalogAdminRepository, authenticate }));
   app.use('/api/admin', createChatbotAdminRoutes({ pool, authenticate, controls: chatbotControls, service: chatbotAdminService }));
   app.use('/api/admin/users', createAdminRoutes({ repository: adminRepository, authenticate, hash: adminHash }));
+  app.use('/api/admin/reports', createReportsRoutes({ repository: reportsRepository, authenticate }));
   app.use('/api/admin/shifts', createShiftsRoutes({ repository: shiftsRepository, authenticate, clock: appointmentClock }));
   app.use('/api/staff/shifts', createStaffShiftsRoutes({ repository: shiftsRepository, authenticate, clock: appointmentClock }));
   app.use('/api', createAppointmentsRoutes({ pool, authenticate, config, clock: appointmentClock }));

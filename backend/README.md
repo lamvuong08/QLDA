@@ -160,3 +160,7 @@ Prompt và quy tắc trả lời của chatbot ở `src/modules/ai-chat/prompts/
 ## QLDA-33 API chatbot AI và truy xuất FAQ (RAG)
 
 `POST /api/chat` (công khai, giới hạn theo IP): chặn câu y khoa (QLDA-25) → truy xuất FAQ đã duyệt + dịch vụ/gói đang bán → kiểm tra giới hạn chi tiêu tháng → gọi Google Gemini (`src/services/llm/gemini.client.js`, chỉ backend) → lọc câu trả lời JSON. Bật bằng `CHATBOT_ENABLED=true` và `LLM_API_KEY` (xem `.env.example`). FAQ nháp: `database/seeds/03_faq_seed.sql`. Contract: [QLDA-33](../docs/03-design/api/QLDA-33-chatbot-api.md). Test: `tests/unit/ai-chat.test.js`, `tests/integration/ai-chat.test.js`.
+
+## QLDA-24 API thống kê
+
+`GET /api/admin/reports/summary?from=&to=` (ADMIN) trả tổng và chi tiết theo tuần của lịch hẹn, đơn hàng (gói và dịch vụ lẻ), doanh thu đã thu, cùng 10 dịch vụ/gói có doanh thu cao nhất. Lịch tính theo ngày hẹn, doanh thu và đơn đã thu theo ngày thu tiền, đơn chưa thu theo ngày lập. Không đổi schema. Xem [contract QLDA-24](../docs/03-design/api/QLDA-24-reports-api.md); test `tests/unit/reports.test.js`, `tests/integration/reports.test.js`.
