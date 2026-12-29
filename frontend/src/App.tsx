@@ -23,6 +23,7 @@ import { customerNavigationEvent } from './features/chatbot/customerNavigation';
 import { useAuth } from './context/AuthContext';
 import { chatIdentity } from './features/chatbot/chatbotModel';
 import { adminChatbotPath } from './features/admin-chatbot/routes';
+import { adminReportsPath } from './features/admin-reports/routes';
 import { adminShiftsPath } from './features/admin-shifts/routes';
 import { staffShiftsPath } from './features/staff-shifts/routes';
 import { staffAppointmentsPath } from './features/staff-appointments/routes';
@@ -34,6 +35,7 @@ const StaffShiftsPage = lazy(() => import('./pages/StaffShiftsPage'));
 const StaffAppointmentsPage = lazy(() => import('./pages/StaffAppointmentsPage'));
 const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
 const AdminChatbotPage = lazy(() => import('./pages/AdminChatbotPage'));
+const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'));
 const AdminShiftsPage = lazy(() => import('./pages/AdminShiftsPage'));
 const CustomerOrdersPage = lazy(() => import('./pages/CustomerOrdersPage'));
 
@@ -109,6 +111,9 @@ function RouteContent() {
   )}</ProtectedRoute>;
   if (path === adminShiftsPath) return <ProtectedRoute roles={['ADMIN']}>{user => (
     <Suspense fallback={<p role="status">Đang tải lịch làm việc…</p>}><AdminShiftsPage key={user.user_id} /></Suspense>
+  )}</ProtectedRoute>;
+  if (path === adminReportsPath) return <ProtectedRoute roles={['ADMIN']}>{user => (
+    <Suspense fallback={<p role="status">Đang tải báo cáo…</p>}><AdminReportsPage key={user.user_id} /></Suspense>
   )}</ProtectedRoute>;
   const adminCatalogSection = matchAdminCatalog(path);
   if (adminCatalogSection) return <ProtectedRoute roles={['ADMIN']}>{user => (
