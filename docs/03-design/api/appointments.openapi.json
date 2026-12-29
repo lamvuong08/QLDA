@@ -1,9 +1,9 @@
 {
  "openapi": "3.0.3",
  "info": {
-  "title": "QLDA-30 Khung giờ và lịch hẹn",
+  "title": "QLDA-30 và QLDA-23 · Lịch hẹn và buổi liệu trình",
   "version": "1.0.0",
-  "description": "Giờ Việt Nam. Dịch vụ lẻ. BOOKED tự xác nhận, đơn PENDING chưa thanh toán. API ghi dùng Bearer hoặc cookie với Origin và CSRF từ /api/auth/csrf."
+  "description": "Giờ Việt Nam. Khách đặt dịch vụ lẻ. STAFF xử lý lịch được phân công, ADMIN xử lý mọi lịch. BOOKED tự xác nhận, đơn PENDING chưa thanh toán. API ghi dùng Bearer hoặc cookie với Origin và CSRF từ /api/auth/csrf."
  },
  "servers": [
   {
@@ -11,6 +11,741 @@
   }
  ],
  "paths": {
+  "/api/staff/appointments/{id}/status": {
+   "patch": {
+    "summary": "Tiếp nhận, bắt đầu, hoàn thành, báo vắng hoặc hủy lịch",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "oneOf": [
+         {
+          "type": "object",
+          "properties": {
+           "status": {
+            "type": "string",
+            "enum": [
+             "CHECKED_IN",
+             "IN_SERVICE",
+             "COMPLETED",
+             "NO_SHOW"
+            ]
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "status"
+          ]
+         },
+         {
+          "type": "object",
+          "properties": {
+           "status": {
+            "type": "string",
+            "enum": [
+             "CANCELLED"
+            ]
+           },
+           "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+           }
+          },
+          "additionalProperties": false,
+          "required": [
+           "status",
+           "reason"
+          ]
+         }
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+   "ManagedVisit": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean"
+        },
+        "data": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StaffAppointment"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "note": {
+             "type": "string",
+             "nullable": true
+            },
+            "cancellationReason": {
+             "type": "string",
+             "nullable": true
+            },
+            "completedBy": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647,
+             "nullable": true
+            },
+            "totalSessions": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647
+            }
+           }
+          }
+         ]
+        },
+        "message": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+     "200": {
+      "$ref": "#/components/responses/ManagedVisit"
+     },
+     "400": {
+      "$ref": "#/components/responses/Invalid"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/Forbidden"
+     },
+     "404": {
+      "$ref": "#/components/responses/Missing"
+     },
+     "409": {
+      "description": "Sai trạng thái, ngoài giờ, thiếu thanh toán, hết buổi hoặc trùng lịch"
+     },
+     "415": {
+      "$ref": "#/components/responses/Json"
+     },
+     "429": {
+      "$ref": "#/components/responses/Rate"
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     }
+    }
+   }
+  },
+  "/api/staff/orders/{orderId}/sessions": {
+   "post": {
+    "summary": "Bắt đầu buổi gói tại quầy. ADMIN cần truyền staffId",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "orderId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "uuid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {
+         "lineId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+         },
+         "staffId": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+         }
+        },
+        "additionalProperties": false,
+        "required": [
+         "lineId"
+        ]
+       }
+      }
+     }
+    },
+    "responses": {
+   "ManagedVisit": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean"
+        },
+        "data": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StaffAppointment"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "note": {
+             "type": "string",
+             "nullable": true
+            },
+            "cancellationReason": {
+             "type": "string",
+             "nullable": true
+            },
+            "completedBy": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647,
+             "nullable": true
+            },
+            "totalSessions": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647
+            }
+           }
+          }
+         ]
+        },
+        "message": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+     "200": {
+      "$ref": "#/components/responses/ManagedVisit"
+     },
+     "201": {
+      "$ref": "#/components/responses/ManagedVisit"
+     },
+     "400": {
+      "$ref": "#/components/responses/Invalid"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/Forbidden"
+     },
+     "404": {
+      "$ref": "#/components/responses/Missing"
+     },
+     "409": {
+      "description": "Sai trạng thái, ngoài giờ, thiếu thanh toán, hết buổi hoặc trùng lịch"
+     },
+     "415": {
+      "$ref": "#/components/responses/Json"
+     },
+     "429": {
+      "$ref": "#/components/responses/Rate"
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     }
+    }
+   }
+  },
+  "/api/staff/orders/{orderId}/sessions/{id}/complete": {
+   "post": {
+    "summary": "Xác nhận hoàn tất buổi gói theo ID lịch",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "orderId",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      }
+     },
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+       }
+      }
+     }
+    },
+    "responses": {
+   "ManagedVisit": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean"
+        },
+        "data": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StaffAppointment"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "note": {
+             "type": "string",
+             "nullable": true
+            },
+            "cancellationReason": {
+             "type": "string",
+             "nullable": true
+            },
+            "completedBy": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647,
+             "nullable": true
+            },
+            "totalSessions": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647
+            }
+           }
+          }
+         ]
+        },
+        "message": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+     "200": {
+      "$ref": "#/components/responses/ManagedVisit"
+     },
+     "400": {
+      "$ref": "#/components/responses/Invalid"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/Forbidden"
+     },
+     "404": {
+      "$ref": "#/components/responses/Missing"
+     },
+     "409": {
+      "description": "Sai trạng thái, ngoài giờ, thiếu thanh toán, hết buổi hoặc trùng lịch"
+     },
+     "415": {
+      "$ref": "#/components/responses/Json"
+     },
+     "429": {
+      "$ref": "#/components/responses/Rate"
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     }
+    }
+   }
+  },
+  "/api/staff/appointments": {
+   "get": {
+    "summary": "QLDA-23 · Danh sách lịch hẹn của spa",
+    "description": "STAFF chỉ xem lịch được phân công, ADMIN xem tất cả. Khoảng ngày theo giờ Việt Nam, tối đa 31 ngày kể cả hai đầu.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "from",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "name": "to",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "format": "date"
+      }
+     },
+     {
+      "name": "status",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "enum": [
+        "BOOKED",
+        "CHECKED_IN",
+        "IN_SERVICE",
+        "COMPLETED",
+        "CANCELLED",
+        "NO_SHOW"
+       ]
+      }
+     },
+     {
+      "name": "orderId",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      }
+     },
+     {
+      "name": "page",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 10000,
+       "default": 1
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 100,
+       "default": 20
+      }
+     }
+    ],
+    "responses": {
+   "ManagedVisit": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean"
+        },
+        "data": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StaffAppointment"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "note": {
+             "type": "string",
+             "nullable": true
+            },
+            "cancellationReason": {
+             "type": "string",
+             "nullable": true
+            },
+            "completedBy": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647,
+             "nullable": true
+            },
+            "totalSessions": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647
+            }
+           }
+          }
+         ]
+        },
+        "message": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+     "200": {
+      "description": "Thành công",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "data": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/StaffAppointment"
+           }
+          },
+          "message": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Invalid"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/Forbidden"
+     },
+     "429": {
+      "$ref": "#/components/responses/Rate"
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     }
+    }
+   }
+  },
+  "/api/staff/appointments/{id}": {
+   "get": {
+    "summary": "QLDA-23 · Chi tiết lịch hẹn",
+    "description": "STAFF chỉ xem lịch được phân công, ADMIN xem tất cả. Khoảng ngày theo giờ Việt Nam, tối đa 31 ngày kể cả hai đầu.",
+    "security": [
+     {
+      "bearerAuth": []
+     },
+     {
+      "cookieAuth": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 2147483647
+      }
+     }
+    ],
+    "responses": {
+   "ManagedVisit": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean"
+        },
+        "data": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StaffAppointment"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "note": {
+             "type": "string",
+             "nullable": true
+            },
+            "cancellationReason": {
+             "type": "string",
+             "nullable": true
+            },
+            "completedBy": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647,
+             "nullable": true
+            },
+            "totalSessions": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647
+            }
+           }
+          }
+         ]
+        },
+        "message": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
+     "200": {
+      "description": "Thành công",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "success": {
+           "type": "boolean"
+          },
+          "data": {
+           "allOf": [
+            {
+             "$ref": "#/components/schemas/StaffAppointment"
+            },
+            {
+             "type": "object",
+             "properties": {
+              "note": {
+               "type": "string",
+               "nullable": true
+              },
+              "cancellationReason": {
+               "type": "string",
+               "nullable": true
+              },
+              "completedBy": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 2147483647,
+               "nullable": true
+              },
+              "totalSessions": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 2147483647
+              }
+             }
+            }
+           ]
+          },
+          "message": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "400": {
+      "$ref": "#/components/responses/Invalid"
+     },
+     "401": {
+      "$ref": "#/components/responses/Unauthorized"
+     },
+     "403": {
+      "$ref": "#/components/responses/Forbidden"
+     },
+     "404": {
+      "$ref": "#/components/responses/Missing"
+     },
+     "429": {
+      "$ref": "#/components/responses/Rate"
+     },
+     "500": {
+      "$ref": "#/components/responses/Internal"
+     }
+    }
+   }
+  },
   "/api/services/{id}/available-slots": {
    "get": {
     "summary": "Khung giờ trống theo dịch vụ",
@@ -38,6 +773,55 @@
      }
     ],
     "responses": {
+   "ManagedVisit": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean"
+        },
+        "data": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StaffAppointment"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "note": {
+             "type": "string",
+             "nullable": true
+            },
+            "cancellationReason": {
+             "type": "string",
+             "nullable": true
+            },
+            "completedBy": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647,
+             "nullable": true
+            },
+            "totalSessions": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647
+            }
+           }
+          }
+         ]
+        },
+        "message": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
      "200": {
       "$ref": "#/components/responses/Availability"
      },
@@ -92,6 +876,55 @@
      }
     ],
     "responses": {
+   "ManagedVisit": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean"
+        },
+        "data": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StaffAppointment"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "note": {
+             "type": "string",
+             "nullable": true
+            },
+            "cancellationReason": {
+             "type": "string",
+             "nullable": true
+            },
+            "completedBy": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647,
+             "nullable": true
+            },
+            "totalSessions": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647
+            }
+           }
+          }
+         ]
+        },
+        "message": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
      "200": {
       "$ref": "#/components/responses/List"
      },
@@ -161,6 +994,55 @@
      }
     },
     "responses": {
+   "ManagedVisit": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean"
+        },
+        "data": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StaffAppointment"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "note": {
+             "type": "string",
+             "nullable": true
+            },
+            "cancellationReason": {
+             "type": "string",
+             "nullable": true
+            },
+            "completedBy": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647,
+             "nullable": true
+            },
+            "totalSessions": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647
+            }
+           }
+          }
+         ]
+        },
+        "message": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
      "200": {
       "$ref": "#/components/responses/Appointment"
      },
@@ -255,6 +1137,55 @@
      }
     ],
     "responses": {
+   "ManagedVisit": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean"
+        },
+        "data": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StaffAppointment"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "note": {
+             "type": "string",
+             "nullable": true
+            },
+            "cancellationReason": {
+             "type": "string",
+             "nullable": true
+            },
+            "completedBy": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647,
+             "nullable": true
+            },
+            "totalSessions": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647
+            }
+           }
+          }
+         ]
+        },
+        "message": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
      "200": {
       "$ref": "#/components/responses/Appointment"
      },
@@ -338,6 +1269,55 @@
      }
     },
     "responses": {
+   "ManagedVisit": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean"
+        },
+        "data": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StaffAppointment"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "note": {
+             "type": "string",
+             "nullable": true
+            },
+            "cancellationReason": {
+             "type": "string",
+             "nullable": true
+            },
+            "completedBy": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647,
+             "nullable": true
+            },
+            "totalSessions": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647
+            }
+           }
+          }
+         ]
+        },
+        "message": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
      "200": {
       "$ref": "#/components/responses/Appointment"
      },
@@ -387,6 +1367,55 @@
    }
   },
   "responses": {
+   "ManagedVisit": {
+    "description": "Thành công",
+    "content": {
+     "application/json": {
+      "schema": {
+       "type": "object",
+       "properties": {
+        "success": {
+         "type": "boolean"
+        },
+        "data": {
+         "allOf": [
+          {
+           "$ref": "#/components/schemas/StaffAppointment"
+          },
+          {
+           "type": "object",
+           "properties": {
+            "note": {
+             "type": "string",
+             "nullable": true
+            },
+            "cancellationReason": {
+             "type": "string",
+             "nullable": true
+            },
+            "completedBy": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647,
+             "nullable": true
+            },
+            "totalSessions": {
+             "type": "integer",
+             "minimum": 1,
+             "maximum": 2147483647
+            }
+           }
+          }
+         ]
+        },
+        "message": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   },
    "Availability": {
     "description": "Thành công",
     "content": {
@@ -635,6 +1664,91 @@
    }
   },
   "schemas": {
+   "StaffAppointment": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "code": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "BOOKED",
+       "CHECKED_IN",
+       "IN_SERVICE",
+       "COMPLETED",
+       "CANCELLED",
+       "NO_SHOW"
+      ]
+     },
+     "staffId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "staffName": {
+      "type": "string"
+     },
+     "customerName": {
+      "type": "string"
+     },
+     "startAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "endAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "lineId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "packageId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647,
+      "nullable": true
+     },
+     "serviceId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "itemName": {
+      "type": "string"
+     },
+     "orderId": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+     },
+     "orderCode": {
+      "type": "string"
+     },
+     "orderStatus": {
+      "type": "string",
+      "enum": [
+       "PENDING",
+       "CONFIRMED",
+       "CANCELLED"
+      ]
+     },
+     "paymentStatus": {
+      "type": "string",
+      "enum": [
+       "UNPAID",
+       "PAID"
+      ]
+     }
+    }
+   },
    "Book": {
     "type": "object",
     "properties": {

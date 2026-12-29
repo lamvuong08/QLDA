@@ -38,7 +38,7 @@ export function createShiftsService({ repository, clock = Date.now }) {
       appointments: appointments
         .filter(item => row.active && item.staffId === row.staffId && item.starts.startsWith(row.date) && covers(row, item))
         .map(item => ({
-          id: item.id, starts: item.starts.slice(11, 16), ends: item.ends.slice(11, 16),
+          id: item.id, status: item.status, starts: item.starts.slice(11, 16), ends: item.ends.slice(11, 16),
           customerName: item.customerName, serviceName: item.serviceName,
         })),
     }));

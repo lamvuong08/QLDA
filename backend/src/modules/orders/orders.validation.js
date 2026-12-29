@@ -35,8 +35,8 @@ export const staffPackageOrderBody = z.strictObject({
   ghi_chu: optionalText(1000),
 });
 
-export const cancelOrderBody = z.object({
-  ly_do_huy: optionalText(500),
+export const cancelOrderBody = z.strictObject({
+  ly_do_huy: z.string().trim().min(1).max(500),
 });
 
 export const confirmPaymentBody = z.strictObject({
