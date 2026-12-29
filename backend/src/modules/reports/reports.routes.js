@@ -10,7 +10,7 @@ import { createReportsService } from './reports.service.js';
 export const MAX_REPORT_DAYS = 366;
 const date = z.string().refine(localDateIsValid);
 export const reportQuery = z.strictObject({ from: date, to: date })
-  .refine(({ from, to }) => from <= to && daysInclusive(from, to) <= MAX_REPORT_DAYS);
+  .refine(({ from, to }) => from <= to);
 
 /** QLDA-24 (YC07): GET /api/admin/reports/summary, ADMIN only. */
 export function createReportsRoutes({ repository, authenticate }) {
@@ -19,7 +19,10 @@ export function createReportsRoutes({ repository, authenticate }) {
   router.get('/summary', authenticate, authorize('ADMIN'), async (req, res) => {
     const query = reportQuery.safeParse(req.query);
     if (!query.success) {
-      throw new AppError(400, 'VALIDATION_ERROR', `Chọn từ ngày và đến ngày hợp lệ (YYYY-MM-DD), tối đa ${MAX_REPORT_DAYS} ngày`);
+      throw new AppError(400, 'VALIDATION_ERROR', 'Chọn từ ngày và đến ngày hợp lệ (YYYY-MM-DD)');
+    }
+    if (daysInclusive(query.data.from, query.data.to) > MAX_REPORT_DAYS) {
+      throw new AppError(400, 'REPORT_RANGE_TOO_LARGE', `Khoảng thời gian báo cáo tối đa là ${MAX_REPORT_DAYS} ngày`);
     }
     sendSuccess(res, await service.summary(query.data));
   });

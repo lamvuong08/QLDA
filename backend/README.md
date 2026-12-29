@@ -163,4 +163,4 @@ Prompt và quy tắc trả lời của chatbot ở `src/modules/ai-chat/prompts/
 
 ## QLDA-24 API thống kê
 
-`GET /api/admin/reports/summary?from=&to=` (ADMIN) trả tổng và chi tiết theo tuần của lịch hẹn, đơn mua gói và doanh thu gói đã thu. Lịch tính theo ngày hẹn, đơn theo ngày lập, doanh thu theo ngày thu tiền. Không đổi schema. Xem [contract QLDA-24](../docs/03-design/api/QLDA-24-reports-api.md); test `tests/unit/reports.test.js`, `tests/integration/reports.test.js`.
+`GET /api/admin/reports/summary?from=&to=` (ADMIN) trả tổng và chi tiết theo tuần của lịch hẹn, đơn hàng (gói và dịch vụ lẻ), doanh thu đã thu, cùng 10 dịch vụ/gói có doanh thu cao nhất. Lịch tính theo ngày hẹn, doanh thu và đơn đã thu theo ngày thu tiền, đơn chưa thu theo ngày lập. Không đổi schema. Xem [contract QLDA-24](../docs/03-design/api/QLDA-24-reports-api.md); test `tests/unit/reports.test.js`, `tests/integration/reports.test.js`.
