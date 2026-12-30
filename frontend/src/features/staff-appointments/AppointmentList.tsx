@@ -2,17 +2,25 @@ import { CalendarDays, RotateCcw, Search, X } from 'lucide-react';
 import { appointmentStatuses } from '../admin-shifts/appointments';
 import { addDays, weekStart } from '../admin-shifts/shifts';
 import { displayDate } from '../booking/model';
-import { durationMinutes, noFilters, statusOrder } from './model';
+import { durationMinutes, noFilters, shiftHoursLabel, statusOrder } from './model';
 import type { AppointmentFilters, StaffAppointment } from './model';
 import { DateField, InlineNotice, StatusBadge } from './StaffAppointmentParts';
 
 type Props = {
-  items: StaffAppointment[]; total: number; filters: AppointmentFilters; from: string; to: string; today: string; showStatus: boolean;
-  onFilters: (filters: AppointmentFilters) => void; onRange: (from: string, to: string) => void; onPreset: (preset: 'today' | 'week') => void;
-  onOpen: (item: StaffAppointment) => void; rangeError?: string;
+  items: StaffAppointment[];
+  total: number;
+  filters: AppointmentFilters;
+  from: string;
+  to: string;
+  today: string;
+  onFilters: (filters: AppointmentFilters) => void;
+  onRange: (from: string, to: string) => void;
+  onPreset: (preset: 'today' | 'week') => void;
+  onOpen: (item: StaffAppointment) => void;
+  rangeError?: string;
 };
 
-export function AppointmentList({ items, total, filters, from, to, today, showStatus, onFilters, onRange, onPreset, onOpen, rangeError }: Props) {
+export function AppointmentList({ items, total, filters, from, to, today, onFilters, onRange, onPreset, onOpen, rangeError }: Props) {
   const filtered = Boolean(filters.search.trim() || filters.status !== 'ALL');
   const isTodayRange = from === today && to === today;
   const monday = weekStart(today);
@@ -39,16 +47,14 @@ export function AppointmentList({ items, total, filters, from, to, today, showSt
         <DateField label="Từ ngày" value={from} max={to} onChange={value => onRange(value, to)} />
         <DateField label="Đến ngày" value={to} min={from} onChange={value => onRange(from, value)} />
 
-        {showStatus && (
-          <label className="sa-field sa-field-status">
-            <span className="sa-field-label">Trạng thái</span>
-            <select className="sa-select" value={filters.status}
-              onChange={event => onFilters({ ...filters, status: event.target.value as AppointmentFilters['status'] })}>
-              <option value="ALL">Tất cả trạng thái</option>
-              {statusOrder.map(status => <option key={status} value={status}>{appointmentStatuses[status].label}</option>)}
-            </select>
-          </label>
-        )}
+        <label className="sa-field sa-field-status">
+          <span className="sa-field-label">Trạng thái</span>
+          <select className="sa-select" value={filters.status}
+            onChange={event => onFilters({ ...filters, status: event.target.value as AppointmentFilters['status'] })}>
+            <option value="ALL">Tất cả trạng thái</option>
+            {statusOrder.map(status => <option key={status} value={status}>{appointmentStatuses[status].label}</option>)}
+          </select>
+        </label>
 
         <div className="sa-filter-actions" role="group" aria-label="Khoảng thời gian nhanh">
           <button type="button" className="sa-btn" data-active={isTodayRange || undefined} onClick={() => onPreset('today')}>
@@ -96,18 +102,22 @@ export function AppointmentList({ items, total, filters, from, to, today, showSt
               <thead>
                 <tr>
                   <th scope="col">Khách hàng</th>
-                  <th scope="col">Dịch vụ</th>
+                  <th scope="col">Dịch vụ / Gói</th>
                   <th scope="col">Ngày hẹn</th>
                   <th scope="col">Khung giờ</th>
-                  {showStatus && <th scope="col">Trạng thái</th>}
+                  <th scope="col">Ca làm</th>
+                  <th scope="col">Trạng thái</th>
                   <th scope="col" className="sa-col-action">Thao tác</th>
                 </tr>
               </thead>
               <tbody>
                 {items.map(item => (
                   <tr key={item.id}>
-                    <td data-label="Khách hàng"><strong className="sa-customer-cell">{item.customerName}</strong></td>
-                    <td data-label="Dịch vụ">{item.serviceName}</td>
+                    <td data-label="Khách hàng">
+                      <strong className="sa-customer-cell">{item.customerName}</strong>
+                      <small className="sa-code-cell">{item.code}</small>
+                    </td>
+                    <td data-label="Dịch vụ / Gói">{item.serviceName}</td>
                     <td data-label="Ngày hẹn">
                       <span className="sa-date-cell">
                         {displayDate(item.date, true)}
@@ -118,7 +128,8 @@ export function AppointmentList({ items, total, filters, from, to, today, showSt
                       <span className="sa-time-cell">{item.starts} – {item.ends}</span>
                       <small className="sa-duration-cell">{durationMinutes(item)} phút</small>
                     </td>
-                    {showStatus && <td data-label="Trạng thái"><StatusBadge status={item.status} /></td>}
+                    <td data-label="Ca làm"><span className="sa-shift-cell">{shiftHoursLabel(item)}</span></td>
+                    <td data-label="Trạng thái"><StatusBadge status={item.status} /></td>
                     <td data-label="Thao tác" className="sa-col-action">
                       <button type="button" className="sa-btn sa-btn-sm sa-btn-detail"
                         aria-label={`Xem chi tiết lịch hẹn của ${item.customerName}`}

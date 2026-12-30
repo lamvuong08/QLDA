@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Clock } from 'lucide-react';
 import { appointmentStatuses } from '../admin-shifts/appointments';
 import { addDays, isoWeekday, weekdayLabels, weekStart } from '../admin-shifts/shifts';
 import { displayDate, spaNow } from '../booking/model';
-import { durationMinutes, hourRange, placeAppointments, statusOrder, toMinutes } from './model';
+import { calendarAppointments, durationMinutes, hourRange, placeAppointments, statusOrder, toMinutes } from './model';
 import type { StaffAppointment } from './model';
 import { DateField } from './StaffAppointmentParts';
 
@@ -20,7 +20,8 @@ export function AppointmentCalendar({ items, mode, date, today, onMode, onDate, 
   const scroller = useRef<HTMLDivElement>(null);
   const days = mode === 'day' ? [date] : Array.from({ length: 7 }, (_, index) => addDays(weekStart(date), index));
   const step = mode === 'day' ? 1 : 7;
-  const visible = useMemo(() => items.filter(item => days.includes(item.date)), [items, mode, date]);
+  const activeItems = useMemo(() => calendarAppointments(items), [items]);
+  const visible = useMemo(() => activeItems.filter(item => days.includes(item.date)), [activeItems, mode, date]);
   const range = useMemo(() => hourRange(visible), [visible]);
   const hours = Array.from({ length: range.last - range.first }, (_, index) => range.first + index);
   const height = hours.length * 60 * pxPerMinute;
@@ -92,7 +93,7 @@ export function AppointmentCalendar({ items, mode, date, today, onMode, onDate, 
           </div>
 
           {days.map(day => {
-            const placed = placeAppointments(items.filter(item => item.date === day));
+            const placed = placeAppointments(activeItems.filter(item => item.date === day));
             const lanes = Math.max(1, ...placed.map(item => item.lanes));
             const minWidth = lanes > 1 ? `${lanes * overlapLaneWidth}rem` : mode === 'week' ? `${weekBaseWidth}rem` : '18rem';
             const isToday = day === today;

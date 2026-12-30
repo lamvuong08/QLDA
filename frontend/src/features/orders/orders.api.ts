@@ -28,7 +28,7 @@ export type Order = {
   customer: OrderCustomer;
   items: OrderItem[];
 };
-export type OrderDetail = Order & { payment: Payment | null };
+export type OrderDetail = Order & { payment: Payment | null; cancellationReason?: string | null };
 export type PaymentResult = OrderDetail & { emailResult: EmailResult };
 export type OrderPage = { items: Order[]; page: number; limit: number; total: number };
 export type OrderQuery = { page: number; limit?: number; status?: OrderStatus; from?: string; to?: string; search?: string; customerId?: number };
@@ -107,6 +107,7 @@ function toOrderDetail(value: unknown): OrderDetail {
   return {
     ...toOrder(row),
     payment: payment && { method: enumValue(payment.phuong_thuc, paymentMethodLabels), paidAt: dateTime(payment.ngay_thanh_toan) },
+    ...(row.ly_do_huy !== undefined ? { cancellationReason: row.ly_do_huy === null ? null : text(row.ly_do_huy) } : {}),
   };
 }
 function toSellablePackage(value: unknown): SellablePackage {
@@ -195,6 +196,16 @@ export function createOrdersApi(request: ApiRequest = apiRequest) {
       const emailResult = enumValue(record(body.data).email_xac_nhan, emailResultLabels);
       if (order.id !== id || order.status !== 'CONFIRMED' || order.payment?.method !== method) throw invalid();
       return { ...order, emailResult };
+    },
+    async cancel(id: number, reason: string) {
+      const trimmed = typeof reason === 'string' ? reason.trim() : '';
+      if (!isOrderId(id) || trimmed.length < 1 || trimmed.length > 500) throw new ApiError(400, 'VALIDATION_ERROR');
+      const { body } = await request<unknown>(`/orders/${id}/cancel`, {
+        method: 'POST', body: { ly_do_huy: trimmed },
+      });
+      const order = toOrderDetail(body.data);
+      if (order.id !== id || order.status !== 'CANCELLED') throw invalid();
+      return order;
     },
   };
 }

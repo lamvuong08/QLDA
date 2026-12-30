@@ -205,3 +205,34 @@ test('unknown state, absent money or a mismatched ID is never accepted as a vali
     await assert.rejects(api.detail(12), { code: 'INVALID_RESPONSE' });
   }
 });
+
+test('cancelling a pending package order sends POST /orders/:id/cancel with trimmed ly_do_huy and validates inputs', async () => {
+  const calls = [];
+  const api = mockApi(async (raw, options) => {
+    const path = new URL(raw).pathname;
+    if (path === '/api/auth/csrf') return success({ csrf_token: 'csrf-cancel' });
+    calls.push({ path, method: options.method, headers: options.headers, body: JSON.parse(options.body) });
+    return success({ ...pending, trang_thai: 'CANCELLED', ly_do_huy: 'Khách đổi ý', thanh_toan: null });
+  });
+
+  await assert.rejects(api.cancel(0, 'Khách đổi ý'), { status: 400, code: 'VALIDATION_ERROR' });
+  await assert.rejects(api.cancel(12, '   '), { status: 400, code: 'VALIDATION_ERROR' });
+  await assert.rejects(api.cancel(12, 'x'.repeat(501)), { status: 400, code: 'VALIDATION_ERROR' });
+  assert.equal(calls.length, 0);
+
+  const cancelled = await api.cancel(12, '  Khách đổi ý  ');
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].path, '/api/orders/12/cancel');
+  assert.equal(calls[0].method, 'POST');
+  assert.equal(calls[0].headers['X-CSRF-Token'], 'csrf-cancel');
+  assert.deepEqual(calls[0].body, { ly_do_huy: 'Khách đổi ý' });
+  assert.equal(cancelled.status, 'CANCELLED');
+  assert.equal(cancelled.cancellationReason, 'Khách đổi ý');
+
+  await assert.rejects(
+    mockApi(async raw => new URL(raw).pathname === '/api/auth/csrf'
+      ? success({ csrf_token: 'csrf-cancel' })
+      : success({ ...pending, trang_thai: 'PENDING', thanh_toan: null })).cancel(12, 'Khách đổi ý'),
+    { code: 'INVALID_RESPONSE' },
+  );
+});

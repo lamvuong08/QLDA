@@ -879,8 +879,23 @@
 }
 
 .sa-customer-cell {
+  display: block;
   color: var(--spa-ink);
   font-weight: 600;
+}
+
+.sa-code-cell {
+  display: block;
+  color: var(--spa-muted);
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.sa-shift-cell {
+  color: var(--spa-muted);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .sa-date-cell {
@@ -1102,6 +1117,225 @@
 
 .sa-drawer-footer {
   padding-top: .25rem;
+}
+
+.sa-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+.sa-order-fact {
+  display: grid;
+  gap: .125rem;
+}
+
+.sa-inline-link {
+  color: var(--spa-green);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.sa-inline-link:hover {
+  color: color-mix(in srgb, var(--spa-green) 82%, black);
+}
+
+.sa-pay-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: .1875rem .5625rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.sa-pay-paid {
+  background: #e3eee4;
+  color: #1d5a3b;
+}
+
+.sa-pay-unpaid {
+  background: #fbeed2;
+  color: #7a4d08;
+}
+
+.sa-drawer-feedback {
+  display: grid;
+  gap: .5rem;
+  padding: .6875rem .875rem;
+  border: 1px solid var(--spa-border);
+  border-radius: .5625rem;
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+
+.sa-drawer-feedback p {
+  margin: 0;
+}
+
+.sa-drawer-feedback-success {
+  border-color: #cbe0d0;
+  background: #f4f9f5;
+  color: #1d5a3b;
+}
+
+.sa-drawer-feedback-error {
+  border-color: #ebcdca;
+  background: #fdf5f4;
+  color: #8e3028;
+}
+
+.sa-drawer-action-box {
+  display: grid;
+  gap: .625rem;
+  padding: .8125rem .875rem;
+  border: 1px solid var(--spa-border);
+  border-radius: .625rem;
+  background: color-mix(in srgb, var(--spa-sage) 24%, var(--spa-white));
+}
+
+.sa-drawer-status-hint {
+  margin: 0;
+  color: var(--spa-muted);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+
+.sa-drawer-status-hint.is-warning {
+  color: #7a4d08;
+  font-weight: 600;
+}
+
+.sa-drawer-payment-callout {
+  display: grid;
+  gap: .25rem;
+  padding: .625rem .75rem;
+  border: 1px solid #ecdab9;
+  border-radius: .5rem;
+  background: #fffaf1;
+  color: #7a4d08;
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+
+.sa-drawer-payment-callout p {
+  margin: 0;
+}
+
+.sa-drawer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+.sa-drawer-actions .sa-btn {
+  flex: 1 1 auto;
+}
+
+.sa-btn:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+.sa-btn-danger {
+  border-color: #ebcdca;
+  background: #fdf5f4;
+  color: #8e3028;
+}
+
+.sa-btn-danger:hover:not(:disabled) {
+  border-color: #8e3028;
+  background: #f8e3e1;
+  color: #8e3028;
+}
+
+#staff-appointment-confirm {
+  color-scheme: only light;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  border: 1px solid var(--spa-border);
+  border-radius: .75rem;
+  color: var(--spa-ink);
+}
+
+#staff-appointment-confirm::backdrop {
+  background: rgb(0 0 0 / 48%);
+}
+
+#staff-appointment-confirm .dialog-content {
+  gap: .875rem;
+}
+
+.sa-confirm-form {
+  display: grid;
+  gap: .875rem;
+}
+
+.sa-confirm-desc {
+  margin: 0;
+  color: var(--spa-ink);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.sa-confirm-warning {
+  margin: 0;
+  padding: .625rem .75rem;
+  border: 1px solid #ecdab9;
+  border-radius: .5rem;
+  background: #fffaf1;
+  color: #7a4d08;
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+
+.sa-confirm-field {
+  display: grid;
+  gap: .375rem;
+}
+
+.sa-confirm-label {
+  color: var(--spa-ink);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+.sa-confirm-field textarea {
+  width: 100%;
+  min-height: 5rem;
+  padding: .625rem .75rem;
+  border: 1px solid var(--spa-border);
+  border-radius: .5rem;
+  background: var(--spa-white);
+  color: var(--spa-ink);
+  font: 400 .875rem/1.45 'Inter', sans-serif;
+  resize: vertical;
+}
+
+.sa-confirm-field textarea:focus-visible {
+  border-color: var(--spa-green);
+  outline: 1px solid var(--spa-green);
+  outline-offset: 0;
+}
+
+.sa-confirm-field textarea[aria-invalid="true"] {
+  border-color: var(--admin-error-color);
+}
+
+.sa-confirm-error {
+  margin: 0;
+  color: var(--admin-error-color);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+
+.sa-confirm-actions {
+  justify-content: flex-end;
+}
+
+#staff-appointment-confirm .sa-confirm-danger-btn {
+  border-color: var(--admin-error-color);
+  background: var(--admin-error-color);
+  color: var(--spa-white);
 }
 
 /* Responsive layouts: Laptop, Tablet & Mobile */
