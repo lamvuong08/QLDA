@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiError } from '../src/services/apiClient.ts';
-import { canCreatePackageOrder, createCounterPayment } from '../src/features/staff-orders/orders.ts';
+import { canCancelPackageOrder, canCreatePackageOrder, createCounterPayment } from '../src/features/staff-orders/orders.ts';
 import { createStaffOrderPath, matchStaffOrders, staffOrderPath, staffOrdersPath } from '../src/features/staff-orders/routes.ts';
 import { loginDestination } from '../src/features/auth/authorization.ts';
 
@@ -92,4 +92,52 @@ test('staff order routes are recognized and only allowed as a login destination 
   assert.equal(loginDestination(pay, 'CUSTOMER'), '/ho-so');
   assert.equal(loginDestination(pay, 'ADMIN'), '/quan-tri/tai-khoan');
   assert.equal(loginDestination(null, 'STAFF'), '/nhan-vien');
+});
+
+test('canCancelPackageOrder allows only unpaid pending package-only orders with zero used/booked sessions and hides in read-only/Admin mode', () => {
+  const pkgLine = {
+    id: 41,
+    packageId: 9,
+    serviceId: 5,
+    name: 'Gói An nhiên 5 buổi',
+    unitPrice: '1990000.00',
+    totalSessions: 5,
+    minutes: 60,
+    activatedAt: null,
+    expiresAt: null,
+    serviceName: 'Massage',
+    progress: { usedSessions: 0, bookedSessions: 0, remainingSessions: 5 },
+  };
+  const baseOrder = {
+    id: 21,
+    code: 'DH-PKG-21',
+    status: 'PENDING',
+    total: '1990000.00',
+    createdAt: '2026-12-30T09:00:00+07:00',
+    customer,
+    payment: null,
+    items: [pkgLine],
+  };
+
+  assert.equal(canCancelPackageOrder(baseOrder, { role: 'STAFF' }), true);
+  assert.equal(canCancelPackageOrder(baseOrder, { readOnly: true, role: 'STAFF' }), false);
+  assert.equal(canCancelPackageOrder(baseOrder, { role: 'ADMIN' }), false);
+  assert.equal(canCancelPackageOrder({ ...baseOrder, status: 'CONFIRMED' }), false);
+  assert.equal(canCancelPackageOrder({ ...baseOrder, status: 'CANCELLED' }), false);
+  assert.equal(canCancelPackageOrder({ ...baseOrder, payment: paid.payment }), false);
+  assert.equal(canCancelPackageOrder({ ...baseOrder, items: [] }), false);
+  assert.equal(canCancelPackageOrder({ ...baseOrder, items: [{ ...pkgLine, packageId: null }] }), false);
+  assert.equal(canCancelPackageOrder({ ...baseOrder, items: [pkgLine, { ...pkgLine, id: 42, packageId: null }] }), false);
+  assert.equal(canCancelPackageOrder({
+    ...baseOrder,
+    items: [{ ...pkgLine, progress: { usedSessions: 0, bookedSessions: 1, remainingSessions: 4 } }],
+  }), false);
+  assert.equal(canCancelPackageOrder({
+    ...baseOrder,
+    items: [{ ...pkgLine, progress: { usedSessions: 1, bookedSessions: 0, remainingSessions: 4 } }],
+  }), false);
+  assert.equal(canCancelPackageOrder({
+    ...baseOrder,
+    items: [{ ...pkgLine, progress: null }],
+  }), false);
 });

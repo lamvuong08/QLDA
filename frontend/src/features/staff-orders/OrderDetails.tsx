@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
@@ -9,9 +9,10 @@ import { useAuth } from '../../context/AuthContext';
 import { ApiError } from '../../services/apiClient';
 import { OrderItems } from '../orders/OrderItems';
 import { displayOrderCode, formatOrderDate, formatOrderPrice, orderErrorMessage } from '../orders/orderPresentation';
-import { emailResultLabels, paymentMethodLabels } from '../orders/orders.api';
+import { emailResultLabels, ordersApi, paymentMethodLabels } from '../orders/orders.api';
 import type { EmailResult, OrderDetail as Order, PaymentMethod } from '../orders/orders.api';
-import { canRecordPayment, createCounterPayment } from './orders';
+import { isUncertainWriteError } from '../staff-appointments/staffAppointments.api';
+import { canCancelPackageOrder, cancelOrderErrorMessage, canRecordPayment, createCounterPayment } from './orders';
 import { OrderStatusBadge } from './OrderList';
 import { OrderTreatmentProgressSection } from '../staff-sessions/SessionComponents';
 import { hasConfirmedPackage } from '../staff-sessions/model';
@@ -33,6 +34,9 @@ function OrderFacts({ order, contacts = false, showTreatmentMeta = true }: {
           <div><dt>Phương thức thanh toán</dt><dd>{paymentMethodLabels[order.payment.method]}</dd></div>
           <div><dt>Thời điểm ghi nhận</dt><dd><time dateTime={order.payment.paidAt}>{formatOrderDate(order.payment.paidAt)}</time></dd></div>
         </>}
+        {order.status === 'CANCELLED' && order.cancellationReason && (
+          <div><dt>Lý do hủy</dt><dd>{order.cancellationReason}</dd></div>
+        )}
       </dl>
       <OrderItems items={order.items} showTreatmentMeta={showTreatmentMeta} />
       <Stack direction="horizontal" className="staff-total">
@@ -43,19 +47,247 @@ function OrderFacts({ order, contacts = false, showTreatmentMeta = true }: {
   );
 }
 
-export function OrderDetail({ order }: { order: Order }) {
+export function OrderDetail({ order: original, readOnly = false }: { order: Order; readOnly?: boolean }) {
+  const { user, unauthorized } = useAuth();
+  const cancelTriggerRef = useRef<HTMLButtonElement>(null);
+  const saving = useRef(false);
+
+  const [reloadedOrder, setReloadedOrder] = useState<Order>();
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState('');
+  const [dialogError, setDialogError] = useState('');
+  const [needsVerify, setNeedsVerify] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
+
+  useEffect(() => {
+    setReloadedOrder(undefined);
+    setFeedback(null);
+    setCancelOpen(false);
+    setReason('');
+    setReasonError('');
+    setDialogError('');
+    setNeedsVerify(false);
+  }, [original]);
+
+  const order = reloadedOrder ?? original;
   const showSessions = hasConfirmedPackage(order);
+  const canPay = !readOnly && (!user || user.role === 'STAFF') && canRecordPayment(order);
+  const canCancel = canCancelPackageOrder(order, { readOnly, role: user?.role });
+
+  function openCancelDialog() {
+    if (saving.current || pending) return;
+    setFeedback(null);
+    setReason('');
+    setReasonError('');
+    setDialogError('');
+    setNeedsVerify(false);
+    setCancelOpen(true);
+  }
+
+  function closeCancelDialog() {
+    if (saving.current || pending) return;
+    setCancelOpen(false);
+    setReasonError('');
+    setDialogError('');
+    setNeedsVerify(false);
+  }
+
+  async function reloadLatestOrder() {
+    try {
+      const fresh = await ordersApi.detail(order.id);
+      setReloadedOrder(fresh);
+      return fresh;
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) unauthorized();
+      return null;
+    }
+  }
+
+  async function submitCancel(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving.current) return;
+
+    if (needsVerify) {
+      saving.current = true;
+      setPending(true);
+      setDialogError('');
+      try {
+        const fresh = await reloadLatestOrder();
+        if (!fresh) {
+          setDialogError('Vẫn chưa kết nối được máy chủ để kiểm tra trạng thái đơn. Vui lòng thử tải lại lần nữa.');
+          return;
+        }
+        setNeedsVerify(false);
+        if (fresh.status === 'CANCELLED') {
+          setCancelOpen(false);
+          setReason('');
+          setFeedback({ tone: 'success', message: 'Đơn hàng đã được hủy trên máy chủ.' });
+        } else if (!canCancelPackageOrder(fresh, { readOnly, role: user?.role })) {
+          setCancelOpen(false);
+          setFeedback({ tone: 'error', message: 'Trạng thái đơn hàng đã thay đổi nên không còn hủy được.' });
+        } else {
+          setDialogError('Đã tải lại đơn hàng. Yêu cầu hủy trước đó chưa được ghi nhận — bạn có thể xác nhận hủy lại.');
+        }
+      } finally {
+        saving.current = false;
+        setPending(false);
+      }
+      return;
+    }
+
+    if (!canCancel) return;
+    const trimmed = reason.trim();
+    if (!trimmed) {
+      setReasonError('Vui lòng nhập lý do hủy đơn hàng.');
+      return;
+    }
+    if (trimmed.length > 500) {
+      setReasonError('Lý do hủy không được vượt quá 500 ký tự.');
+      return;
+    }
+
+    saving.current = true;
+    setPending(true);
+    setReasonError('');
+    setDialogError('');
+    setFeedback(null);
+
+    try {
+      const cancelled = await ordersApi.cancel(order.id, trimmed);
+      const fresh = await ordersApi.detail(order.id).catch(() => cancelled);
+      setReloadedOrder(fresh);
+      setCancelOpen(false);
+      setReason('');
+      setFeedback({ tone: 'success', message: 'Đã hủy đơn gói chờ thanh toán.' });
+    } catch (cause) {
+      if (cause instanceof ApiError && cause.status === 401) {
+        unauthorized();
+        return;
+      }
+      if (cause instanceof ApiError && cause.status === 409) {
+        const msg = cancelOrderErrorMessage(cause);
+        const fresh = await reloadLatestOrder();
+        if (fresh && canCancelPackageOrder(fresh, { readOnly, role: user?.role })) {
+          setDialogError(msg);
+        } else {
+          setCancelOpen(false);
+          setFeedback({ tone: 'error', message: msg });
+        }
+        return;
+      }
+      if (isUncertainWriteError(cause)) {
+        // Never replay automatically; reload order detail first.
+        const fresh = await reloadLatestOrder();
+        if (fresh) {
+          if (fresh.status === 'CANCELLED') {
+            setCancelOpen(false);
+            setReason('');
+            setFeedback({ tone: 'success', message: 'Đơn hàng đã được hủy.' });
+          } else if (!canCancelPackageOrder(fresh, { readOnly, role: user?.role })) {
+            setCancelOpen(false);
+            setFeedback({ tone: 'error', message: 'Trạng thái đơn hàng đã thay đổi trên máy chủ.' });
+          } else {
+            setDialogError('Mất kết nối hoặc quá thời gian phản hồi. Đã tải lại đơn hàng — bạn có thể kiểm tra và thử lại.');
+          }
+        } else {
+          setNeedsVerify(true);
+          setDialogError('Mất kết nối hoặc quá thời gian phản hồi. Vui lòng bấm "Tải lại đơn hàng" để kiểm tra kết quả trước khi thử lại.');
+        }
+        return;
+      }
+
+      setDialogError(cancelOrderErrorMessage(cause));
+    } finally {
+      saving.current = false;
+      setPending(false);
+    }
+  }
+
   return (
-    <section className="staff-panel staff-detail" aria-label="Thông tin đơn hàng">
-      <Heading level={2}>Đơn {displayOrderCode(order)}</Heading>
-      <OrderFacts order={order} contacts showTreatmentMeta={!showSessions} />
-      {showSessions && <OrderTreatmentProgressSection order={order} />}
-      <Stack direction="horizontal" className="staff-actions">
-        {canRecordPayment(order) && <Button className="staff-primary" variant="primary" label="Xác nhận thu tiền" href={staffOrderPath(order.id, 'thanh-toan')} />}
-        {showSessions && <Button className="staff-primary" variant="primary" label="Buổi liệu trình" href={staffSessionOrderPath(order.id)} />}
-        <Button className="staff-secondary" label="Về danh sách đơn hàng" href={staffOrdersPath} />
-      </Stack>
-    </section>
+    <>
+      <section className="staff-panel staff-detail" aria-label="Thông tin đơn hàng">
+        <Heading level={2}>Đơn {displayOrderCode(order)}</Heading>
+        {feedback && (
+          <p
+            className={feedback.tone === 'error' ? 'staff-session-alert' : 'staff-activation'}
+            role={feedback.tone === 'error' ? 'alert' : 'status'}
+          >
+            {feedback.message}
+          </p>
+        )}
+        <OrderFacts order={order} contacts showTreatmentMeta={!showSessions} />
+        {showSessions && <OrderTreatmentProgressSection order={order} />}
+        <Stack direction="horizontal" className="staff-actions">
+          {canPay && <Button className="staff-primary" variant="primary" label="Xác nhận thu tiền" href={staffOrderPath(order.id, 'thanh-toan')} />}
+          {showSessions && !readOnly && <Button className="staff-primary" variant="primary" label="Buổi liệu trình" href={staffSessionOrderPath(order.id)} />}
+          {canCancel && (
+            <Button
+              ref={cancelTriggerRef}
+              className="staff-secondary staff-danger-outline"
+              label="Hủy đơn"
+              isDisabled={pending}
+              onClick={openCancelDialog}
+            />
+          )}
+          {!readOnly && <Button className="staff-secondary" label="Về danh sách đơn hàng" href={staffOrdersPath} />}
+        </Stack>
+      </section>
+
+      <WorkspaceDialog
+        id="staff-order-cancel-confirm"
+        open={cancelOpen}
+        title="Xác nhận hủy đơn gói?"
+        descriptionId="staff-order-cancel-description"
+        fallbackFocus={cancelTriggerRef}
+        onClose={closeCancelDialog}
+      >
+        <form className="staff-dialog-body" onSubmit={submitCancel} noValidate>
+          <p id="staff-order-cancel-description">
+            Hủy đơn <strong>{displayOrderCode(order)}</strong> của khách <strong>{order.customer.name}</strong> ({order.items.map(item => item.name).join(', ')} ·{' '}
+            <strong className="staff-price">{formatOrderPrice(order.total)}</strong>).
+          </p>
+
+          <label className="staff-field">
+            <span>Lý do hủy đơn <span aria-hidden="true">*</span></span>
+            <textarea
+              className="staff-textarea"
+              rows={3}
+              maxLength={500}
+              required
+              disabled={pending || needsVerify}
+              value={reason}
+              placeholder="Nhập lý do hủy đơn (1–500 ký tự)…"
+              aria-invalid={Boolean(reasonError)}
+              aria-describedby={reasonError ? 'staff-order-cancel-reason-error' : undefined}
+              onChange={event => {
+                setReason(event.target.value);
+                if (reasonError) setReasonError('');
+              }}
+            />
+            {reasonError && (
+              <span id="staff-order-cancel-reason-error" className="staff-error" role="alert">
+                {reasonError}
+              </span>
+            )}
+          </label>
+
+          {dialogError && <p className="staff-error" role="alert">{dialogError}</p>}
+
+          <Stack direction="horizontal" className="staff-actions staff-dialog-actions">
+            <Button className="staff-secondary" label="Quay lại" isDisabled={pending} onClick={closeCancelDialog} />
+            <Button
+              className={needsVerify ? 'staff-primary' : 'staff-primary staff-danger-solid'}
+              variant="primary"
+              type="submit"
+              label={needsVerify ? 'Tải lại đơn hàng' : 'Xác nhận hủy đơn'}
+              isLoading={pending}
+            />
+          </Stack>
+        </form>
+      </WorkspaceDialog>
+    </>
   );
 }
 
@@ -160,7 +392,7 @@ export function RecordOrderPayment({ order: original, onPaid }: { order: Order; 
         <p id="staff-payment-description">Đơn <strong>{displayOrderCode(order)}</strong> · <strong className="staff-price">{formatOrderPrice(order.total)}</strong>
           {method && ` · ${paymentMethodLabels[method]}`}
         </p>
-        {message && <p className="staff-error" role="status">{message}</p>}
+        {message && <p className="staff-error" role="alert">{message}</p>}
         <Stack direction="horizontal" className="staff-actions">
           <Button className="staff-secondary" label="Quay lại" isDisabled={pending} onClick={() => setOpen(false)} />
           <Button className="staff-primary" label={needsCheck ? 'Kiểm tra trạng thái đơn' : 'Xác nhận thu tiền'}

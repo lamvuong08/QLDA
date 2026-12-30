@@ -4,8 +4,11 @@ import { loginDestination } from '../src/features/auth/authorization.ts';
 import { staffAppointmentsPath } from '../src/features/staff-appointments/routes.ts';
 import {
   confirmedPackageItems,
+  createSessionIdempotencyTracker,
+  evaluatePackageSessionActions,
   extractStaffSessionEntries,
   hasConfirmedPackage,
+  linkedAppointmentRange,
   orderListSessionSummaries,
   packageTreatmentState,
   summarizePackageSessions,
@@ -157,4 +160,113 @@ test('session list extraction flattens multi-package confirmed orders, reuses tr
   assert.equal(entries[1].item.id, 42);
   assert.equal(entries[1].state, 'exhausted');
   assert.equal(packageTreatmentState({ ...pkgItem, expiresAt: '2026-12-20T00:00:00+07:00' }, 'CONFIRMED', now), 'expired');
+});
+
+test('linkedAppointmentRange spans 15 days before and 15 days after today (31 days inclusive)', () => {
+  const range = linkedAppointmentRange('2026-12-30');
+  assert.deepEqual(range, { from: '2026-12-15', to: '2027-01-14' });
+  const days = (Date.parse(`${range.to}T00:00:00Z`) - Date.parse(`${range.from}T00:00:00Z`)) / 86_400_000 + 1;
+  assert.equal(days, 31);
+});
+
+test('evaluatePackageSessionActions filters by lineId, blocks walk-in start when today has BOOKED/CHECKED_IN, and exposes IN_SERVICE visits', () => {
+  const testNow = Date.parse('2026-12-30T10:00:00+07:00');
+  const makeVisit = (id, lineId, date, status) => ({
+    id,
+    code: `LH-0${id}`,
+    status,
+    staffId: 2,
+    staffName: 'Nhân viên A',
+    customerName: 'Nguyễn An',
+    startAt: `${date}T09:00:00+07:00`,
+    endAt: `${date}T10:00:00+07:00`,
+    date,
+    starts: '09:00',
+    ends: '10:00',
+    lineId,
+    packageId: 9,
+    serviceId: 5,
+    itemName: pkgItem.name,
+    serviceName: pkgItem.name,
+    orderId: 11,
+    orderCode: 'DH-00011',
+    orderStatus: 'CONFIRMED',
+    paymentStatus: 'PAID',
+  });
+
+  // Active package, no scheduled visit today (other line's BOOKED today is ignored; tomorrow's BOOKED is allowed)
+  const ready = evaluatePackageSessionActions({
+    orderStatus: 'CONFIRMED',
+    item: pkgItem,
+    appointments: [
+      makeVisit(1, 999, '2026-12-30', 'BOOKED'),
+      makeVisit(2, 41, '2026-12-31', 'BOOKED'),
+      makeVisit(3, 41, '2026-12-30', 'CANCELLED'),
+      makeVisit(4, 41, '2026-12-28', 'COMPLETED'),
+    ],
+    nowMs: testNow,
+  });
+  assert.deepEqual(ready.linkedVisits.map(v => v.id), [4, 3, 2]);
+  assert.equal(ready.hasTodayScheduled, false);
+  assert.equal(ready.canStartDirectSession, true);
+
+  // Blocked when today already has BOOKED or CHECKED_IN for this lineId
+  for (const status of ['BOOKED', 'CHECKED_IN']) {
+    const scheduledToday = evaluatePackageSessionActions({
+      orderStatus: 'CONFIRMED',
+      item: pkgItem,
+      appointments: [makeVisit(5, 41, '2026-12-30', status)],
+      nowMs: testNow,
+    });
+    assert.equal(scheduledToday.hasTodayScheduled, true);
+    assert.equal(scheduledToday.canStartDirectSession, false);
+  }
+
+  // Exposes IN_SERVICE visit for completion and prevents starting a second concurrent walk-in
+  const activeVisit = evaluatePackageSessionActions({
+    orderStatus: 'CONFIRMED',
+    item: pkgItem,
+    appointments: [makeVisit(6, 41, '2026-12-30', 'IN_SERVICE')],
+    nowMs: testNow,
+  });
+  assert.equal(activeVisit.inServiceVisits.length, 1);
+  assert.equal(activeVisit.inServiceVisits[0].id, 6);
+  assert.equal(activeVisit.canStartDirectSession, false);
+
+  // Blocked when package is exhausted, expired, inactive, missing progress, or linked visits still loading
+  assert.equal(evaluatePackageSessionActions({
+    orderStatus: 'CONFIRMED', item: bookedPkgItem, appointments: [], nowMs: testNow,
+  }).canStartDirectSession, false);
+  assert.equal(evaluatePackageSessionActions({
+    orderStatus: 'CONFIRMED', item: { ...pkgItem, expiresAt: '2026-12-29T00:00:00+07:00' }, appointments: [], nowMs: testNow,
+  }).canStartDirectSession, false);
+  assert.equal(evaluatePackageSessionActions({
+    orderStatus: 'PENDING', item: pkgItem, appointments: [], nowMs: testNow,
+  }).canStartDirectSession, false);
+  assert.equal(evaluatePackageSessionActions({
+    orderStatus: 'CONFIRMED', item: { ...pkgItem, progress: null }, appointments: [], nowMs: testNow,
+  }).canStartDirectSession, false);
+  assert.equal(evaluatePackageSessionActions({
+    orderStatus: 'CONFIRMED', item: pkgItem, appointments: [], linkedReady: false, nowMs: testNow,
+  }).canStartDirectSession, false);
+});
+
+test('createSessionIdempotencyTracker keeps the same UUID across retries and mints a fresh UUID for a new session', () => {
+  let seq = 0;
+  const tracker = createSessionIdempotencyTracker(() => `00000000-0000-4000-8000-00000000000${++seq}`);
+
+  const firstKey = tracker.open(41);
+  assert.equal(firstKey, '00000000-0000-4000-8000-000000000001');
+  // Retry of the same lineId reuses the exact UUID
+  assert.equal(tracker.current(41), firstKey);
+  assert.equal(tracker.current(41), firstKey);
+
+  // Opening for a different package line or a subsequent session generates a fresh UUID
+  const otherLineKey = tracker.open(42);
+  assert.equal(otherLineKey, '00000000-0000-4000-8000-000000000002');
+  assert.notEqual(otherLineKey, firstKey);
+
+  tracker.clear();
+  const nextSessionKey = tracker.open(41);
+  assert.equal(nextSessionKey, '00000000-0000-4000-8000-000000000003');
 });

@@ -10,6 +10,43 @@ export function canRecordPayment(order: OrderDetail) {
   return order.status === 'PENDING' && order.payment === null;
 }
 
+/**
+ * Staff can cancel an order only when:
+ * - not in read-only / Admin view
+ * - order is PENDING with no recorded payment
+ * - every line item is a treatment package (`packageId !== null`)
+ * - every line item has 0 used sessions and 0 booked sessions
+ */
+export function canCancelPackageOrder(
+  order: OrderDetail,
+  options: { readOnly?: boolean; role?: string } = {},
+) {
+  if (options.readOnly) return false;
+  if (options.role !== undefined && options.role !== 'STAFF') return false;
+  if (order.status !== 'PENDING' || order.payment !== null || order.items.length === 0) return false;
+  return order.items.every(item =>
+    item.packageId !== null
+    && item.progress !== null
+    && item.progress.usedSessions === 0
+    && item.progress.bookedSessions === 0,
+  );
+}
+
+export function cancelOrderErrorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.code.startsWith('CSRF_')) return 'Phiên làm việc đã thay đổi. Vui lòng tải lại trang rồi thử lại.';
+    if (error.code === 'TIMEOUT') return 'Máy chủ phản hồi quá lâu. Vui lòng tải lại đơn hàng để kiểm tra kết quả trước khi thử lại.';
+    if (error.code === 'NETWORK_ERROR') return 'Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và tải lại đơn hàng trước khi thử lại.';
+    if (error.status === 400) return 'Lý do hủy đơn không hợp lệ (cần từ 1 đến 500 ký tự).';
+    if (error.status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+    if (error.status === 403) return 'Bạn không có quyền hủy đơn hàng này.';
+    if (error.status === 404) return 'Không tìm thấy đơn gói hợp lệ để hủy.';
+    if (error.status === 409) return 'Không thể hủy do đơn đã thanh toán, đã có buổi liệu trình hoặc trạng thái đã thay đổi.';
+    if (error.status === 429) return 'Có quá nhiều yêu cầu. Vui lòng thử lại sau.';
+  }
+  return 'Chưa thể hủy đơn hàng lúc này. Vui lòng thử lại sau.';
+}
+
 type PaymentAttempt =
   | { kind: 'ignored' }
   | { kind: 'paid'; order: PaymentResult }
