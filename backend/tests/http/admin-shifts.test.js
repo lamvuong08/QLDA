@@ -61,7 +61,7 @@ test('staff read only their own active shifts', async () => {
   const list = await f.call('get', own + week, undefined, f.staff).expect(200);
   assert.deepEqual(list.body.data, { shifts: [{
     id: 1, staffId: 2, staffName: 'STAFF', date: '2031-07-02', starts: '09:00', ends: '17:00', active: true,
-    appointments: [{ id: 1, starts: '13:00', ends: '14:00', customerName: 'Hoa', serviceName: 'Massage' }],
+    appointments: [{ id: 1, status: 'BOOKED', starts: '13:00', ends: '14:00', customerName: 'Hoa', serviceName: 'Massage' }],
   }] });
   assert.equal(list.headers['cache-control'], 'no-store');
   for (const query of [week + '&staff_id=3', '', '?from=2031-07-01&to=2031-08-01']) {
@@ -140,7 +140,7 @@ test('leave previews and moves appointments, and refuses an outdated or impossib
   });
   add(1, 2, '13:00', '14:00');
   const held = (await f.call('get', path + '?from=2031-07-02&to=2031-07-08').expect(200)).body.data.shifts.map(s => [s.staffId, s.appointments]);
-  assert.deepEqual(held, [[2, [{ id: 1, starts: '13:00', ends: '14:00', customerName: 'Hoa', serviceName: 'Massage' }]], [3, []]]);
+  assert.deepEqual(held, [[2, [{ id: 1, status: 'BOOKED', starts: '13:00', ends: '14:00', customerName: 'Hoa', serviceName: 'Massage' }]], [3, []]]);
   for (const method of ['get', 'post']) await f.call(method, url, method === 'get' ? undefined : { replacements: [] }, f.staff).expect(403);
   const plan = (await f.call('get', url).expect(200)).body.data.appointments;
   assert.deepEqual(plan, [{ id: 1, code: 'LH-1', starts: '13:00', ends: '14:00', serviceName: 'Massage', customerName: 'Hoa', replacement: { id: 3, name: 'STAFF' }, reason: null }]);

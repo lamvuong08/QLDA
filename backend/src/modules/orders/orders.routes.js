@@ -8,7 +8,7 @@ import { ROLES } from './orders.constants.js';
 import { createOrdersController } from './orders.controller.js';
 import { ordersRepository } from './orders.repository.js';
 import { createOrdersService } from './orders.service.js';
-import { confirmPaymentBody, customerSearchQuery, listMyOrdersQuery, listOrdersQuery, orderIdParams, staffPackageOrderBody } from './orders.validation.js';
+import { cancelOrderBody, confirmPaymentBody, customerSearchQuery, listMyOrdersQuery, listOrdersQuery, orderIdParams, staffPackageOrderBody } from './orders.validation.js';
 
 function validateOrderInput(source, schema) {
   return (req, res, next) => {
@@ -36,6 +36,8 @@ export function createOrdersRoutes({ pool, authenticate, mailer }) {
   }));
 
   router.post('/packages', authenticate, staff, validate(staffPackageOrderBody), controller.createPackage);
+  router.post('/:id/cancel', authenticate, counter, validateOrderInput('params', orderIdParams),
+    validate(cancelOrderBody), controller.cancel);
   router.post('/:id/confirm-payment', authenticate, staff, validateOrderInput('params', orderIdParams),
     validate(confirmPaymentBody), controller.confirmPayment);
   router.get('/', authenticate, counter, validateOrderInput('query', listOrdersQuery), controller.listAll);

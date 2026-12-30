@@ -5,7 +5,9 @@ import { authorize } from '../../middlewares/authorize.js';
 import { validate } from '../../middlewares/validate.js';
 import { AppError } from '../../utils/AppError.js';
 import { sendSuccess } from '../../utils/response.js';
-import { localDateIsValid } from './appointment-time.js';
+import { createVisitActions } from './visit-actions.js';
+import { createStaffAppointments } from './staff-appointments.js';
+import { fromLocal, localDateIsValid } from './appointment-time.js';
 import { createAppointmentsService } from './appointments.service.js';
 
 const id = z.number().int().min(1).max(2147483647);
@@ -47,6 +49,44 @@ export function createAppointmentsRoutes({ pool, authenticate, config, clock }) 
     const { date: requestedDate } = parse(slotQuery, req.query);
     sendSuccess(res, await appointments.availableSlots(serviceId, requestedDate));
   });
+  const counter = [noStore, authenticate, authorize('STAFF', 'ADMIN')];
+  const management = [...counter, limiter(config.rateLimits?.appointmentReads ?? 120)];
+  const visits = createStaffAppointments(pool);
+  const filters = pagination.extend({
+    from: date, to: date, orderId: pathId.optional(),
+    status: z.enum(['BOOKED', 'CHECKED_IN', 'IN_SERVICE', 'COMPLETED', 'CANCELLED', 'NO_SHOW']).optional(),
+  }).refine(({ from, to }) => from <= to && fromLocal(to) - fromLocal(from) < 31 * 86400000);
+
+  router.get('/staff/appointments', ...management, async (req, res) => {
+    sendSuccess(res, await visits.list(req.user, parse(filters, req.query)));
+  });
+  router.get('/staff/appointments/:id', ...management, async (req, res) => {
+    sendSuccess(res, await visits.detail(req.user, parse(pathId, req.params.id)));
+  });
+
+  const actions = createVisitActions(pool, clock);
+  const edit = [...counter, limiter(config.rateLimits?.appointmentWrites ?? 30), requireJson];
+  const transition = z.discriminatedUnion('status', [
+    z.strictObject({ status: z.enum(['CHECKED_IN', 'IN_SERVICE', 'COMPLETED', 'NO_SHOW']) }),
+    z.strictObject({ status: z.literal('CANCELLED'), reason: z.string().trim().min(1).max(500) }),
+  ]);
+  router.patch('/staff/appointments/:id/status', ...edit, validate(transition), async (req, res) => {
+    const visitId = parse(pathId, req.params.id);
+    await actions.change(req.user, visitId, req.body);
+    sendSuccess(res, await visits.detail(req.user, visitId));
+  });
+  const session = z.strictObject({ lineId: id, staffId: id.optional() });
+  router.post('/staff/orders/:orderId/sessions', ...edit, validate(session), async (req, res) => {
+    const result = await actions.startSession(req.user, parse(pathId, req.params.orderId), req.body,
+      parse(z.uuid(), req.get('Idempotency-Key')));
+    sendSuccess(res, await visits.detail(req.user, result.id), 'Đã ghi nhận buổi liệu trình', result.created ? 201 : 200);
+  });
+  router.post('/staff/orders/:orderId/sessions/:id/complete', ...edit, validate(z.strictObject({})), async (req, res) => {
+    const visitId = parse(pathId, req.params.id);
+    await actions.change(req.user, visitId, { status: 'COMPLETED' }, parse(pathId, req.params.orderId));
+    sendSuccess(res, await visits.detail(req.user, visitId));
+  });
+
   router.use('/appointments', noStore);
   router.post('/appointments', writes, ...customer, requireJson, validate(booking), async (req, res) => {
     const key = parse(z.uuid(), req.get('Idempotency-Key'));

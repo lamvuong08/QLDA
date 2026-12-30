@@ -16,6 +16,28 @@ security:
   - localSession: []
   - secureSession: []
 paths:
+  /orders/{id}/cancel:
+    post:
+      summary: Hủy đơn gói chưa thanh toán tại spa
+      description: STAFF hoặc ADMIN. Gửi lại đơn gói đã hủy trả 200.
+      parameters: [ { $ref: '#/components/parameters/OrderId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [ly_do_huy]
+              properties:
+                ly_do_huy: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        '200': { description: Đã hủy, content: { application/json: { schema: { $ref: '#/components/schemas/OrderResponse' } } } }
+        '400': { description: ID hoặc lý do không hợp lệ }
+        '401': { description: Chưa đăng nhập }
+        '403': { description: Không có quyền }
+        '404': { description: Không tìm thấy đơn gói }
+        '409': { description: Đơn đã thanh toán hoặc đã có buổi }
   /orders/packages:
     post:
       summary: Nhân viên lập đơn bán gói cho khách

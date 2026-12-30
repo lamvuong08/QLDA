@@ -137,6 +137,15 @@ export function createOrdersService({
       if (!order || !canAccessOrder(order, actor)) {
         throw notFound(ORDER_NOT_FOUND);
       }
+      if (actor.role === ROLES.STAFF || actor.role === ROLES.ADMIN) {
+        const items = await ordersRepository.findItemsByOrderIds(connection, [orderId]);
+        if (!items.length || items.some(item => !item.goi_id)) throw notFound(ORDER_NOT_FOUND);
+        if (order.trang_thai === ORDER_STATUS.CANCELLED) return;
+        if (items.some(item => item.so_buoi_da_dung || item.so_buoi_da_dat) ||
+            await paymentsRepository.findByOrderId(connection, orderId)) {
+          throw conflict('Không thể hủy đơn đã thanh toán hoặc đã có buổi liệu trình');
+        }
+      }
       if (order.trang_thai !== ORDER_STATUS.PENDING) {
         throw conflict('Chỉ hủy được đơn đang chờ thanh toán');
       }

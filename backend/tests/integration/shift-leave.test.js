@@ -55,6 +55,31 @@ test('bookings are shared between staff', async () => {
   assert.equal(new Set(shifts.flatMap(shift => shift.appointments.map(item => item.customerName))).size, 6);
 });
 
+test('QLDA-23 staff see assigned visits, admin sees all, customers cannot access management', async () => {
+  const query = '?from=' + date + '&to=' + date;
+  const path = '/api/staff/appointments';
+  const list = (actor, suffix = query) => as(actor, api.get(path + suffix));
+  const shift = (await as(staff[0], api.get('/api/staff/shifts' + query)).expect(200)).body.data.shifts[0];
+  assert.equal(shift.appointments[0].status, 'BOOKED');
+  await api.get(path + query).expect(401);
+  await list(customers[0]).expect(403);
+  await list(staff[0], query + '&staff_id=' + staff[1].user_id).expect(400);
+  await list(admin, '?from=2031-07-01&to=2031-08-01').expect(400);
+  const mine = (await list(staff[0]).expect('Cache-Control', 'no-store').expect(200)).body.data;
+  assert.equal(mine.length, 2);
+  assert.ok(mine.every(item => item.staffId === staff[0].user_id));
+  const all = (await list(admin, query + '&status=BOOKED').expect(200)).body.data;
+  assert.equal(all.length, 6);
+  const detail = '/' + mine[0].id;
+  await list(staff[1], detail).expect(404);
+  await list(customers[0], detail).expect(403);
+  const visit = (await list(staff[0], detail).expect(200)).body.data;
+  assert.equal(visit.paymentStatus, 'UNPAID');
+  assert.equal(visit.packageId, null);
+  assert.equal((await list(admin, query + '&orderId=' + visit.orderId).expect(200)).body.data.length, 1);
+  assert.equal((await list(admin, query + '&status=NO_SHOW').expect(200)).body.data.length, 0);
+});
+
 test('leave is refused while nobody can take over, and changes nothing', async () => {
   const { id } = await shiftOf(staff[0]);
   const plan = (await as(admin, api.get(`/api/admin/shifts/${id}/leave`)).expect(200)).body.data.appointments;

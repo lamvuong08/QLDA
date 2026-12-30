@@ -34,10 +34,11 @@ export function createOrdersController(ordersService) {
     },
 
     async cancel(req, res) {
+      res.set('Cache-Control', 'no-store');
       const order = await ordersService.cancelOrder(
         req.validated.params.id,
         req.user,
-        req.validated.body,
+        req.body,
       );
       sendSuccess(res, order, 'Hủy đơn hàng thành công');
     },
