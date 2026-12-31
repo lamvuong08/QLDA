@@ -11,7 +11,6 @@ import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ProtectedRoute } from './features/auth/ProtectedRoute';
-import { RoleHomePage } from './pages/RoleHomePage';
 import { ProfileGate } from './features/auth/ProfileGate';
 import { AdminAccountsPage } from './pages/AdminAccountsPage';
 import { BookingConfirmationPage } from './pages/BookingConfirmationPage';
@@ -34,10 +33,12 @@ import { staffShiftsPath } from './features/staff-shifts/routes';
 import { staffAppointmentsPath } from './features/staff-appointments/routes';
 
 const BookingPage = lazy(() => import('./pages/BookingPage').then(module => ({ default: module.BookingPage })));
+const StaffDashboardPage = lazy(() => import('./pages/StaffDashboardPage'));
 const StaffOrdersPage = lazy(() => import('./pages/StaffOrdersPage'));
 const StaffSessionsPage = lazy(() => import('./pages/StaffSessionsPage'));
 const StaffShiftsPage = lazy(() => import('./pages/StaffShiftsPage'));
 const StaffAppointmentsPage = lazy(() => import('./pages/StaffAppointmentsPage'));
+const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage'));
 const AdminAppointmentsPage = lazy(() => import('./pages/AdminAppointmentsPage'));
 const AdminOrdersPage = lazy(() => import('./pages/AdminOrdersPage'));
 const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
@@ -98,7 +99,9 @@ function RouteContent() {
   if (path === '/dang-ky') return <RegisterPage />;
   if (path === '/quen-mat-khau') return <ForgotPasswordPage />;
   if (path === '/reset-password') return <ResetPasswordPage />;
-  if (path === '/nhan-vien') return <ProtectedRoute roles={['STAFF']}>{() => <RoleHomePage role="STAFF" />}</ProtectedRoute>;
+  if (path === '/nhan-vien') return <ProtectedRoute roles={['STAFF']}>{user => (
+    <Suspense fallback={<p role="status">Đang tải tổng quan…</p>}><StaffDashboardPage key={user.user_id} user={user} /></Suspense>
+  )}</ProtectedRoute>;
   if (path === staffAppointmentsPath) return <ProtectedRoute roles={['STAFF']}>{user => (
     <Suspense fallback={<p role="status">Đang tải lịch hẹn…</p>}><StaffAppointmentsPage key={user.user_id} user={user} /></Suspense>
   )}</ProtectedRoute>;
@@ -113,7 +116,9 @@ function RouteContent() {
   if (staffSessionRoute) return <ProtectedRoute roles={['STAFF']}>{user => (
     <Suspense fallback={<p role="status">Đang tải buổi liệu trình…</p>}><StaffSessionsPage key={user.user_id} route={staffSessionRoute} user={user} /></Suspense>
   )}</ProtectedRoute>;
-  if (path === '/quan-tri') return <ProtectedRoute roles={['ADMIN']}>{() => <RoleHomePage role="ADMIN" />}</ProtectedRoute>;
+  if (path === '/quan-tri') return <ProtectedRoute roles={['ADMIN']}>{user => (
+    <Suspense fallback={<p role="status">Đang tải tổng quan…</p>}><AdminDashboardPage key={user.user_id} user={user} /></Suspense>
+  )}</ProtectedRoute>;
   if (path === '/quan-tri/tai-khoan') return <ProtectedRoute roles={['ADMIN']}>{user => <AdminAccountsPage key={user.user_id} />}</ProtectedRoute>;
   if (path === adminAppointmentsPath) return <ProtectedRoute roles={['ADMIN']}>{user => (
     <Suspense fallback={<p role="status">Đang tải lịch hẹn…</p>}><AdminAppointmentsPage key={user.user_id} /></Suspense>

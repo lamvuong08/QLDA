@@ -32,7 +32,7 @@ test('loginDestination allows only ADMIN to return to valid Admin order paths an
   }
 
   for (const invalidAdminOrderSubpath of ['/quan-tri/don-hang/lap-don', '/quan-tri/don-hang/1/thanh-toan']) {
-    assert.equal(loginDestination(invalidAdminOrderSubpath, 'ADMIN'), '/quan-tri/tai-khoan');
+    assert.equal(loginDestination(invalidAdminOrderSubpath, 'ADMIN'), '/quan-tri');
     assert.equal(loginDestination(invalidAdminOrderSubpath, 'STAFF'), '/nhan-vien');
     assert.equal(loginDestination(invalidAdminOrderSubpath, 'CUSTOMER'), '/ho-so');
   }

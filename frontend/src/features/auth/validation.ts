@@ -1,7 +1,10 @@
 export type ProfileValues = { fullName: string; email: string; phone: string };
+export type ProfileEditValues = { fullName: string; phone: string };
+export type ProfileUpdatePatch = { ho_ten?: string; sdt?: string | null };
 export type LoginValues = { email: string; password: string };
 export type ForgotPasswordValues = { email: string };
 export type ResetPasswordValues = { password: string; confirmPassword: string };
+export type ChangePasswordValues = { currentPassword: string; password: string; confirmPassword: string };
 export type RegisterValues = ProfileValues & ResetPasswordValues;
 export type FormErrors<T> = Partial<Record<keyof T, string>>;
 
@@ -57,6 +60,69 @@ export function validateForgotPassword(values: ForgotPasswordValues): FormErrors
 
 export function validateResetPassword(values: ResetPasswordValues): FormErrors<ResetPasswordValues> {
   return passwordConfirmationErrors(values);
+}
+
+const mobilePhonePattern = /^0[35789][0-9]{8}$/;
+
+export function validateProfileEdit(
+  values: ProfileEditValues,
+  role: 'CUSTOMER' | 'STAFF' | 'ADMIN',
+): FormErrors<ProfileEditValues> {
+  const errors: FormErrors<ProfileEditValues> = {};
+  const trimmedName = values.fullName.trim();
+  if (!trimmedName || trimmedName.length > 100) {
+    errors.fullName = 'Họ tên cần từ 1 đến 100 ký tự.';
+  }
+
+  const trimmedPhone = values.phone.trim();
+  if (!trimmedPhone) {
+    if (role === 'CUSTOMER') errors.phone = 'Vui lòng nhập số điện thoại.';
+  } else if (!mobilePhonePattern.test(normalizePhone(values.phone))) {
+    errors.phone = 'Nhập số di động 10 chữ số, đầu 03/05/07/08/09 hoặc +84 tương ứng.';
+  }
+  return errors;
+}
+
+/** Builds a strict PATCH payload containing only fields whose normalized value actually changed. */
+export function buildProfileUpdatePatch(
+  current: { ho_ten: string; sdt: string | null },
+  values: ProfileEditValues,
+): ProfileUpdatePatch {
+  const patch: ProfileUpdatePatch = {};
+  const nextName = values.fullName.trim();
+  if (nextName !== current.ho_ten) {
+    patch.ho_ten = nextName;
+  }
+
+  const nextPhone = values.phone.trim() ? normalizePhone(values.phone) : null;
+  const currentPhone = current.sdt === null ? null : normalizePhone(current.sdt);
+  if (nextPhone !== currentPhone) {
+    patch.sdt = nextPhone;
+  }
+  return patch;
+}
+
+export function validateChangePassword(values: ChangePasswordValues): FormErrors<ChangePasswordValues> {
+  const errors: FormErrors<ChangePasswordValues> = {};
+  if (!values.currentPassword.length) {
+    errors.currentPassword = 'Vui lòng nhập mật khẩu hiện tại.';
+  } else if (new TextEncoder().encode(values.currentPassword).length > 72) {
+    errors.currentPassword = 'Mật khẩu tối đa 72 byte UTF-8.';
+  }
+
+  const nextErrors = passwordConfirmationErrors({
+    password: values.password,
+    confirmPassword: values.confirmPassword,
+  });
+  if (nextErrors.password) {
+    errors.password = nextErrors.password;
+  } else if (values.currentPassword.length > 0 && values.password === values.currentPassword) {
+    errors.password = 'Mật khẩu mới phải khác mật khẩu hiện tại.';
+  }
+  if (nextErrors.confirmPassword) {
+    errors.confirmPassword = nextErrors.confirmPassword;
+  }
+  return errors;
 }
 
 export function validateRegister(values: RegisterValues): FormErrors<RegisterValues> {

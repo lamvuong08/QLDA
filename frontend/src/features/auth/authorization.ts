@@ -15,7 +15,7 @@ export const roleHome = (role: UserRole) => role === 'ADMIN' ? '/quan-tri' : rol
 export const canAccess = (role: UserRole, allowed?: readonly UserRole[]) => !allowed || allowed.includes(role);
 
 export function loginDestination(next: string | null, role: UserRole) {
-  const fallback = role === 'ADMIN' ? '/quan-tri/tai-khoan' : roleHome(role);
+  const fallback = roleHome(role);
   if (!next || !next.startsWith('/') || next.startsWith('//') || [...next].some(c => c === String.fromCharCode(92) || c.charCodeAt(0) <= 32)) return fallback;
   const url = new URL(next, 'https://spa.invalid');
   if (url.origin !== 'https://spa.invalid') return fallback;
