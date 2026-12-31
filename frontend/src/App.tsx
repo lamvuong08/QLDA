@@ -7,6 +7,9 @@ import { TreatmentPackagesPage } from './pages/TreatmentPackagesPage';
 import { TreatmentPackageDetailPage } from './pages/TreatmentPackageDetailPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { ProtectedRoute } from './features/auth/ProtectedRoute';
 import { RoleHomePage } from './pages/RoleHomePage';
 import { ProfileGate } from './features/auth/ProfileGate';
@@ -89,6 +92,8 @@ function RouteContent() {
   if (path === '/') return <HomePage />;
   if (path === '/dang-nhap') return <LoginPage />;
   if (path === '/dang-ky') return <RegisterPage />;
+  if (path === '/quen-mat-khau') return <ForgotPasswordPage />;
+  if (path === '/reset-password') return <ResetPasswordPage />;
   if (path === '/nhan-vien') return <ProtectedRoute roles={['STAFF']}>{() => <RoleHomePage role="STAFF" />}</ProtectedRoute>;
   if (path === staffAppointmentsPath) return <ProtectedRoute roles={['STAFF']}>{user => (
     <Suspense fallback={<p role="status">Đang tải lịch hẹn…</p>}><StaffAppointmentsPage key={user.user_id} user={user} /></Suspense>
@@ -140,5 +145,6 @@ function RouteContent() {
   const packageMatch = /^\/goi-lieu-trinh\/([^/]+)$/.exec(path);
   if (packageMatch) return <TreatmentPackageDetailPage key={packageMatch[1]} id={packageMatch[1]} />;
   const match = /^\/dich-vu\/([^/]+)$/.exec(path);
-  return <ServiceDetailPage key={match?.[1]} serviceId={match?.[1]} />;
+  if (match) return <ServiceDetailPage key={match[1]} serviceId={match[1]} />;
+  return <NotFoundPage />;
 }
