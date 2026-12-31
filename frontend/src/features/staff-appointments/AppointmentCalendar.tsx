@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock, UserRound } from 'lucide-react';
 import { appointmentStatuses } from '../admin-shifts/appointments';
 import { addDays, isoWeekday, weekdayLabels, weekStart } from '../admin-shifts/shifts';
 import { displayDate, spaNow } from '../booking/model';
@@ -12,11 +12,11 @@ const overlapLaneWidth = 9.75; // rem per overlapping lane
 const weekBaseWidth = 8.25; // rem per day so 7 days fit comfortably on 1366px+
 
 type Props = {
-  items: StaffAppointment[]; mode: 'day' | 'week'; date: string; today: string;
+  items: StaffAppointment[]; mode: 'day' | 'week'; date: string; today: string; showStaffName?: boolean;
   onMode: (mode: 'day' | 'week') => void; onDate: (date: string) => void; onOpen: (item: StaffAppointment) => void;
 };
 
-export function AppointmentCalendar({ items, mode, date, today, onMode, onDate, onOpen }: Props) {
+export function AppointmentCalendar({ items, mode, date, today, showStaffName = false, onMode, onDate, onOpen }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const days = mode === 'day' ? [date] : Array.from({ length: 7 }, (_, index) => addDays(weekStart(date), index));
   const step = mode === 'day' ? 1 : 7;
@@ -129,21 +129,32 @@ export function AppointmentCalendar({ items, mode, date, today, onMode, onDate, 
                     const left = singleDayLane ? '0.625rem' : `calc(${(item.lane / item.lanes) * 100}% + 0.25rem)`;
                     const width = singleDayLane ? 'min(34rem, calc(100% - 1.25rem))' : `calc(${100 / item.lanes}% - 0.5rem)`;
 
+                    const ariaLabel = showStaffName
+                      ? `${item.starts} đến ${item.ends}, ${item.customerName}, ${item.serviceName}, Nhân viên ${item.staffName}${label ? ', ' + label : ''}`
+                      : `${item.starts} đến ${item.ends}, ${item.customerName}, ${item.serviceName}${label ? ', ' + label : ''}`;
+
                     return (
                       <button key={item.id} type="button"
                         className={`sa-event sa-status-${item.status ?? 'NONE'}${compact ? ' sa-event-compact' : ''}`}
                         aria-haspopup="dialog"
                         style={{ top: `${top + 1}px`, height: `${size - 2}px`, left, width }}
-                        aria-label={`${item.starts} đến ${item.ends}, ${item.customerName}, ${item.serviceName}${label ? ', ' + label : ''}`}
+                        aria-label={ariaLabel}
                         onClick={() => onOpen(item)}>
                         <span className="sa-event-head">
                           <strong className="sa-event-name">{item.customerName}</strong>
                           {label && <span className="sa-event-badge">{label}</span>}
                         </span>
                         {!compact && <span className="sa-event-service">{item.serviceName}</span>}
+                        {!compact && showStaffName && (
+                          <span className="sa-event-staff">
+                            <UserRound size={11} aria-hidden="true" />
+                            <span>{item.staffName}</span>
+                          </span>
+                        )}
                         <span className="sa-event-meta">
                           <Clock size={11} aria-hidden="true" />
                           <span>{item.starts} – {item.ends}</span>
+                          {compact && showStaffName && <span className="sa-event-inline-staff">· NV: {item.staffName}</span>}
                           {compact && <span className="sa-event-inline-service">· {item.serviceName}</span>}
                         </span>
                       </button>

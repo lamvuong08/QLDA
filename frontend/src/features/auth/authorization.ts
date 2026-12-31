@@ -2,7 +2,9 @@ import type { UserRole } from './auth.api.ts';
 import { matchStaffOrders } from '../staff-orders/routes.ts';
 import { matchStaffSessions } from '../staff-sessions/routes.ts';
 import { matchAdminCatalog } from '../admin-catalog/routes.ts';
+import { matchAdminOrders } from '../admin-orders/routes.ts';
 import { matchCustomerOrders } from '../customer-orders/routes.ts';
+import { adminAppointmentsPath } from '../admin-appointments/routes.ts';
 import { adminChatbotPath } from '../admin-chatbot/routes.ts';
 import { adminReportsPath } from '../admin-reports/routes.ts';
 import { adminShiftsPath } from '../admin-shifts/routes.ts';
@@ -19,7 +21,7 @@ export function loginDestination(next: string | null, role: UserRole) {
   if (url.origin !== 'https://spa.invalid') return fallback;
   const path = url.pathname.replace(/\/+$/, '') || '/';
   if (path === '/quan-tri' && role !== 'ADMIN') return fallback;
-  if (path === '/quan-tri/tai-khoan' || path === adminChatbotPath || path === adminShiftsPath || path === adminReportsPath || matchAdminCatalog(path)) return role === 'ADMIN' ? path + url.search : fallback;
+  if (path === '/quan-tri/tai-khoan' || path === adminAppointmentsPath || path === adminChatbotPath || path === adminShiftsPath || path === adminReportsPath || matchAdminCatalog(path) || matchAdminOrders(path)) return role === 'ADMIN' ? path + url.search : fallback;
   if (path === '/nhan-vien' && role !== 'STAFF') return fallback;
   if (path === staffShiftsPath || path === staffAppointmentsPath || matchStaffOrders(path) || matchStaffSessions(path)) return role === 'STAFF' ? path + url.search : fallback;
   if (matchCustomerOrders(path)) return role === 'CUSTOMER' ? path + url.search : fallback;

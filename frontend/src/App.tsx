@@ -20,11 +20,13 @@ import { AppointmentsPage, AppointmentDetailPage } from './pages/AppointmentsPag
 import { matchStaffOrders } from './features/staff-orders/routes';
 import { matchStaffSessions } from './features/staff-sessions/routes';
 import { matchAdminCatalog } from './features/admin-catalog/routes';
+import { matchAdminOrders } from './features/admin-orders/routes';
 import { matchCustomerOrders } from './features/customer-orders/routes';
 import { ChatbotSession } from './features/chatbot/ChatbotSession';
 import { customerNavigationEvent } from './features/chatbot/customerNavigation';
 import { useAuth } from './context/AuthContext';
 import { chatIdentity } from './features/chatbot/chatbotModel';
+import { adminAppointmentsPath } from './features/admin-appointments/routes';
 import { adminChatbotPath } from './features/admin-chatbot/routes';
 import { adminReportsPath } from './features/admin-reports/routes';
 import { adminShiftsPath } from './features/admin-shifts/routes';
@@ -36,6 +38,8 @@ const StaffOrdersPage = lazy(() => import('./pages/StaffOrdersPage'));
 const StaffSessionsPage = lazy(() => import('./pages/StaffSessionsPage'));
 const StaffShiftsPage = lazy(() => import('./pages/StaffShiftsPage'));
 const StaffAppointmentsPage = lazy(() => import('./pages/StaffAppointmentsPage'));
+const AdminAppointmentsPage = lazy(() => import('./pages/AdminAppointmentsPage'));
+const AdminOrdersPage = lazy(() => import('./pages/AdminOrdersPage'));
 const AdminCatalogPage = lazy(() => import('./pages/AdminCatalogPage'));
 const AdminChatbotPage = lazy(() => import('./pages/AdminChatbotPage'));
 const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'));
@@ -111,6 +115,9 @@ function RouteContent() {
   )}</ProtectedRoute>;
   if (path === '/quan-tri') return <ProtectedRoute roles={['ADMIN']}>{() => <RoleHomePage role="ADMIN" />}</ProtectedRoute>;
   if (path === '/quan-tri/tai-khoan') return <ProtectedRoute roles={['ADMIN']}>{user => <AdminAccountsPage key={user.user_id} />}</ProtectedRoute>;
+  if (path === adminAppointmentsPath) return <ProtectedRoute roles={['ADMIN']}>{user => (
+    <Suspense fallback={<p role="status">Đang tải lịch hẹn…</p>}><AdminAppointmentsPage key={user.user_id} /></Suspense>
+  )}</ProtectedRoute>;
   if (path === adminChatbotPath) return <ProtectedRoute roles={['ADMIN']}>{user => (
     <Suspense fallback={<p role="status">Đang tải trang Trợ lý An Mộc…</p>}><AdminChatbotPage key={user.user_id} /></Suspense>
   )}</ProtectedRoute>;
@@ -119,6 +126,10 @@ function RouteContent() {
   )}</ProtectedRoute>;
   if (path === adminReportsPath) return <ProtectedRoute roles={['ADMIN']}>{user => (
     <Suspense fallback={<p role="status">Đang tải báo cáo…</p>}><AdminReportsPage key={user.user_id} /></Suspense>
+  )}</ProtectedRoute>;
+  const adminOrderRoute = matchAdminOrders(path);
+  if (adminOrderRoute) return <ProtectedRoute roles={['ADMIN']}>{user => (
+    <Suspense fallback={<p role="status">Đang tải đơn hàng…</p>}><AdminOrdersPage key={user.user_id} route={adminOrderRoute} /></Suspense>
   )}</ProtectedRoute>;
   const adminCatalogSection = matchAdminCatalog(path);
   if (adminCatalogSection) return <ProtectedRoute roles={['ADMIN']}>{user => (

@@ -13,18 +13,38 @@ type Props = {
   from: string;
   to: string;
   today: string;
+  showStaff?: boolean;
+  extraFiltered?: boolean;
   onFilters: (filters: AppointmentFilters) => void;
+  onClearAllFilters?: () => void;
   onRange: (from: string, to: string) => void;
   onPreset: (preset: 'today' | 'week') => void;
   onOpen: (item: StaffAppointment) => void;
   rangeError?: string;
 };
 
-export function AppointmentList({ items, total, filters, from, to, today, onFilters, onRange, onPreset, onOpen, rangeError }: Props) {
-  const filtered = Boolean(filters.search.trim() || filters.status !== 'ALL');
+export function AppointmentList({
+  items,
+  total,
+  filters,
+  from,
+  to,
+  today,
+  showStaff = false,
+  extraFiltered = false,
+  onFilters,
+  onClearAllFilters,
+  onRange,
+  onPreset,
+  onOpen,
+  rangeError,
+}: Props) {
+  const filtered = Boolean(filters.search.trim() || filters.status !== 'ALL' || extraFiltered);
+  const clearFilters = onClearAllFilters ?? (() => onFilters(noFilters));
   const isTodayRange = from === today && to === today;
   const monday = weekStart(today);
   const isWeekRange = from === monday && to === addDays(monday, 6);
+  const noMatchesAtAll = total === 0 && !extraFiltered;
 
   return (
     <section className="sa-list" aria-label="Danh sách lịch hẹn">
@@ -64,7 +84,7 @@ export function AppointmentList({ items, total, filters, from, to, today, onFilt
             Tuần này
           </button>
           {filtered && (
-            <button type="button" className="sa-btn sa-btn-ghost" onClick={() => onFilters(noFilters)}>
+            <button type="button" className="sa-btn sa-btn-ghost" onClick={clearFilters}>
               <RotateCcw size={14} aria-hidden="true" /><span>Xóa lọc</span>
             </button>
           )}
@@ -84,14 +104,18 @@ export function AppointmentList({ items, total, filters, from, to, today, onFilt
         {items.length === 0 ? (
           <div className="sa-empty-box" role="status">
             <span className="sa-state-icon" aria-hidden="true"><CalendarDays size={20} /></span>
-            <strong className="sa-state-title">{total === 0 ? 'Chưa có lịch hẹn trong khoảng ngày này' : 'Không tìm thấy lịch hẹn phù hợp'}</strong>
+            <strong className="sa-state-title">{noMatchesAtAll ? 'Chưa có lịch hẹn trong khoảng ngày này' : 'Không tìm thấy lịch hẹn phù hợp'}</strong>
             <p className="sa-state-desc">
-              {total === 0
-                ? 'Chọn khoảng thời gian khác hoặc bấm Tuần này để kiểm tra lịch hẹn được phân công.'
-                : 'Hãy thử đổi từ khóa tên khách hàng hoặc xóa bộ lọc hiện tại.'}
+              {noMatchesAtAll
+                ? showStaff
+                  ? 'Chọn khoảng thời gian khác hoặc bấm Tuần này để kiểm tra lịch hẹn trong hệ thống.'
+                  : 'Chọn khoảng thời gian khác hoặc bấm Tuần này để kiểm tra lịch hẹn được phân công.'
+                : showStaff
+                  ? 'Hãy thử đổi nhân viên, trạng thái, từ khóa tên khách hàng hoặc xóa bộ lọc hiện tại.'
+                  : 'Hãy thử đổi từ khóa tên khách hàng hoặc xóa bộ lọc hiện tại.'}
             </p>
             {filtered && (
-              <button type="button" className="sa-btn" onClick={() => onFilters(noFilters)}>
+              <button type="button" className="sa-btn" onClick={clearFilters}>
                 Xóa bộ lọc
               </button>
             )}
@@ -103,6 +127,7 @@ export function AppointmentList({ items, total, filters, from, to, today, onFilt
                 <tr>
                   <th scope="col">Khách hàng</th>
                   <th scope="col">Dịch vụ / Gói</th>
+                  {showStaff && <th scope="col">Nhân viên</th>}
                   <th scope="col">Ngày hẹn</th>
                   <th scope="col">Khung giờ</th>
                   <th scope="col">Ca làm</th>
@@ -118,6 +143,11 @@ export function AppointmentList({ items, total, filters, from, to, today, onFilt
                       <small className="sa-code-cell">{item.code}</small>
                     </td>
                     <td data-label="Dịch vụ / Gói">{item.serviceName}</td>
+                    {showStaff && (
+                      <td data-label="Nhân viên">
+                        <span className="sa-staff-cell">{item.staffName}</span>
+                      </td>
+                    )}
                     <td data-label="Ngày hẹn">
                       <span className="sa-date-cell">
                         {displayDate(item.date, true)}

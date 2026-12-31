@@ -94,7 +94,7 @@ test('staff order routes are recognized and only allowed as a login destination 
   assert.equal(loginDestination(null, 'STAFF'), '/nhan-vien');
 });
 
-test('canCancelPackageOrder allows only unpaid pending package-only orders with zero used/booked sessions and hides in read-only/Admin mode', () => {
+test('canCancelPackageOrder allows STAFF and ADMIN on unpaid pending package-only orders with zero used/booked sessions and blocks CUSTOMER or readOnly', () => {
   const pkgLine = {
     id: 41,
     packageId: 9,
@@ -120,8 +120,10 @@ test('canCancelPackageOrder allows only unpaid pending package-only orders with 
   };
 
   assert.equal(canCancelPackageOrder(baseOrder, { role: 'STAFF' }), true);
+  assert.equal(canCancelPackageOrder(baseOrder, { role: 'ADMIN' }), true);
+  assert.equal(canCancelPackageOrder(baseOrder, { role: 'CUSTOMER' }), false);
   assert.equal(canCancelPackageOrder(baseOrder, { readOnly: true, role: 'STAFF' }), false);
-  assert.equal(canCancelPackageOrder(baseOrder, { role: 'ADMIN' }), false);
+  assert.equal(canCancelPackageOrder(baseOrder, { readOnly: true, role: 'ADMIN' }), false);
   assert.equal(canCancelPackageOrder({ ...baseOrder, status: 'CONFIRMED' }), false);
   assert.equal(canCancelPackageOrder({ ...baseOrder, status: 'CANCELLED' }), false);
   assert.equal(canCancelPackageOrder({ ...baseOrder, payment: paid.payment }), false);

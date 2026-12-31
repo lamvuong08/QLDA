@@ -275,7 +275,7 @@ export function isUncertainWriteError(error: unknown): boolean {
   return error.status === 0 || error.code === 'NETWORK_ERROR' || error.code === 'TIMEOUT';
 }
 
-export function staffAppointmentErrorMessage(error: unknown): string {
+export function staffAppointmentErrorMessage(error: unknown, options: { isAdmin?: boolean } = {}): string {
   if (error instanceof ApiError) {
     if (error.code.startsWith('CSRF_')) return 'Phiên làm việc đã thay đổi. Vui lòng tải lại trang rồi thử lại.';
     if (error.code === 'TIMEOUT') return 'Máy chủ phản hồi quá lâu. Vui lòng tải lại dữ liệu để kiểm tra kết quả trước khi thử lại.';
@@ -286,7 +286,11 @@ export function staffAppointmentErrorMessage(error: unknown): string {
     if (error.status === 400) return 'Dữ liệu gửi đi chưa hợp lệ. Vui lòng kiểm tra lại.';
     if (error.status === 401) return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
     if (error.status === 403) return 'Bạn không có quyền thực hiện thao tác này.';
-    if (error.status === 404) return 'Không tìm thấy lịch hẹn hoặc lịch không thuộc quyền phụ trách của bạn.';
+    if (error.status === 404) {
+      return options.isAdmin
+        ? 'Không tìm thấy lịch hẹn yêu cầu.'
+        : 'Không tìm thấy lịch hẹn hoặc lịch không thuộc quyền phụ trách của bạn.';
+    }
     if (error.status === 409) return 'Trạng thái dữ liệu đã thay đổi trên máy chủ. Đã tải lại thông tin mới nhất.';
     if (error.status === 429) return 'Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.';
   }

@@ -4,6 +4,141 @@
 }
 
 .staff-workspace .staff-main { width: 100%; max-width: 96rem; justify-self: center; }
+.admin-orders-workspace { display: grid; gap: 1rem; min-width: 0; }
+
+/* Slide-over Order Detail Drawer on Admin Orders Page */
+.admin-order-drawer {
+  color-scheme: only light;
+  background: var(--spa-white);
+  color: var(--spa-ink);
+  font-family: Inter, sans-serif;
+}
+.admin-order-drawer-content {
+  display: grid;
+  align-content: start;
+  gap: 1.125rem;
+}
+.admin-order-drawer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem;
+  padding-bottom: .875rem;
+  border-bottom: 1px solid var(--spa-border);
+}
+.admin-order-drawer-title-group {
+  display: grid;
+  gap: .1875rem;
+  min-width: 0;
+}
+.admin-order-drawer-eyebrow {
+  color: var(--spa-muted);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.admin-order-drawer-header .admin-card-title {
+  color: var(--spa-ink);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.admin-order-drawer-close {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 2.125rem;
+  height: 2.125rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+  background: transparent;
+  color: var(--spa-muted);
+  cursor: pointer;
+}
+.admin-order-drawer-close:hover:not(:disabled) {
+  background: var(--spa-sage);
+  color: var(--spa-ink);
+}
+.admin-order-drawer-close:focus-visible {
+  outline: .125rem solid var(--spa-green);
+  outline-offset: .0625rem;
+}
+.admin-order-drawer-state {
+  display: grid;
+  gap: .75rem;
+  padding: 1.25rem 1rem;
+  border: 1px solid var(--spa-border);
+  border-radius: .625rem;
+  background: color-mix(in srgb, var(--spa-sage) 20%, var(--spa-white));
+}
+.admin-order-drawer-error-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.staff-drawer-order-detail {
+  max-width: none;
+  gap: 1rem;
+}
+.staff-drawer-order-detail > .staff-facts {
+  gap: 0;
+  border: 1px solid var(--spa-border);
+  border-radius: .625rem;
+  background: var(--spa-white);
+  overflow: hidden;
+}
+.staff-drawer-order-detail > .staff-facts > div {
+  grid-template-columns: 9.25rem minmax(0, 1fr);
+  align-items: center;
+  gap: .625rem;
+  padding: .6875rem .875rem;
+  font-size: .84375rem;
+}
+.staff-drawer-order-detail > .staff-facts > div + div {
+  border-top: 1px solid color-mix(in srgb, var(--spa-border) 75%, transparent);
+}
+.staff-drawer-order-detail .order-items {
+  display: grid;
+  gap: .625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.staff-drawer-order-detail .order-items > li {
+  display: grid;
+  gap: .25rem;
+  padding: .875rem 1rem;
+  border: 1px solid var(--spa-border);
+  border-inline-start: 3.5px solid var(--spa-green);
+  border-radius: .625rem;
+  background: color-mix(in srgb, var(--spa-sage) 24%, var(--spa-white));
+  font-size: .84375rem;
+}
+.staff-drawer-order-detail .order-items > li p {
+  margin: 0;
+  color: var(--spa-muted);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+.staff-drawer-order-detail .staff-total {
+  padding: .875rem 1rem;
+  border: 1px solid var(--spa-border);
+  border-radius: .625rem;
+  background: color-mix(in srgb, var(--spa-sage) 32%, var(--spa-white));
+}
+.staff-drawer-order-detail .staff-actions {
+  justify-content: flex-end;
+  padding-top: .25rem;
+}
+@media (max-width: 30rem) {
+  .staff-drawer-order-detail > .staff-facts > div {
+    grid-template-columns: 1fr;
+    gap: .25rem;
+  }
+}
 .staff-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; }
 .staff-workspace .staff-identity { display: flex; align-items: center; gap: .5rem; color: var(--spa-green); font-size: var(--spa-font-sm); font-weight: 600; overflow-wrap: anywhere; }
 .staff-identity svg, .staff-result-banner svg, .staff-search svg { flex: none; }

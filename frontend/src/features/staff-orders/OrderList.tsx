@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
 import { Button } from '@astryxdesign/core/Button';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Banknote, Calendar, Eye, FileSpreadsheet, Plus, RotateCcw, Search, Sparkles, X } from 'lucide-react';
@@ -86,11 +87,50 @@ function OrderItemsCell({ items }: { items: OrderItem[] }) {
   );
 }
 
-export function OrderList() {
+const defaultOrderHref = (orderId: number) => staffOrderPath(orderId);
+const defaultPaymentHref = (orderId: number) => staffOrderPath(orderId, 'thanh-toan');
+const defaultSessionHref = (orderId: number) => staffSessionOrderPath(orderId);
+const defaultSubtitle = 'Quản lý đơn bán gói liệu trình, xác nhận thu tiền tại quầy và theo dõi tiến độ sử dụng dịch vụ.';
+const defaultEmptyHint = 'Bấm “Lập đơn bán gói” ở góc trên để tạo đơn gói liệu trình mới cho khách hàng.';
+
+export function OrderList({
+  orderHref = defaultOrderHref,
+  onOpenOrder,
+  refreshToken = 0,
+  createHref = createStaffOrderPath,
+  paymentHref = defaultPaymentHref,
+  sessionHref = defaultSessionHref,
+  subtitle = defaultSubtitle,
+  emptyHint = defaultEmptyHint,
+}: {
+  orderHref?: (orderId: number) => string;
+  onOpenOrder?: (orderId: number) => void;
+  refreshToken?: number;
+  createHref?: string | null;
+  paymentHref?: ((orderId: number) => string) | null;
+  sessionHref?: ((orderId: number) => string) | null;
+  subtitle?: string;
+  emptyHint?: string;
+} = {}) {
   const { state, retry, filters, changeFilters, invalidDates, setPage, search, changeSearch } = useOrderList('staff');
+  const lastRefresh = useRef(refreshToken);
   const [query, setQuery] = useState('');
   const term = normalizeOrderSearch(query);
   const hasActiveFilters = Boolean(query.trim() || filters.status || filters.from || filters.to);
+
+  useEffect(() => {
+    if (refreshToken !== lastRefresh.current) {
+      lastRefresh.current = refreshToken;
+      retry();
+    }
+  }, [refreshToken, retry]);
+
+  function handleOrderLinkClick(event: MouseEvent<HTMLAnchorElement>, orderId: number) {
+    if (!onOpenOrder) return;
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onOpenOrder(orderId);
+  }
 
   useEffect(() => {
     if (term === search) return;
@@ -107,13 +147,13 @@ export function OrderList() {
   return (
     <div className="so-page">
       <div className="so-intro-bar">
-        <p className="so-subtitle">
-          Quản lý đơn bán gói liệu trình, xác nhận thu tiền tại quầy và theo dõi tiến độ sử dụng dịch vụ.
-        </p>
-        <a className="so-create-cta" href={createStaffOrderPath}>
-          <Plus size={16} aria-hidden="true" />
-          <span>Lập đơn bán gói</span>
-        </a>
+        <p className="so-subtitle">{subtitle}</p>
+        {createHref && (
+          <a className="so-create-cta" href={createHref}>
+            <Plus size={16} aria-hidden="true" />
+            <span>Lập đơn bán gói</span>
+          </a>
+        )}
       </div>
 
       <form className="staff-panel so-filter-card" role="search" aria-label="Tìm kiếm và lọc đơn hàng" onSubmit={event => event.preventDefault()}>
@@ -223,7 +263,13 @@ export function OrderList() {
                       return (
                         <tr key={order.id} role="row">
                           <td role="cell" data-label="Mã đơn">
-                            <a className="so-code-link" href={staffOrderPath(order.id)} title={`Mở chi tiết đơn ${code}`}>
+                            <a
+                              className="so-code-link"
+                              href={orderHref(order.id)}
+                              title={`Mở chi tiết đơn ${code}`}
+                              aria-haspopup={onOpenOrder ? 'dialog' : undefined}
+                              onClick={event => handleOrderLinkClick(event, order.id)}
+                            >
                               {code}
                             </a>
                           </td>
@@ -257,17 +303,19 @@ export function OrderList() {
                             <Stack direction="horizontal" className="so-actions">
                               <a
                                 className="so-action-btn"
-                                href={staffOrderPath(order.id)}
+                                href={orderHref(order.id)}
                                 title={`Xem chi tiết đơn ${code}`}
                                 aria-label={`Xem chi tiết ${code}`}
+                                aria-haspopup={onOpenOrder ? 'dialog' : undefined}
+                                onClick={event => handleOrderLinkClick(event, order.id)}
                               >
                                 <Eye size={14} aria-hidden="true" />
                                 <span>Chi tiết</span>
                               </a>
-                              {hasSessions && (
+                              {hasSessions && sessionHref && (
                                 <a
                                   className="so-action-btn so-action-sessions"
-                                  href={staffSessionOrderPath(order.id)}
+                                  href={sessionHref(order.id)}
                                   title={`Quản lý và theo dõi buổi liệu trình đơn ${code}`}
                                   aria-label={`Quản lý buổi liệu trình ${code}`}
                                 >
@@ -275,10 +323,10 @@ export function OrderList() {
                                   <span>Buổi liệu trình</span>
                                 </a>
                               )}
-                              {isPending && (
+                              {isPending && paymentHref && (
                                 <a
                                   className="so-action-btn so-action-pay"
-                                  href={staffOrderPath(order.id, 'thanh-toan')}
+                                  href={paymentHref(order.id)}
                                   title={`Xác nhận thu tiền tại quầy cho đơn ${code}`}
                                   aria-label={`Xác nhận thu tiền ${code}`}
                                 >
@@ -303,7 +351,7 @@ export function OrderList() {
                 <p>
                   {hasActiveFilters
                     ? 'Hãy thử điều chỉnh từ khóa tìm kiếm, trạng thái thanh toán hoặc khoảng thời gian.'
-                    : 'Bấm “Lập đơn bán gói” ở góc trên để tạo đơn gói liệu trình mới cho khách hàng.'}
+                    : emptyHint}
                 </p>
                 {hasActiveFilters && (
                   <Button className="staff-secondary" label="Xóa bộ lọc" onClick={resetAllFilters} />
