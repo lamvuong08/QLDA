@@ -1,5 +1,13 @@
 # Website và API dùng chung một tên miền để cookie đăng nhập (SameSite=Strict) hoạt động.
 # Certbot tự thêm phần HTTPS vào file này.
+
+# Trình duyệt không gửi Origin ở request GET cùng tên miền, trong khi API cần Origin để cấp mã CSRF.
+# Chỉ bổ sung khi chính trình duyệt xác nhận same-origin (trang web khác không giả được Sec-Fetch-Site).
+map "$http_origin|$http_sec_fetch_site" $anmocspa_origin {
+    default            $http_origin;
+    "|same-origin"     https://$host;
+}
+
 server {
     listen 80;
     listen [::]:80;
@@ -17,6 +25,7 @@ server {
         proxy_pass http://127.0.0.1:5000;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
+        proxy_set_header Origin $anmocspa_origin;
         # Ghi đè, không nối thêm: khách không tự khai IP giả để né giới hạn lượt gọi.
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
