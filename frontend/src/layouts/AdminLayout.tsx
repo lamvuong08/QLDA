@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Heading } from '@astryxdesign/core/Heading';
 import { Stack } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
-import { Bell, CalendarDays, ChartColumn, ClipboardList, Clock, LayoutDashboard, MessageCircle, Package, Sparkles, Users } from 'lucide-react';
+import { CalendarDays, ChartColumn, ClipboardList, Clock, LayoutDashboard, MessageCircle, Package, Sparkles, Users } from 'lucide-react';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import type { WorkspaceNavItem } from '../components/WorkspaceSidebar';
 import { adminAppointmentsPath } from '../features/admin-appointments/routes';
@@ -14,7 +14,7 @@ import { adminShiftsPath } from '../features/admin-shifts/routes';
 
 // A11 sidebar. Only pages that exist get a link; the rest open the "coming soon" notice.
 const adminNavItems: WorkspaceNavItem[] = [
-  { key: 'overview', label: 'Tổng quan', icon: LayoutDashboard },
+  { key: 'overview', label: 'Tổng quan', icon: LayoutDashboard, href: '/quan-tri' },
   { key: 'appointments', label: 'Lịch hẹn', icon: CalendarDays, href: adminAppointmentsPath },
   { key: 'schedules', label: 'Lịch làm việc', icon: Clock, href: adminShiftsPath },
   { key: 'services', label: 'Dịch vụ', icon: Sparkles, href: adminServicesPath },
@@ -23,7 +23,6 @@ const adminNavItems: WorkspaceNavItem[] = [
   { key: 'accounts', label: 'Tài khoản', icon: Users, href: '/quan-tri/tai-khoan' },
   { key: 'reports', label: 'Báo cáo', icon: ChartColumn, href: adminReportsPath },
   { key: adminChatbotNavKey, label: 'Trợ lý An Mộc', icon: MessageCircle, href: adminChatbotPath },
-  { key: 'reminders', label: 'Nhắc lịch', icon: Bell },
 ];
 
 type AdminLayoutProps = {
@@ -35,8 +34,10 @@ export function AdminLayout({ activeItem, title, workspaceLabel, description, he
   return (
     <div className={workspaceLabel ? 'admin-page admin-catalog-page' : 'admin-page'}>
       <a className="skip-link" href="#main-content">Đến nội dung chính</a>
-      <WorkspaceSidebar brandHref="/quan-tri/tai-khoan" roleLabel="Quản trị viên" menuLabel="Menu quản trị"
-        navigationLabel="Điều hướng quản trị" menuId="admin-sidebar-links" activeItem={activeItem} items={adminNavItems} onUnavailable={onUnavailable} />
+      <WorkspaceSidebar brandHref="/quan-tri" roleLabel="Quản trị viên" menuLabel="Menu quản trị"
+        navigationLabel="Điều hướng quản trị" menuId="admin-sidebar-links" activeItem={activeItem} items={adminNavItems}
+        profileLink={{ href: '/ho-so', label: 'Hồ sơ của tôi', active: activeItem === 'profile' }}
+        onUnavailable={onUnavailable} />
       <main id="main-content" className="admin-main" tabIndex={-1}>
         <header>
           {workspaceLabel && <div className="admin-workspace-label"><span>{workspaceLabel}</span><span>Quản trị viên</span></div>}

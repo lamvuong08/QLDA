@@ -1,7 +1,7 @@
 import { ApiError, apiRequest } from '../../services/apiClient.ts';
 import type { ApiRequest } from '../../services/apiClient.ts';
 import { normalizePhone } from './validation.ts';
-import type { LoginValues, RegisterValues } from './validation.ts';
+import type { LoginValues, ProfileUpdatePatch, RegisterValues } from './validation.ts';
 
 export type RegisteredUser = { user_id: number; email: string; ho_ten: string; sdt: string; role: 'CUSTOMER'; trang_thai: 1 };
 
@@ -47,6 +47,31 @@ export async function resetPassword(token: string, password: string, request: Ap
   const result = await request<null>('/auth/reset-password', {
     method: 'POST',
     body: { token, password },
+  });
+  if (result.status !== 200 || result.body.data !== null) throw new ApiError(result.status, 'INVALID_RESPONSE');
+}
+export async function updateProfile(patch: ProfileUpdatePatch, request: ApiRequest = apiRequest): Promise<AccountUser> {
+  const body: ProfileUpdatePatch = {};
+  if (patch.ho_ten !== undefined) body.ho_ten = patch.ho_ten.trim();
+  if (patch.sdt !== undefined) body.sdt = patch.sdt === null ? null : normalizePhone(patch.sdt);
+  if (Object.keys(body).length === 0) throw new ApiError(400, 'VALIDATION_ERROR');
+  const result = await request<unknown>('/users/me', {
+    method: 'PATCH',
+    body,
+  });
+  if (result.status !== 200) throw new ApiError(result.status, 'INVALID_RESPONSE');
+  return parseAccountUser(result.body.data);
+}
+export async function changePassword(
+  values: { currentPassword: string; newPassword: string },
+  request: ApiRequest = apiRequest,
+) {
+  const result = await request<null>('/users/me/password', {
+    method: 'PATCH',
+    body: {
+      current_password: values.currentPassword,
+      new_password: values.newPassword,
+    },
   });
   if (result.status !== 200 || result.body.data !== null) throw new ApiError(result.status, 'INVALID_RESPONSE');
 }

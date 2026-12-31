@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Heading } from '@astryxdesign/core/Heading';
-import { Text } from '@astryxdesign/core/Text';
-import { Bell, CalendarDays, ClipboardList, Clock, LayoutDashboard, Sparkles, UserRound } from 'lucide-react';
+import { CalendarDays, ClipboardList, Clock, LayoutDashboard, Sparkles, UserRound } from 'lucide-react';
 import { FeatureNotice } from '../components/FeatureNotice';
 import { WorkspaceSidebar } from '../components/WorkspaceSidebar';
 import type { WorkspaceNavItem } from '../components/WorkspaceSidebar';
@@ -18,11 +17,10 @@ const staffNavItems: WorkspaceNavItem[] = [
   { key: 'schedules', label: 'Lịch làm việc', icon: Clock, href: staffShiftsPath },
   { key: 'orders', label: 'Đơn hàng', icon: ClipboardList, href: staffOrdersPath },
   { key: 'sessions', label: 'Buổi liệu trình', icon: Sparkles, href: staffSessionsPath },
-  { key: 'reminders', label: 'Nhắc lịch', icon: Bell },
 ];
 
 export function StaffLayout({ title, staffName, activeItem, children }: {
-  title: string; staffName: string; activeItem: 'appointments' | 'orders' | 'overview' | 'schedules' | 'sessions'; children: ReactNode;
+  title: string; staffName: string; activeItem: 'appointments' | 'orders' | 'overview' | 'profile' | 'schedules' | 'sessions'; children: ReactNode;
 }) {
   const notice = useFeatureNotice();
   return (
@@ -33,7 +31,14 @@ export function StaffLayout({ title, staffName, activeItem, children }: {
       <main id="main-content" className="admin-main staff-main" tabIndex={-1}>
         <header className="staff-header">
           <Heading level={1} className="admin-title">{title}</Heading>
-          <Text as="p" className="staff-identity"><UserRound size={17} aria-hidden="true" />{staffName}</Text>
+          <a
+            href="/ho-so"
+            className="staff-identity staff-identity-link"
+            aria-current={activeItem === 'profile' ? 'page' : undefined}
+          >
+            <UserRound size={17} aria-hidden="true" />
+            <span>{staffName}</span>
+          </a>
         </header>
         {children}
       </main>

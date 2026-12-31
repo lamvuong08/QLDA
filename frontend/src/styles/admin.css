@@ -42,7 +42,7 @@
 .admin-brand-role { color: var(--spa-muted); font-size: var(--spa-font-xs); font-weight: 400; }
 .admin-menu-toggle { display: none; }
 
-.admin-nav a, .admin-nav button, .admin-logout {
+.admin-nav a, .admin-nav button, .admin-profile-link, .admin-logout {
   display: flex;
   align-items: center;
   gap: .625rem;
@@ -54,12 +54,13 @@
   color: var(--spa-ink);
   font-size: var(--spa-font-sm);
   text-align: left;
+  text-decoration: none;
 }
 
-.admin-nav a:hover, .admin-nav button:hover, .admin-logout:hover { background: var(--spa-sage); }
-.admin-nav a[aria-current="page"] { background: var(--spa-sage); color: var(--spa-green); font-weight: 600; }
+.admin-nav a:hover, .admin-nav button:hover, .admin-profile-link:hover, .admin-logout:hover { background: var(--spa-sage); }
+.admin-nav a[aria-current="page"], .admin-profile-link[aria-current="page"] { background: var(--spa-sage); color: var(--spa-green); font-weight: 600; }
 .admin-sidebar-footer { display: grid; gap: .5rem; margin-top: auto; }
-.admin-sidebar .admin-logout { justify-content: flex-start; width: 100%; border: 1px solid var(--spa-border); }
+.admin-sidebar .admin-profile-link, .admin-sidebar .admin-logout { justify-content: flex-start; width: 100%; border: 1px solid var(--spa-border); }
 .admin-sidebar-footer .account-form-error { color: var(--admin-error-color); font-size: var(--spa-font-xs); line-height: 1.5; }
 
 .admin-main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; padding: clamp(1rem, 2.5vw, 2rem); }

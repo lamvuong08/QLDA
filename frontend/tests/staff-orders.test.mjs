@@ -90,7 +90,7 @@ test('staff order routes are recognized and only allowed as a login destination 
   assert.equal(matchStaffOrders(`${pay}/invalid`), null);
   assert.equal(loginDestination(`${pay}?return=orders`, 'STAFF'), `${pay}?return=orders`);
   assert.equal(loginDestination(pay, 'CUSTOMER'), '/ho-so');
-  assert.equal(loginDestination(pay, 'ADMIN'), '/quan-tri/tai-khoan');
+  assert.equal(loginDestination(pay, 'ADMIN'), '/quan-tri');
   assert.equal(loginDestination(null, 'STAFF'), '/nhan-vien');
 });
 

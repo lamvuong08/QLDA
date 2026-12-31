@@ -1,0 +1,294 @@
+/* Shared Profile & Password Management styles across CustomerAccountLayout, StaffLayout, and AdminLayout */
+
+.profile-workspace {
+  display: grid;
+  gap: 1.25rem;
+  width: min(100%, 44rem);
+  min-width: 0;
+}
+
+.customer-account-content .profile-workspace {
+  width: 100%;
+}
+
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+  padding: 1.5rem 1.75rem;
+  border: 1px solid var(--spa-border);
+  border-radius: .875rem;
+  background: var(--spa-white);
+  color: var(--spa-ink);
+}
+
+.profile-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+}
+
+.profile-card-heading {
+  display: grid;
+  gap: .25rem;
+  min-width: 0;
+}
+
+.profile-workspace .profile-card-title {
+  margin: 0;
+  color: var(--spa-ink);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.profile-workspace .profile-card-description {
+  margin: 0;
+  color: var(--spa-muted);
+  font-size: .875rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+/* Ensure AccountField renders consistently inside AdminLayout and StaffLayout as well as CustomerAccountLayout */
+.profile-workspace .account-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: .375rem;
+  min-width: 0;
+}
+
+.profile-workspace .account-field-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: .375rem;
+  padding: .625rem .875rem;
+  border: 1px solid var(--spa-border);
+  border-radius: .5rem;
+  background: var(--spa-white);
+  min-width: 0;
+}
+
+.profile-workspace .account-field-shell:focus-within {
+  outline: .125rem solid var(--spa-green);
+  outline-offset: .125rem;
+}
+
+.profile-workspace .account-field-shell label,
+.profile-workspace .account-field-shell label .astryx-text {
+  color: var(--spa-muted);
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.profile-workspace .account-field-shell .account-mobile-only {
+  display: none;
+}
+
+.profile-workspace .account-field-shell input {
+  width: 100%;
+  min-width: 0;
+  min-height: 1.375rem;
+  border: 0;
+  padding: 0;
+  outline: 0;
+  color: var(--spa-ink);
+  background: transparent;
+  font: 400 .9375rem/1.35 'Inter', sans-serif;
+}
+
+.profile-workspace .account-field-shell input::placeholder {
+  color: var(--spa-muted);
+  opacity: .85;
+}
+
+.profile-workspace .account-field-shell.has-password input {
+  padding-right: 2.5rem;
+}
+
+.profile-workspace .account-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: .25rem;
+  transform: translateY(-50%);
+  width: 2.5rem;
+  min-height: 2.5rem;
+  padding: .5rem;
+  border: 0;
+  border-radius: .5rem;
+  color: var(--spa-green);
+  background: transparent;
+}
+
+.profile-workspace .account-password-toggle:hover {
+  background: var(--spa-sage);
+}
+
+.profile-workspace .account-field-shell.has-error {
+  border-color: var(--admin-error-color, #8e3028);
+}
+
+.profile-workspace .account-field-error {
+  margin: 0;
+  color: var(--admin-error-color, #8e3028);
+  font-size: .8125rem;
+  line-height: 1.45;
+}
+
+/* Read-only facts list & read-only blocks during editing */
+.profile-facts {
+  display: grid;
+  gap: .75rem;
+  margin: 0;
+}
+
+.profile-fact-row {
+  display: grid;
+  gap: .25rem;
+  padding: .75rem .875rem;
+  border: 1px solid var(--spa-border);
+  border-radius: .5rem;
+  background: color-mix(in srgb, var(--spa-sage) 20%, var(--spa-white));
+  min-width: 0;
+}
+
+.profile-fact-label {
+  color: var(--spa-muted);
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.profile-fact-value {
+  margin: 0;
+  color: var(--spa-ink);
+  font-size: .9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.profile-fact-muted {
+  color: var(--spa-muted);
+  font-weight: 400;
+}
+
+.profile-readonly-note {
+  margin: .125rem 0 0;
+  color: var(--spa-muted);
+  font-size: .75rem;
+  line-height: 1.4;
+}
+
+.profile-role-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: .25rem .625rem;
+  border: 1px solid color-mix(in srgb, var(--spa-green) 28%, var(--spa-border));
+  border-radius: 999rem;
+  background: var(--spa-sage);
+  color: var(--spa-green);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+/* Feedback banners */
+.profile-notice {
+  margin: 0;
+  padding: .75rem .9375rem;
+  border-radius: .5rem;
+  font-size: .84375rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.profile-notice-success {
+  border: 1px solid color-mix(in srgb, var(--spa-green) 32%, var(--spa-border));
+  background: var(--spa-sage);
+  color: var(--spa-green);
+  font-weight: 500;
+}
+
+.profile-notice-error {
+  border: 1px solid color-mix(in srgb, var(--admin-error-color, #8e3028) 32%, var(--spa-border));
+  background: color-mix(in srgb, #fdf2f0 78%, var(--spa-white));
+  color: var(--admin-error-color, #8e3028);
+}
+
+/* Action buttons */
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .625rem;
+}
+
+.profile-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4375rem;
+  min-height: 2.625rem;
+  padding: 0 1rem;
+  border: 1px solid var(--spa-border);
+  border-radius: .5rem;
+  background: var(--spa-white);
+  color: var(--spa-green);
+  font: 600 .875rem/1.2 'Inter', sans-serif;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.profile-btn-secondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--spa-green) 42%, var(--spa-border));
+  background: var(--spa-sage);
+}
+
+.profile-btn-secondary:disabled {
+  opacity: .6;
+  cursor: default;
+}
+
+.profile-btn-secondary:focus-visible {
+  outline: .125rem solid var(--spa-green);
+  outline-offset: .125rem;
+}
+
+.profile-workspace .profile-submit-btn {
+  min-height: 2.625rem;
+  padding-inline: 1.25rem;
+}
+
+@media (max-width: 42rem) {
+  .profile-card {
+    padding: 1.125rem 1rem;
+    border-radius: .75rem;
+  }
+
+  .profile-workspace .account-field-shell .account-desktop-only {
+    display: none;
+  }
+
+  .profile-workspace .account-field-shell .account-mobile-only {
+    display: block;
+  }
+
+  .profile-workspace .account-field-shell input {
+    min-height: 1.5rem;
+    font-size: 1rem;
+  }
+
+  .profile-card-header .profile-btn-secondary,
+  .profile-actions .profile-btn-secondary,
+  .profile-actions .profile-submit-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

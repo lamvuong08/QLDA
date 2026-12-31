@@ -29,6 +29,6 @@ test('order listing and detail remain customer-only login destinations and treat
   for (const path of [customerOrdersPath, detail]) {
     assert.equal(loginDestination(path, 'CUSTOMER'), path);
     assert.equal(loginDestination(path, 'STAFF'), '/nhan-vien');
-    assert.equal(loginDestination(path, 'ADMIN'), '/quan-tri/tai-khoan');
+    assert.equal(loginDestination(path, 'ADMIN'), '/quan-tri');
   }
 });

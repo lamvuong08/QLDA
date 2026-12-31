@@ -90,7 +90,7 @@ test('only STAFF can return to staff session and staff appointment paths after l
   for (const target of [listUrl, detailUrl, appointmentsUrl]) {
     assert.equal(loginDestination(target, 'STAFF'), target);
     assert.equal(loginDestination(target, 'CUSTOMER'), '/ho-so');
-    assert.equal(loginDestination(target, 'ADMIN'), '/quan-tri/tai-khoan');
+    assert.equal(loginDestination(target, 'ADMIN'), '/quan-tri');
   }
 });
 

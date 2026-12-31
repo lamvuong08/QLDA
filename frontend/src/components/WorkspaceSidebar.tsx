@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, UserRound, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { LogoutButton } from '../features/auth/LogoutButton';
 
@@ -13,10 +13,11 @@ type WorkspaceSidebarProps = {
   menuId: string;
   items: readonly WorkspaceNavItem[];
   activeItem: string;
+  profileLink?: { href: string; label: string; active?: boolean };
   onUnavailable: (feature: string) => void;
 };
 
-export function WorkspaceSidebar({ brandHref, roleLabel, menuLabel, navigationLabel, menuId, items, activeItem, onUnavailable }: WorkspaceSidebarProps) {
+export function WorkspaceSidebar({ brandHref, roleLabel, menuLabel, navigationLabel, menuId, items, activeItem, profileLink, onUnavailable }: WorkspaceSidebarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
 
@@ -45,6 +46,17 @@ export function WorkspaceSidebar({ brandHref, roleLabel, menuLabel, navigationLa
           })}
         </nav>
         <div className="admin-sidebar-footer">
+          {profileLink && (
+            <a
+              className="admin-profile-link"
+              href={profileLink.href}
+              aria-current={profileLink.active ? 'page' : undefined}
+              onClick={() => setMenuOpen(false)}
+            >
+              <UserRound size={18} aria-hidden="true" />
+              {profileLink.label}
+            </a>
+          )}
           <LogoutButton className="admin-logout" icon={<LogOut size={18} aria-hidden="true" />} />
         </div>
       </div>

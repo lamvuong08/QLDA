@@ -26,6 +26,6 @@ test('shows seven days and orders shifts within a day', () => {
 test('only STAFF returns to the page after login', () => {
   const path = '/nhan-vien/lich-lam-viec';
   assert.equal(loginDestination(path, 'STAFF'), path);
-  assert.equal(loginDestination(path, 'ADMIN'), '/quan-tri/tai-khoan');
+  assert.equal(loginDestination(path, 'ADMIN'), '/quan-tri');
   assert.equal(loginDestination(path, 'CUSTOMER'), '/ho-so');
 });

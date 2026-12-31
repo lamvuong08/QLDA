@@ -57,13 +57,13 @@ test('redirect allowlist rejects external URLs, encoded tricks and unauthorized 
  assert.equal(loginDestination('/dat-lich/xac-nhan?service=massage','CUSTOMER'),'/dat-lich/xac-nhan?service=massage');
  assert.equal(loginDestination('/lich-hen/99', 'CUSTOMER'), '/lich-hen/99');
  assert.equal(loginDestination('/lich-hen', 'STAFF'), '/nhan-vien');
- assert.equal(loginDestination('/quan-tri','ADMIN'),'/quan-tri');assert.equal(loginDestination('/nhan-vien','ADMIN'),'/quan-tri/tai-khoan');
+ assert.equal(loginDestination('/quan-tri','ADMIN'),'/quan-tri');assert.equal(loginDestination('/nhan-vien','ADMIN'),'/quan-tri');
 });
 test('login uses the default destination for each role when there is no allowed next route', () => {
-  assert.equal(loginDestination(null, 'ADMIN'), '/quan-tri/tai-khoan');
+  assert.equal(loginDestination(null, 'ADMIN'), '/quan-tri');
   assert.equal(loginDestination(null, 'STAFF'), '/nhan-vien');
   assert.equal(loginDestination(null, 'CUSTOMER'), '/ho-so');
-  assert.equal(loginDestination('https://elsewhere.test', 'ADMIN'), '/quan-tri/tai-khoan');
+  assert.equal(loginDestination('https://elsewhere.test', 'ADMIN'), '/quan-tri');
   assert.equal(loginDestination('/ho-so?tab=profile', 'ADMIN'), '/ho-so?tab=profile');
 });
 test('only admins can return to account management after login', () => {
