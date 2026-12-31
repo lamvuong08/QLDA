@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { canAccess, loginDestination } from '../src/features/auth/authorization.ts';
 import { adminChatbotPath } from '../src/features/admin-chatbot/routes.ts';
 import { createAdminChatbotDemo } from '../src/features/admin-chatbot/adminChatbotDemo.ts';
-import { defaultFaqFilters, defaultLogFilters, filterFaqs, filterInteractions, paginate, validateFaq } from '../src/features/admin-chatbot/adminChatbot.ts';
+import { defaultFaqFilters, defaultLogFilters, filterFaqs, filterInteractions, formatUsageMonth, paginate, validateFaq } from '../src/features/admin-chatbot/adminChatbot.ts';
 
 const now = () => Date.parse('2026-12-22T07:30:00Z');
 const createDemo = () => createAdminChatbotDemo(async () => {}, now);
@@ -77,4 +77,10 @@ test('demo failure preserves records and official switch state, and the next att
   assert.equal((await demo.load()).faqs.length, 8);
   assert.equal((await demo.setEnabled(false)).enabled, false);
   assert.equal((await demo.setEnabled(true)).enabled, true);
+});
+
+test('usage month formats YYYY-MM as MM/YYYY and leaves unexpected values unchanged', () => {
+  assert.equal(formatUsageMonth('2026-12'), '12/2026');
+  assert.equal(formatUsageMonth(' 2026-01 '), '01/2026');
+  assert.equal(formatUsageMonth('12/2026'), '12/2026');
 });

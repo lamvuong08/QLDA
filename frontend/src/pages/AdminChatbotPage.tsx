@@ -12,6 +12,7 @@ import { AdminLayout } from '../layouts/AdminLayout';
 import { useFeatureNotice } from '../hooks/useFeatureNotice';
 import { useAuth } from '../context/AuthContext';
 import { adminChatbotNavKey } from '../features/admin-chatbot/routes';
+import { formatUsageMonth } from '../features/admin-chatbot/adminChatbot';
 import type { FaqDraft, FaqEntry, Interaction } from '../features/admin-chatbot/adminChatbot';
 import { adminChatbotApi, adminChatbotErrorMessage } from '../features/admin-chatbot/adminChatbotService';
 import type { AssistantSnapshot } from '../features/admin-chatbot/adminChatbotService';
@@ -108,28 +109,56 @@ export default function AdminChatbotPage() {
   return <>
     <AdminLayout activeItem={adminChatbotNavKey} title="Trợ lý An Mộc"
       description="Quản lý nội dung tư vấn và theo dõi hoạt động của trợ lý." onUnavailable={notice.showUpcoming}
-      headerActions={<Stack direction="horizontal" className="assistant-status">
+      headerActions={<div className="assistant-status">
         {data && <Badge label={data.effectiveEnabled ? 'Đang hoạt động' : data.enabled ? 'Chưa sẵn sàng' : 'Tạm ngừng'}
           variant={data.effectiveEnabled ? 'success' : 'neutral'} />}
-        <Switch label="Bật hoặc tắt Trợ lý An Mộc" isLabelHidden value={data?.enabled ?? false}
-          isDisabled={!data || busy} isLoading={busy && dialog?.kind === 'status'} onChange={next => open({ kind: 'status', next })} />
-      </Stack>}>
+        <div className="assistant-status-control">
+          <span className="assistant-status-label">Trợ lý trên website</span>
+          <Switch label="Bật hoặc tắt Trợ lý An Mộc" isLabelHidden value={data?.enabled ?? false}
+            isDisabled={!data || busy} isLoading={busy && dialog?.kind === 'status'} onChange={next => open({ kind: 'status', next })} />
+        </div>
+      </div>}>
       {resource.status === 'loading' && <ChatbotTableLoading />}
       {resource.status === 'error' && <Stack className="admin-card assistant-loading" align="start" gap={3}>
         <Text as="p" className="assistant-error" role="alert">{resource.message}</Text>
         <Button className="admin-secondary-button" label="Thử lại" onClick={() => { setResource({ status: 'loading' }); setAttempt(value => value + 1); }} />
       </Stack>}
       {data && <>
-        <section className="admin-card assistant-usage" aria-label="Sử dụng chatbot trong tháng">
-          <Text as="p">Tháng {data.usage.month}</Text>
-          <Stack direction="horizontal" wrap="wrap" gap={4}>
-            <Text>Đã sử dụng: {money(data.usage.spentVnd)}</Text>
-            <Text>Đang giữ: {money(data.usage.reservedVnd)}</Text>
-            <Text>Lượt gọi: {data.usage.requests}</Text>
-            <Text>Hạn mức hiệu lực: {data.effectiveLimitVnd ? money(data.effectiveLimitVnd) : 'Không giới hạn'}</Text>
-          </Stack>
-          {data.usage.estimated > 0 && <Text as="p">Có {data.usage.estimated} lượt được quyết toán theo mức ước tính.</Text>}
-          {data.enabled && !data.effectiveEnabled && <Text as="p" role="status">Công tắc quản trị đang bật nhưng chatbot chưa sẵn sàng phục vụ.</Text>}
+        <section className="assistant-usage" aria-labelledby="assistant-usage-heading">
+          <h2 id="assistant-usage-heading" className="assistant-usage-title">
+            Sử dụng trong tháng {formatUsageMonth(data.usage.month)}
+          </h2>
+          <dl className="assistant-usage-grid">
+            <div className="assistant-usage-card">
+              <dt>Chi phí đã dùng</dt>
+              <dd className="assistant-usage-value">{money(data.usage.spentVnd)}</dd>
+            </div>
+            <div className="assistant-usage-card">
+              <dt>Lượt gọi AI</dt>
+              <dd className="assistant-usage-value">{data.usage.requests}</dd>
+            </div>
+            <div className="assistant-usage-card">
+              <dt>Chi phí tạm giữ</dt>
+              <dd className="assistant-usage-value">{money(data.usage.reservedVnd)}</dd>
+              <dd className="assistant-usage-sub">Cho lượt đang xử lý</dd>
+            </div>
+            <div className="assistant-usage-card">
+              <dt>Hạn mức tháng</dt>
+              <dd className={`assistant-usage-value${data.effectiveLimitVnd ? '' : ' assistant-usage-value-text'}`}>
+                {data.effectiveLimitVnd ? money(data.effectiveLimitVnd) : 'Không giới hạn'}
+              </dd>
+            </div>
+          </dl>
+          {data.usage.estimated > 0 && (
+            <Text as="p" className="assistant-usage-note">
+              Có {data.usage.estimated} lượt được tính chi phí theo mức ước tính.
+            </Text>
+          )}
+          {data.enabled && !data.effectiveEnabled && (
+            <Text as="p" className="assistant-usage-warning" role="status">
+              Công tắc đang bật nhưng trợ lý chưa sẵn sàng phục vụ.
+            </Text>
+          )}
         </section>
         <Stack className="assistant-tabs" ref={fallbackFocus} tabIndex={-1}>
           <TabList value={tab} onChange={setTab} role="tablist" hasDivider>

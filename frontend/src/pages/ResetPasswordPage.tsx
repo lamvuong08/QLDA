@@ -92,7 +92,7 @@ export function ResetPasswordPage() {
           <form className="account-form" aria-label="Đặt lại mật khẩu" onSubmit={submit} aria-busy={pending} noValidate>
             <Heading level={2} className="account-card-title account-desktop-only">Tạo mật khẩu mới</Heading>
             <Text as="p" className="account-card-description account-desktop-only">
-              Mật khẩu cần ít nhất 8 ký tự và tối đa 72 byte UTF-8
+              Mật khẩu cần ít nhất 8 ký tự.
             </Text>
             <AccountField
               disabled={pending}

@@ -10,7 +10,7 @@ import { serviceImage } from '../booking/serviceImage';
 export function ServiceCard({ service }: { service: BookingService }) {
   return (
     <article className="service-card catalog-service-card" aria-labelledby={`service-${service.id}`}>
-      <img className="service-image" src={serviceImage(service)} alt="" width="400" height="230" />
+      <img className="service-image" src={serviceImage(service)} alt="" width="400" height="230" loading="lazy" />
       <Stack className="catalog-card-heading">
         <Text className="catalog-card-category">{service.categoryLabel}</Text>
         <Heading level={2} id={`service-${service.id}`} className="service-title">{service.title}</Heading>

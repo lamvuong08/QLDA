@@ -1,15 +1,34 @@
-import { serviceImage } from '../booking/serviceImage';
+import { packageFallbackImage } from '../booking/serviceImage';
 import { apiBaseUrl } from '../../services/apiClient';
 import { resolvePackageImage } from './packagePresentation';
 import type { TreatmentPackage } from './packages.api';
 
-export function TreatmentPackageImage({ item, detail = false }: { item: TreatmentPackage; detail?: boolean }) {
-  const fallback = serviceImage({ imageUrl: null, categoryLabel: item.categoryName });
+export function TreatmentPackageImage({
+  item,
+  detail = false,
+  className,
+}: {
+  item: TreatmentPackage;
+  detail?: boolean;
+  className?: string;
+}) {
+  const fallback = packageFallbackImage({ id: item.id, categoryName: item.categoryName });
   const image = resolvePackageImage(item.image, window.location.origin, apiBaseUrl);
+  const baseClass = detail ? 'treatment-package-detail-image' : 'treatment-package-image';
 
-  return <img className={detail ? 'treatment-package-detail-image' : 'treatment-package-image'}
-    src={image ?? fallback} alt="" width={detail ? 634 : 400} height={detail ? 240 : 210}
-    loading={detail ? undefined : 'lazy'} onError={event => {
-      if (event.currentTarget.getAttribute('src') !== fallback) event.currentTarget.src = fallback;
-    }} />;
+  return (
+    <img
+      className={className ? `${baseClass} ${className}` : baseClass}
+      src={image ?? fallback}
+      alt=""
+      width={detail ? 634 : 400}
+      height={detail ? 240 : 210}
+      loading="lazy"
+      onError={event => {
+        if (event.currentTarget.getAttribute('src') !== fallback) {
+          event.currentTarget.src = fallback;
+        }
+      }}
+    />
+  );
 }

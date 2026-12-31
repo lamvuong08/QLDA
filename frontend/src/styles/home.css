@@ -76,7 +76,32 @@ section[id] { scroll-margin-top: 1.5rem; }
 .home-page .service-description { font-size: var(--spa-font-sm); color: var(--spa-muted); }
 .home-page .service-price { font-size: 1.1875rem; color: var(--spa-green); font-weight: 600; }
 .packages-section { display: flex; flex-direction: column; align-items: stretch; gap: var(--spa-gap); padding: 2rem 1.5rem; border-radius: 1.25rem; background: var(--spa-sage); }
-.package-card { display: flex; flex-direction: column; align-items: flex-start; gap: .75rem; padding: 1.75rem 1.5rem; background: var(--spa-white); border-radius: var(--spa-radius); }
+.package-card {
+  --package-card-pad-x: 1.5rem;
+  --package-card-pad-y: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: .75rem;
+  padding: 0 var(--package-card-pad-x) var(--package-card-pad-y);
+  overflow: hidden;
+  background: var(--spa-white);
+  border-radius: var(--spa-radius);
+}
+.home-page .package-grid { align-items: stretch; }
+.home-page .home-package-image {
+  width: calc(100% + 2 * var(--package-card-pad-x));
+  max-width: none;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin-inline: calc(-1 * var(--package-card-pad-x));
+  margin-bottom: .375rem;
+  border-radius: 0;
+  object-fit: cover;
+  flex: none;
+}
+.home-page .package-card > .package-price { margin-top: auto; padding-top: .25rem; }
 .home-page .package-title, .home-page .package-price { font-size: 1.5rem; font-weight: 600; }
 .home-page .package-price { color: var(--spa-green); }
 .padded-section { display: flex; flex-direction: column; gap: var(--spa-gap); padding-block: 2rem; }
@@ -131,7 +156,7 @@ section[id] { scroll-margin-top: 1.5rem; }
   .service-card { padding: 1rem; }
   .service-image { height: 11rem; }
   .home-page .service-title { font-size: var(--spa-font-lg); }
-  .package-card { padding: 1rem; }
+  .package-card { --package-card-pad-x: 1rem; --package-card-pad-y: 1.25rem; }
   .home-page .package-title, .home-page .package-price, .home-page .small-title { font-size: 1.25rem; }
 }
 @media (max-width: 42rem) {
@@ -159,7 +184,7 @@ section[id] { scroll-margin-top: 1.5rem; }
   .service-image { height: auto; aspect-ratio: 400 / 230; }
   .home-page .service-title { font-size: 1.3125rem; }
   .packages-section { padding: 1.5rem; }
-  .package-card { padding: 1.75rem 1.5rem; }
+  .package-card { --package-card-pad-x: 1.25rem; --package-card-pad-y: 1.5rem; }
   .home-page .package-title, .home-page .package-price { font-size: 1.5rem; }
   .padded-section { padding-block: 1rem; }
   .faq-card { padding: 1.125rem; }

@@ -82,7 +82,7 @@ export function BookingPage() {
 
   return <BookingLayout kind="select" title="Đặt lịch hẹn" mobileTitle="Đặt lịch hẹn" subtitle="Chọn thời gian dành riêng cho sự thư thái của bạn." currentStep={editingService ? 1 : 2}>
     <section className="booking-selected-service" aria-label="Dịch vụ đã chọn">
-      <img className="booking-service-thumbnail" src={serviceImage(service)} alt="" width="112" height="88" />
+      <img className="booking-service-thumbnail" src={serviceImage(service)} alt="" width="112" height="88" loading="lazy" />
       <Stack className="booking-service-copy">
         <Text className="booking-muted">Dịch vụ đã chọn</Text>
         <Heading level={2} className="booking-card-title">{service.title}</Heading>
