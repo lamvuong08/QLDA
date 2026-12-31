@@ -55,6 +55,8 @@ export function createApp({
   const users = createUserService(repository);
   const app = express();
   app.disable('x-powered-by');
+  // QLDA-58: behind Nginx on the same host, rate limits must count the visitor's IP, not 127.0.0.1.
+  app.set('trust proxy', 'loopback');
   if (logRequest) app.use(requestLogger(logRequest));
   app.use(helmet());
   if (config.nodeEnv !== 'production') app.use('/api/docs', createDocsRouter());
