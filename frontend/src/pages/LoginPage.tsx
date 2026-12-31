@@ -35,7 +35,7 @@ export function LoginPage() {
       setFailure(http === 401 ? 'Email hoặc mật khẩu không đúng, hoặc tài khoản không thể đăng nhập.' : http === 429 ? 'Bạn đã đăng nhập quá nhiều lần. Vui lòng chờ rồi thử lại.' : code === 'TIMEOUT' ? 'Chưa nhận được phản hồi kịp thời. Vui lòng thử lại.' : http === 403 ? 'Yêu cầu bảo vệ phiên không hợp lệ. Vui lòng thử lại.' : 'Chưa kết nối hoặc xác thực được với máy chủ. Vui lòng thử lại.');
     } finally { busy.current = false; setPending(false); setValues(previous => ({ ...previous, password: '' })); }
   }
-  function links(className: string) { return <nav className={`account-links ${className}`} aria-label="Hỗ trợ đăng nhập"><button type="button" onClick={() => notice.showUpcoming('Quên mật khẩu')}>Quên mật khẩu?</button><span aria-hidden="true">·</span><a href="/dang-ky"><span className="account-desktop-only">Tạo tài khoản</span><span className="account-mobile-only">Đăng ký</span></a></nav>; }
+  function links(className: string) { return <nav className={`account-links ${className}`} aria-label="Hỗ trợ đăng nhập"><a href="/quen-mat-khau">Quên mật khẩu?</a><span aria-hidden="true">·</span><a href="/dang-ky"><span className="account-desktop-only">Tạo tài khoản</span><span className="account-mobile-only">Đăng ký</span></a></nav>; }
   return <><AccountLayout kind="login" title="Đăng nhập" subtitle="Hệ thống tự điều hướng theo vai trò được cấp." mobileSubtitle="Đăng nhập theo vai trò được cấp." onUnavailable={notice.showUpcoming} onBook={notice.book}>
     <form className="account-form" aria-label="Đăng nhập" onSubmit={submit} aria-busy={pending} noValidate>
       <Heading level={2} className="account-card-title account-desktop-only">Chào mừng trở lại</Heading><Text as="p" className="account-card-description account-desktop-only">Đăng nhập bằng tài khoản đã đăng ký</Text>
@@ -47,6 +47,7 @@ export function LoginPage() {
       <Button isDisabled={pending || status === 'loading'} className="spa-button account-submit" label={pending ? 'Đang đăng nhập…' : 'Đăng nhập'} variant="primary" type="submit" />{links('account-mobile-only')}
     </form>{links('account-desktop-only')}
     {params.get('registered') === 'success' && <Text as="p" className="account-status" role="status">Đăng ký tài khoản thành công. Bạn có thể đăng nhập bằng tài khoản vừa tạo.</Text>}
+    {params.get('reset') === 'success' && <Text as="p" className="account-status" role="status">Đặt lại mật khẩu thành công. Vui lòng đăng nhập bằng mật khẩu mới.</Text>}
     {next && <Text as="p" className="account-status" role="status">Vui lòng đăng nhập để tiếp tục.</Text>}
   </AccountLayout><FeatureNotice dialogRef={notice.dialogRef} message={notice.message} /></>;
 }

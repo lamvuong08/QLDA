@@ -36,6 +36,20 @@ export async function getCurrentUser(request: ApiRequest = apiRequest) {
 export async function logoutAccount(request: ApiRequest = apiRequest) {
   await request('/auth/logout', { method: 'POST', body: {} });
 }
+export async function requestPasswordReset(email: string, request: ApiRequest = apiRequest) {
+  const result = await request<null>('/auth/forgot-password', {
+    method: 'POST',
+    body: { email: email.trim().toLowerCase() },
+  });
+  if (result.status !== 200 || result.body.data !== null) throw new ApiError(result.status, 'INVALID_RESPONSE');
+}
+export async function resetPassword(token: string, password: string, request: ApiRequest = apiRequest) {
+  const result = await request<null>('/auth/reset-password', {
+    method: 'POST',
+    body: { token, password },
+  });
+  if (result.status !== 200 || result.body.data !== null) throw new ApiError(result.status, 'INVALID_RESPONSE');
+}
 export async function getWorkspace(role: 'STAFF' | 'ADMIN', request: ApiRequest = apiRequest) {
   const user = parseAccountUser((await request<unknown>('/auth/workspaces/' + (role === 'STAFF' ? 'staff' : 'admin'))).body.data);
   if (user.role !== role) throw new ApiError(403, 'FORBIDDEN');
