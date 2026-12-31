@@ -60,3 +60,8 @@ const vietnamTime = new Intl.DateTimeFormat('vi-VN', {
   dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh', hourCycle: 'h23',
 });
 export const formatInteractionTime = (value: string) => vietnamTime.format(new Date(value));
+
+export function formatUsageMonth(month: string) {
+  const match = /^(\d{4})-(\d{2})$/.exec(month.trim());
+  return match ? `${match[2]}/${match[1]}` : month;
+}

@@ -14,7 +14,7 @@ export function BookingDetailCard({ service, selection, children }: {
   return <section className="booking-details-card" aria-labelledby="booking-details-title">
     <Heading level={2} id="booking-details-title" className="booking-details-title">Chi tiết lịch hẹn</Heading>
     <Stack className="booking-detail-service">
-      <img src={serviceImage(service)} alt="" width="88" height="80" />
+      <img src={serviceImage(service)} alt="" width="88" height="80" loading="lazy" />
       <Stack className="booking-service-copy">
         <Heading level={3} className="booking-service-name">{service.title}</Heading>
         <Text className="booking-muted">{service.duration} phút</Text>

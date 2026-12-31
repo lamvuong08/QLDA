@@ -14,7 +14,7 @@ export function BookingSummary({ service, selection, canContinue, onContinue }: 
     <Heading level={2} id="booking-summary-title" className="booking-card-title">Tóm tắt lịch hẹn</Heading>
     <Stack className="booking-summary-content">
       <Stack className="booking-summary-service">
-        <img src={serviceImage(service)} alt="" width="80" height="64" />
+        <img src={serviceImage(service)} alt="" width="80" height="64" loading="lazy" />
         <Stack className="booking-service-copy"><Text className="booking-service-name">{service.title}</Text><Text className="booking-muted">{service.duration} phút</Text></Stack>
       </Stack>
       <dl className="booking-summary-schedule" aria-live="polite">

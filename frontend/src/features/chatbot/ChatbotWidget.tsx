@@ -180,7 +180,7 @@ function Widget({ chat, contact }: { chat: NonNullable<ReturnType<typeof useChat
                   {message.sender === 'user' ? message.text : message.reply.text}</Text>
                 {message.sender === 'assistant' && <>
                   {message.reply.services?.map(service => <article key={service.id} className="spa-chat-service">
-                    <img src={serviceImage({ categoryLabel: service.categoryLabel, imageUrl: null })} alt="" width="56" height="56" loading="lazy" />
+                    <img src={serviceImage({ id: service.id, title: service.title, categoryLabel: service.categoryLabel, imageUrl: null })} alt="" width="56" height="56" loading="lazy" />
                     <Stack className="spa-chat-service-information">
                       <Text className="spa-chat-service-title">{service.title}</Text>
                       <Text>{service.price} · {service.duration} phút</Text>

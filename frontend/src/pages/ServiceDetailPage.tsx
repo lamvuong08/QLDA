@@ -49,7 +49,7 @@ export function ServiceDetailPage({ serviceId }: { serviceId?: string }) {
                 <nav className="catalog-breadcrumb" aria-label="Đường dẫn trang"><a href="/dich-vu"><Icon icon={ArrowLeft} size="sm" />Trở về danh sách dịch vụ</a></nav>
               </Stack>
               <Stack className="catalog-detail-grid">
-                <img className="catalog-detail-image" src={serviceImage(service)} alt="" width="699" height="490" />
+                <img className="catalog-detail-image" src={serviceImage(service)} alt="" width="699" height="490" loading="lazy" />
                 <Stack className="catalog-detail-card">
                   <Text as="p" className="catalog-detail-price">{service.price}</Text>
                   <Stack className="catalog-detail-meta" direction="horizontal" wrap="wrap" gap={3}>

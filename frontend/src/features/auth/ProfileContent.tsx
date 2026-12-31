@@ -323,7 +323,7 @@ export function ProfileContent({ user, onUserUpdated }: ProfileContentProps) {
         <div className="profile-card-heading">
           <Heading level={2} className="profile-card-title">Đổi mật khẩu</Heading>
           <Text as="p" className="profile-card-description">
-            Mật khẩu mới cần ít nhất 8 ký tự, tối đa 72 byte UTF-8 và khác mật khẩu hiện tại.
+            Mật khẩu mới cần ít nhất 8 ký tự và khác mật khẩu hiện tại.
           </Text>
         </div>
 

@@ -12,6 +12,7 @@ import { faqs, highlights, homeImages } from '../features/home/content';
 import { useServices } from '../features/catalog/useServices';
 import { serviceImage } from '../features/booking/serviceImage';
 import { PackageListStatus } from '../features/packages/PackageListStatus';
+import { TreatmentPackageImage } from '../features/packages/TreatmentPackageImage';
 import { packageDetailHref, packagePrice, packageUsageSummary } from '../features/packages/packagePresentation';
 import { publicPackagesApi } from '../features/packages/packages.api';
 import { usePackageResource } from '../features/packages/usePackageResource';
@@ -90,6 +91,7 @@ export function HomePage() {
             {packages.status === 'ready' && packages.data.items.length > 0 && <Stack className="three-columns package-grid">
               {packages.data.items.map(item => (
                 <article className="package-card" key={item.id}>
+                  <TreatmentPackageImage item={item} className="home-package-image" />
                   <Text as="p" className="eyebrow">{item.categoryName.toLocaleUpperCase('vi')}</Text>
                   <Heading level={3} className="package-title"><a href={packageDetailHref(item.id)}>{item.name}</a></Heading>
                   <Text as="p" className="body-copy">{packageUsageSummary(item)}</Text>

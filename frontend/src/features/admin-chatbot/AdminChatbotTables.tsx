@@ -74,7 +74,7 @@ export function FaqTab({ entries, onAdd, onEntry }: {
       <Button className="admin-create-button" label="Thêm câu hỏi" variant="primary" icon={<Icon icon={Plus} size="sm" />} onClick={onAdd} />
     </Stack>
     <section className="admin-card assistant-list" aria-label="Danh sách câu hỏi">
-      <Text as="p" className="admin-result-count assistant-result-count" role="status">{total} câu hỏi</Text>
+      <p className="admin-result-count assistant-result-count" role="status">{total} câu hỏi</p>
       {rows.length ? <table className="admin-table assistant-table assistant-faq-table" role="table" aria-label="Câu hỏi thường gặp">
         <ColumnHeadings labels={['STT', 'Câu hỏi', 'Danh mục', 'Trạng thái', 'Cập nhật gần nhất', 'Thao tác']} />
         <tbody role="rowgroup">{rows.map((entry, index) => <tr key={entry.id} role="row">
@@ -123,7 +123,7 @@ export function LogsTab({ entries, onSelect }: { entries: Interaction[]; onSelec
     </Stack>
     {invalidRange && <Text id="assistant-date-error" as="p" role="alert" className="assistant-error">Ngày kết thúc phải từ ngày bắt đầu trở đi.</Text>}
     <section className="admin-card assistant-list" aria-label="Danh sách tương tác">
-      <Text as="p" className="admin-result-count assistant-result-count" role="status">{total} lượt tương tác</Text>
+      <p className="admin-result-count assistant-result-count" role="status">{total} lượt tương tác</p>
       {rows.length ? <table className="admin-table assistant-table assistant-log-table" role="table" aria-label="Nhật ký tương tác">
         <ColumnHeadings labels={['Mã tương tác', 'Thời gian', 'Nội dung câu hỏi', 'Trạng thái', 'Thời gian phản hồi', 'Thao tác']} />
         <tbody role="rowgroup">{rows.map(entry => <tr key={entry.code} role="row" onClick={() => onSelect(entry)}>
