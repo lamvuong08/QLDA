@@ -1,55 +1,39 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Text } from '@astryxdesign/core/Text';
 import { CalendarDays, List } from 'lucide-react';
-import { addDays, weekStart } from '../features/admin-shifts/shifts';
 import type { AccountUser } from '../features/auth/auth.api';
-import { spaNow } from '../features/booking/model';
 import { AppointmentCalendar } from '../features/staff-appointments/AppointmentCalendar';
 import { AppointmentList } from '../features/staff-appointments/AppointmentList';
-import { filterAppointments, noFilters } from '../features/staff-appointments/model';
-import type { AppointmentFilters, StaffAppointment } from '../features/staff-appointments/model';
 import { AppointmentDetailDialog, LoadState } from '../features/staff-appointments/StaffAppointmentParts';
-import { useStaffAppointments } from '../features/staff-appointments/useStaffAppointments';
+import { useAppointmentWorkspace } from '../features/staff-appointments/useStaffAppointments';
 import { StaffLayout } from '../layouts/StaffLayout';
 import '../styles/staff-appointments.css';
 
-const maxSpanDays = 30; // the API accepts at most 31 days inclusive
-const spanDays = (from: string, to: string) => (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
-
 export default function StaffAppointmentsPage({ user }: { user: AccountUser }) {
-  const today = spaNow().date;
-  const [view, setView] = useState<'calendar' | 'list'>('calendar');
-  const [mode, setMode] = useState<'day' | 'week'>('day');
-  const [date, setDate] = useState(today);
-  const [range, setRange] = useState(() => ({ from: weekStart(today), to: addDays(weekStart(today), 13) }));
-  const [rangeError, setRangeError] = useState('');
-  const [filters, setFilters] = useState<AppointmentFilters>(noFilters);
-  const [selected, setSelected] = useState<StaffAppointment | null>(null);
   const fallback = useRef<HTMLElement | null>(null);
+  const {
+    today,
+    view,
+    setView,
+    mode,
+    setMode,
+    date,
+    setDate,
+    range,
+    rangeError,
+    changeRange,
+    preset,
+    filters,
+    setFilters,
+    selected,
+    setSelected,
+    state,
+    reload,
+    refresh,
+    scopedItems,
+    listItems,
+  } = useAppointmentWorkspace();
 
-  const from = view === 'calendar' ? weekStart(date) : range.from;
-  const to = view === 'calendar' ? addDays(weekStart(date), 6) : range.to;
-  const { state, reload, refresh } = useStaffAppointments(from, to);
-
-  // Keep selected summary synchronized when the list refreshes in place.
-  useEffect(() => {
-    if (state.status !== 'ready' || !selected) return;
-    const latest = state.items.find(entry => entry.id === selected.id);
-    if (latest && latest !== selected) setSelected(latest);
-  }, [state, selected]);
-
-  function changeRange(nextFrom: string, nextTo: string) {
-    if (nextTo < nextFrom) { setRangeError('Ngày kết thúc phải từ ngày bắt đầu trở đi.'); return; }
-    if (spanDays(nextFrom, nextTo) > maxSpanDays) { setRangeError('Chỉ xem được tối đa 31 ngày mỗi lần.'); return; }
-    setRangeError('');
-    setRange({ from: nextFrom, to: nextTo });
-  }
-  function preset(kind: 'today' | 'week') {
-    if (kind === 'today') changeRange(today, today);
-    else changeRange(weekStart(today), addDays(weekStart(today), 6));
-  }
-
-  const items = state.status === 'ready' ? state.items : [];
   return (
     <StaffLayout title="Lịch hẹn" staffName={user.ho_ten} activeItem="appointments">
       <div className="sa-page">
@@ -70,8 +54,8 @@ export default function StaffAppointmentsPage({ user }: { user: AccountUser }) {
 
         <LoadState loading={state.status === 'loading'} error={state.status === 'error' ? state.message : undefined} onRetry={reload}>
           {view === 'calendar'
-            ? <AppointmentCalendar items={items} mode={mode} date={date} today={today} onMode={setMode} onDate={setDate} onOpen={setSelected} />
-            : <AppointmentList items={filterAppointments(items, filters)} total={items.length} filters={filters} from={range.from} to={range.to} today={today}
+            ? <AppointmentCalendar items={scopedItems} mode={mode} date={date} today={today} onMode={setMode} onDate={setDate} onOpen={setSelected} />
+            : <AppointmentList items={listItems} total={scopedItems.length} filters={filters} from={range.from} to={range.to} today={today}
               onFilters={setFilters} onRange={changeRange} onPreset={preset} onOpen={setSelected} rangeError={rangeError} />}
         </LoadState>
         <AppointmentDetailDialog

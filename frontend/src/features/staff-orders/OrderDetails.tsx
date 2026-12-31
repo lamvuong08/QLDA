@@ -47,7 +47,32 @@ function OrderFacts({ order, contacts = false, showTreatmentMeta = true }: {
   );
 }
 
-export function OrderDetail({ order: original, readOnly = false }: { order: Order; readOnly?: boolean }) {
+const defaultPaymentHref = (orderId: number) => staffOrderPath(orderId, 'thanh-toan');
+const defaultSessionHref = (orderId: number) => staffSessionOrderPath(orderId);
+
+export function OrderDetail({
+  order: original,
+  readOnly = false,
+  hideHeading = false,
+  listHref = staffOrdersPath,
+  paymentHref = defaultPaymentHref,
+  sessionHref = defaultSessionHref,
+  appointmentsHref = null,
+  onClose,
+  onOrderUpdated,
+  onDialogOpenChange,
+}: {
+  order: Order;
+  readOnly?: boolean;
+  hideHeading?: boolean;
+  listHref?: string;
+  paymentHref?: ((orderId: number) => string) | null;
+  sessionHref?: ((orderId: number) => string) | null;
+  appointmentsHref?: string | null;
+  onClose?: () => void;
+  onOrderUpdated?: (order: Order) => void;
+  onDialogOpenChange?: (open: boolean) => void;
+}) {
   const { user, unauthorized } = useAuth();
   const cancelTriggerRef = useRef<HTMLButtonElement>(null);
   const saving = useRef(false);
@@ -71,10 +96,21 @@ export function OrderDetail({ order: original, readOnly = false }: { order: Orde
     setNeedsVerify(false);
   }, [original]);
 
+  useEffect(() => {
+    onDialogOpenChange?.(cancelOpen || pending);
+  }, [cancelOpen, pending, onDialogOpenChange]);
+
   const order = reloadedOrder ?? original;
   const showSessions = hasConfirmedPackage(order);
-  const canPay = !readOnly && (!user || user.role === 'STAFF') && canRecordPayment(order);
+  const canPay = !readOnly && paymentHref !== null && (!user || user.role === 'STAFF') && canRecordPayment(order);
   const canCancel = canCancelPackageOrder(order, { readOnly, role: user?.role });
+  const showSingleServiceCancelHint = Boolean(
+    appointmentsHref
+    && !readOnly
+    && order.status === 'PENDING'
+    && order.payment === null
+    && order.items.some(item => item.packageId === null),
+  );
 
   function openCancelDialog() {
     if (saving.current || pending) return;
@@ -98,6 +134,7 @@ export function OrderDetail({ order: original, readOnly = false }: { order: Orde
     try {
       const fresh = await ordersApi.detail(order.id);
       setReloadedOrder(fresh);
+      onOrderUpdated?.(fresh);
       return fresh;
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) unauthorized();
@@ -158,6 +195,7 @@ export function OrderDetail({ order: original, readOnly = false }: { order: Orde
       const cancelled = await ordersApi.cancel(order.id, trimmed);
       const fresh = await ordersApi.detail(order.id).catch(() => cancelled);
       setReloadedOrder(fresh);
+      onOrderUpdated?.(fresh);
       setCancelOpen(false);
       setReason('');
       setFeedback({ tone: 'success', message: 'Đã hủy đơn gói chờ thanh toán.' });
@@ -207,8 +245,8 @@ export function OrderDetail({ order: original, readOnly = false }: { order: Orde
 
   return (
     <>
-      <section className="staff-panel staff-detail" aria-label="Thông tin đơn hàng">
-        <Heading level={2}>Đơn {displayOrderCode(order)}</Heading>
+      <section className={onClose ? 'staff-detail staff-drawer-order-detail' : 'staff-panel staff-detail'} aria-label="Thông tin đơn hàng">
+        {!hideHeading && <Heading level={2}>Đơn {displayOrderCode(order)}</Heading>}
         {feedback && (
           <p
             className={feedback.tone === 'error' ? 'staff-session-alert' : 'staff-activation'}
@@ -219,9 +257,17 @@ export function OrderDetail({ order: original, readOnly = false }: { order: Orde
         )}
         <OrderFacts order={order} contacts showTreatmentMeta={!showSessions} />
         {showSessions && <OrderTreatmentProgressSection order={order} />}
+        {showSingleServiceCancelHint && (
+          <p className="staff-payment-note" role="note">
+            Đơn dịch vụ lẻ được hủy cùng lịch hẹn tại{' '}
+            <a href={appointmentsHref!} className="staff-inline-anchor">trang Lịch hẹn</a>.
+          </p>
+        )}
         <Stack direction="horizontal" className="staff-actions">
-          {canPay && <Button className="staff-primary" variant="primary" label="Xác nhận thu tiền" href={staffOrderPath(order.id, 'thanh-toan')} />}
-          {showSessions && !readOnly && <Button className="staff-primary" variant="primary" label="Buổi liệu trình" href={staffSessionOrderPath(order.id)} />}
+          {canPay && <Button className="staff-primary" variant="primary" label="Xác nhận thu tiền" href={paymentHref!(order.id)} />}
+          {showSessions && !readOnly && sessionHref !== null && (
+            <Button className="staff-primary" variant="primary" label="Buổi liệu trình" href={sessionHref(order.id)} />
+          )}
           {canCancel && (
             <Button
               ref={cancelTriggerRef}
@@ -231,7 +277,11 @@ export function OrderDetail({ order: original, readOnly = false }: { order: Orde
               onClick={openCancelDialog}
             />
           )}
-          {!readOnly && <Button className="staff-secondary" label="Về danh sách đơn hàng" href={staffOrdersPath} />}
+          {!readOnly && (
+            onClose
+              ? <Button className="staff-secondary" label="Đóng" isDisabled={pending} onClick={onClose} />
+              : <Button className="staff-secondary" label="Về danh sách đơn hàng" href={listHref} />
+          )}
         </Stack>
       </section>
 

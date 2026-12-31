@@ -11,8 +11,8 @@ export function canRecordPayment(order: OrderDetail) {
 }
 
 /**
- * Staff can cancel an order only when:
- * - not in read-only / Admin view
+ * Counter roles (STAFF and ADMIN) can cancel an order only when:
+ * - not in read-only mode
  * - order is PENDING with no recorded payment
  * - every line item is a treatment package (`packageId !== null`)
  * - every line item has 0 used sessions and 0 booked sessions
@@ -22,7 +22,7 @@ export function canCancelPackageOrder(
   options: { readOnly?: boolean; role?: string } = {},
 ) {
   if (options.readOnly) return false;
-  if (options.role !== undefined && options.role !== 'STAFF') return false;
+  if (options.role !== undefined && options.role !== 'STAFF' && options.role !== 'ADMIN') return false;
   if (order.status !== 'PENDING' || order.payment !== null || order.items.length === 0) return false;
   return order.items.every(item =>
     item.packageId !== null

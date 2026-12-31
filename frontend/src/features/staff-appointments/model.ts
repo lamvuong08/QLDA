@@ -1,5 +1,6 @@
 import { appointmentStatuses } from '../admin-shifts/appointments.ts';
 import type { AppointmentStatus, ListedShift } from '../admin-shifts/appointments.ts';
+import type { StaffOption } from '../admin-shifts/shifts.ts';
 import type { StaffAppointmentRecord } from './staffAppointments.api.ts';
 
 /** One appointment assigned to the signed-in staff member, enriched with shift hours when matched. */
@@ -31,15 +32,19 @@ export function sortByTime<T extends Pick<StaffAppointment, 'id' | 'date' | 'sta
   return [...items].sort((a, b) => a.date.localeCompare(b.date) || a.starts.localeCompare(b.starts) || a.ends.localeCompare(b.ends) || a.id - b.id);
 }
 
-/** Attaches matching active shift hours without ever dropping or hiding unmatched appointments. */
+/** Attaches matching active shift hours for the assigned staff member without ever dropping unmatched appointments. */
 export function attachShiftHours(
   appointments: readonly StaffAppointmentRecord[],
   shifts: readonly ListedShift[] = [],
 ): StaffAppointment[] {
   const activeShifts = shifts.filter(shift => shift.active !== false);
   const enriched = appointments.map(item => {
-    const byId = activeShifts.find(shift => shift.date === item.date && shift.appointments?.some(entry => entry.id === item.id));
-    const covering = byId ?? activeShifts.find(shift => shift.date === item.date && shift.starts <= item.starts && item.ends <= shift.ends);
+    const byId = activeShifts.find(
+      shift => shift.staffId === item.staffId && shift.date === item.date && shift.appointments?.some(entry => entry.id === item.id),
+    );
+    const covering = byId ?? activeShifts.find(
+      shift => shift.staffId === item.staffId && shift.date === item.date && shift.starts <= item.starts && item.ends <= shift.ends,
+    );
     return {
       ...item,
       shiftStarts: covering ? covering.starts : null,
@@ -47,6 +52,33 @@ export function attachShiftHours(
     };
   });
   return sortByTime(enriched);
+}
+
+/** Merges active staff from /admin/shifts with staff present in appointments, deduplicated by ID and sorted by name. */
+export function collectStaffOptions(
+  appointments: readonly Pick<StaffAppointmentRecord, 'staffId' | 'staffName'>[],
+  shiftStaff: readonly StaffOption[] = [],
+): StaffOption[] {
+  const byId = new Map<number, string>();
+  for (const member of shiftStaff) {
+    const name = member.name.trim();
+    if (name) byId.set(member.id, name);
+  }
+  for (const item of appointments) {
+    const name = item.staffName.trim();
+    if (!byId.has(item.staffId) && name) byId.set(item.staffId, name);
+  }
+  return [...byId.entries()]
+    .map(([id, name]) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'vi') || a.id - b.id);
+}
+
+/** Filters appointments by assigned staffId on the frontend (0 = all staff). */
+export function filterByStaff<T extends Pick<StaffAppointmentRecord, 'staffId'>>(
+  items: readonly T[],
+  staffId: number,
+): T[] {
+  return staffId > 0 ? items.filter(item => item.staffId === staffId) : [...items];
 }
 
 export function shiftHoursLabel(item: Pick<StaffAppointment, 'shiftStarts' | 'shiftEnds'>): string {

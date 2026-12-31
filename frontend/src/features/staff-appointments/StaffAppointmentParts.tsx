@@ -142,9 +142,24 @@ const transitionSuccessLabels: Record<StaffTransitionStatus, string> = {
   CANCELLED: 'Đã hủy lịch hẹn.',
 };
 
-export function AppointmentDetailDialog({ item, staffName, fallbackFocus, onClose, onUpdated }: {
+const defaultOrderHref = (orderId: number) => staffOrderPath(orderId);
+const defaultPaymentHref = (orderId: number) => staffOrderPath(orderId, 'thanh-toan');
+
+export function AppointmentDetailDialog({
+  item,
+  staffName = '',
+  isAdmin = false,
+  orderHref = defaultOrderHref,
+  paymentHref = defaultPaymentHref,
+  fallbackFocus,
+  onClose,
+  onUpdated,
+}: {
   item: StaffAppointment | null;
-  staffName: string;
+  staffName?: string;
+  isAdmin?: boolean;
+  orderHref?: (orderId: number) => string;
+  paymentHref?: ((orderId: number) => string) | null;
   fallbackFocus: RefObject<HTMLElement | null>;
   onClose: () => void;
   onUpdated: () => Promise<void> | void;
@@ -174,11 +189,11 @@ export function AppointmentDetailDialog({ item, staffName, fallbackFocus, onClos
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 401) unauthorized();
       if (!silent) {
-        setDetailState({ status: 'error', message: staffAppointmentErrorMessage(cause) });
+        setDetailState({ status: 'error', message: staffAppointmentErrorMessage(cause, { isAdmin }) });
       }
       return null;
     }
-  }, [unauthorized]);
+  }, [isAdmin, unauthorized]);
 
   useEffect(() => {
     setFeedback(null);
@@ -200,10 +215,10 @@ export function AppointmentDetailDialog({ item, staffName, fallbackFocus, onClos
     }).catch(cause => {
       if (controller.signal.aborted) return;
       if (cause instanceof ApiError && cause.status === 401) unauthorized();
-      setDetailState({ status: 'error', message: staffAppointmentErrorMessage(cause) });
+      setDetailState({ status: 'error', message: staffAppointmentErrorMessage(cause, { isAdmin }) });
     });
     return () => controller.abort();
-  }, [activeVisitId, unauthorized]);
+  }, [activeVisitId, isAdmin, unauthorized]);
 
   // Re-evaluate UTC+7 time boundaries while the drawer remains open.
   useEffect(() => {
@@ -311,7 +326,7 @@ export function AppointmentDetailDialog({ item, staffName, fallbackFocus, onClos
         return;
       }
       if (cause instanceof ApiError && cause.status === 409) {
-        const msg = staffAppointmentErrorMessage(cause);
+        const msg = staffAppointmentErrorMessage(cause, { isAdmin });
         const [fresh] = await Promise.all([
           loadDetail(visit.id, true),
           Promise.resolve(onUpdated()).then(() => null, () => null),
@@ -354,7 +369,7 @@ export function AppointmentDetailDialog({ item, staffName, fallbackFocus, onClos
         return;
       }
 
-      const msg = staffAppointmentErrorMessage(cause);
+      const msg = staffAppointmentErrorMessage(cause, { isAdmin });
       if (fromDialog) setDialogError(msg);
       else setFeedback({ tone: 'error', message: msg });
     } finally {
@@ -452,7 +467,7 @@ export function AppointmentDetailDialog({ item, staffName, fallbackFocus, onClos
               <div>
                 <dt><ReceiptText size={15} aria-hidden="true" />Đơn hàng</dt>
                 <dd className="sa-order-fact">
-                  <a href={staffOrderPath(visit.orderId)} className="sa-inline-link">{displayedOrder}</a>
+                  <a href={orderHref(visit.orderId)} className="sa-inline-link">{displayedOrder}</a>
                   <small className="sa-muted">
                     {visit.packageId !== null
                       ? `Gói liệu trình${detail ? ` (${detail.totalSessions} buổi)` : ''}`
@@ -478,7 +493,7 @@ export function AppointmentDetailDialog({ item, staffName, fallbackFocus, onClos
               </div>
               <div>
                 <dt><UserRound size={15} aria-hidden="true" />Nhân viên phụ trách</dt>
-                <dd>{visit.staffName || staffName}</dd>
+                <dd>{visit.staffName || staffName || '—'}</dd>
               </div>
               <div>
                 <dt><Clock size={15} aria-hidden="true" />Ca làm việc</dt>
@@ -527,15 +542,24 @@ export function AppointmentDetailDialog({ item, staffName, fallbackFocus, onClos
                 )}
 
                 {actions.needsPaymentToStart && (
-                  <div className="sa-drawer-payment-callout" role="status">
-                    <p>Đơn hàng chưa thanh toán nên chưa thể bắt đầu dịch vụ.</p>
-                    <a
-                      href={visit.orderStatus === 'PENDING' ? staffOrderPath(visit.orderId, 'thanh-toan') : staffOrderPath(visit.orderId)}
-                      className="sa-inline-link"
-                    >
-                      Đến trang thu tiền đơn {displayedOrder}
-                    </a>
-                  </div>
+                  paymentHref ? (
+                    <div className="sa-drawer-payment-callout" role="status">
+                      <p>Đơn hàng chưa thanh toán nên chưa thể bắt đầu dịch vụ.</p>
+                      <a
+                        href={visit.orderStatus === 'PENDING' ? paymentHref(visit.orderId) : orderHref(visit.orderId)}
+                        className="sa-inline-link"
+                      >
+                        Đến trang thu tiền đơn {displayedOrder}
+                      </a>
+                    </div>
+                  ) : (
+                    <div className="sa-drawer-payment-callout" role="status">
+                      <p>Nhân viên cần thu tiền tại quầy trước khi bắt đầu dịch vụ.</p>
+                      <a href={orderHref(visit.orderId)} className="sa-inline-link">
+                        Xem đơn {displayedOrder}
+                      </a>
+                    </div>
+                  )
                 )}
 
                 {actions.waitingForStartWindow && (
