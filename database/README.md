@@ -7,7 +7,7 @@ QLDA-27 cung cấp [schema V3](schema/01_web_spa_v3_erd.sql) và [ERD](../docs/0
 | `schema/01_web_spa_v3_erd.sql` | Cấu trúc gốc gồm 14 bảng nghiệp vụ |
 | `migrations/v3-structure.json` | Kết quả SHOW CREATE TABLE từ schema sạch, dùng để đối chiếu cột, PK, FK, UNIQUE, CHECK, ENUM, engine và collation |
 | Bảng `schema_migrations` | Phiên bản, SHA-256 của SQL baseline và thời điểm áp dụng |
-| `seeds/02_service_catalog_seed.sql` | Dữ liệu mẫu DEMO29 gồm 3 danh mục, 9 dịch vụ, 6 gói |
+| `seeds/02_service_catalog_seed.sql` | Dữ liệu mẫu gồm 3 danh mục, 9 dịch vụ, 6 gói |
 
 Mỗi schema có 14 bảng nghiệp vụ và 3 bảng hệ thống: `schema_migrations`, `chatbot_settings`, `chatbot_usage`. Trước đây 3 bảng này nằm ở schema `<schema>_meta`. `db:migrate` tự chép dữ liệu cũ sang schema chính, không sửa hay xóa schema cũ.
 
@@ -92,7 +92,7 @@ npm.cmd run db:status -- --test
 npm.cmd run start:test
 ```
 
-Seed dùng catalog DEMO29, thêm hai khách, hai STAFF và một ADMIN trong schema test. Mật khẩu dùng giá trị trong `.env.test`. Trên schema mới, kết quả `scenarios` theo giờ Việt Nam gồm ngày mai có **1 STAFF**, ngày kế tiếp có **2 STAFF** (ca 09:00–12:00) và ngày thứ ba **không có ca**. Xem `active_staff` để biết số STAFF thực tế nếu đã có dữ liệu. Chạy lại trong cùng ngày giữ nguyên tài khoản, mật khẩu và mọi ca đã có. Các ngày mẫu dịch theo ngày chạy lệnh. Seed chuẩn bị ca, không tạo trước lịch hoặc bản ghi nhắc.
+Seed dùng catalog mẫu, thêm hai khách, hai STAFF và một ADMIN trong schema test. Mật khẩu dùng giá trị trong `.env.test`. Trên schema mới, kết quả `scenarios` theo giờ Việt Nam gồm ngày mai có **1 STAFF**, ngày kế tiếp có **2 STAFF** (ca 09:00–12:00) và ngày thứ ba **không có ca**. Xem `active_staff` để biết số STAFF thực tế nếu đã có dữ liệu. Chạy lại trong cùng ngày giữ nguyên tài khoản, mật khẩu và mọi ca đã có. Các ngày mẫu dịch theo ngày chạy lệnh. Seed chuẩn bị ca, không tạo trước lịch hoặc bản ghi nhắc.
 
 Dùng `booking_service_id`, ngày trong `scenarios` và hai email khách trong kết quả. Với collection Appointment API, đặt `base_url=http://localhost:5001`, `booking_customer_email` và `fixture_password` theo tài khoản mẫu. Kiểm tra GET giờ trống cho cả ba ngày. Trên ngày có một STAFF, nếu hai khách cùng đặt một giờ còn trống thì một yêu cầu trả `201` và yêu cầu kia trả `409 SLOT_UNAVAILABLE`. Sau khi hủy hợp lệ, giờ có thể xuất hiện lại. Ngày có hai STAFF cho phép hai khách đặt cùng giờ nếu cả hai nhân viên còn khả dụng.
 
@@ -133,7 +133,7 @@ npm.cmd run setup:local
 npm.cmd run dev
 ```
 
-`setup:local` kiểm tra hoặc tạo baseline V3, thêm catalog DEMO29, hai CUSTOMER mẫu (`custom@gmail.com`, `custom2@gmail.com`), một STAFF, một ADMIN và ca STAFF 09:00–12:00 ngày mai theo giờ Việt Nam. Lệnh chỉ chạy trên MySQL development trực tiếp trên máy cá nhân. Chạy lại trong cùng ngày giữ mật khẩu, vai trò, giá và ca làm đã có. Nếu tài khoản mẫu đã có, mật khẩu hiện tại tiếp tục được dùng. Mỗi lần chạy vào ngày khác chuẩn bị ca cho ngày mai của ngày đó.
+`setup:local` kiểm tra hoặc tạo baseline V3, thêm catalog mẫu, hai CUSTOMER mẫu (`custom@gmail.com`, `custom2@gmail.com`), một STAFF, một ADMIN và ca STAFF 09:00–12:00 ngày mai theo giờ Việt Nam. Lệnh chỉ chạy trên MySQL development trực tiếp trên máy cá nhân. Chạy lại trong cùng ngày giữ mật khẩu, vai trò, giá và ca làm đã có. Nếu tài khoản mẫu đã có, mật khẩu hiện tại tiếp tục được dùng. Mỗi lần chạy vào ngày khác chuẩn bị ca cho ngày mai của ngày đó.
 
 Kết quả in `booking_date`, `booking_service_id`, `customer_email` và `second_customer_email` để nhóm nhập vào Postman. Khi thử hai khách tranh chỗ, dùng `race_email_b=custom2@gmail.com` và `race_password_b` bằng mật khẩu mẫu local. Dùng `base_url=http://localhost:5000`, `booking_customer_email=custom@gmail.com` và đặt `fixture_password` theo mật khẩu tài khoản CUSTOMER local. Giữ các biến này trong environment local riêng. Nếu chạy collection trên schema này, các lượt đặt/hủy sẽ lưu lịch sử trong `web_spa_v3` local. Dùng schema test riêng ở phần trên khi cần tách dữ liệu nghiệm thu khỏi dữ liệu dev.
 
@@ -179,7 +179,7 @@ Kết quả in `booking_date`, `booking_service_id`, `customer_email` và `secon
 
    Chế độ này chỉ nhận `NODE_ENV=development`, `DB_NAME=web_spa_v3` và địa chỉ MySQL loopback. MySQL phải chạy trực tiếp trên cùng máy và báo hostname trùng với máy đang chạy lệnh. Seed yêu cầu `MAIL_MODE=disabled`. Không bật cờ trên staging hoặc production. Có thể đặt lại `ALLOW_LOCAL_ACCOUNT_SEED=false` sau khi tạo tài khoản.
 
-   Lệnh chỉ thêm tài khoản còn thiếu, băm mật khẩu bằng bcrypt và giữ nguyên mọi bản ghi trùng email. Nếu tài khoản mẫu đã có, dùng mật khẩu và vai trò hiện tại của tài khoản đó. Catalog DEMO29 vẫn dùng quy trình schema test ở trên.
+   Lệnh chỉ thêm tài khoản còn thiếu, băm mật khẩu bằng bcrypt và giữ nguyên mọi bản ghi trùng email. Nếu tài khoản mẫu đã có, dùng mật khẩu và vai trò hiện tại của tài khoản đó. Catalog mẫu vẫn dùng quy trình schema test ở trên.
 
 4. Mở terminal thứ hai tại thư mục gốc của repo.
 

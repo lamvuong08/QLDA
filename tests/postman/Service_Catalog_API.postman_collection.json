@@ -2,7 +2,7 @@
   "info": {
     "name": "QLDA-29 Service Catalog API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Run groups01–09 after DEMO29 seed; group10 requires hidden fixture IDs separately. No authentication, no writes."
+    "description": "Run groups01–09 after the sample catalog seed; group10 requires hidden fixture IDs separately. No authentication, no writes."
   },
   "auth": {
     "type": "noauth"
@@ -15,11 +15,11 @@
           "name": "Get Categories",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/categories?search=DEMO29",
+            "url": "{{base_url}}/api/categories?search=Massage",
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -46,7 +46,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -72,11 +72,11 @@
           "name": "Get Services",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/services?search=DEMO29",
+            "url": "{{base_url}}/api/services?search=Massage",
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -103,7 +103,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -129,11 +129,11 @@
           "name": "Vietnamese search",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/services?search=DEMO29%20cham%20soc",
+            "url": "{{base_url}}/api/services?search=cham%20soc",
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -159,7 +159,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -185,11 +185,11 @@
           "name": "Price duration category intersection",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/services?search=DEMO29&category_id={{category_id}}&min_price=200000&max_price=700000&min_duration=30&max_duration=90",
+            "url": "{{base_url}}/api/services?search=Massage&category_id={{category_id}}&min_price=200000&max_price=700000&min_duration=30&max_duration=90",
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -216,11 +216,11 @@
           "name": "Price ASC page1",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/services?search=DEMO29&sort_by=price&sort_order=asc&page=1&limit=2",
+            "url": "{{base_url}}/api/services?search=Massage&sort_by=price&sort_order=asc&page=1&limit=2",
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -242,11 +242,11 @@
           "name": "Page2",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/services?search=DEMO29&sort_by=price&sort_order=asc&page=2&limit=2",
+            "url": "{{base_url}}/api/services?search=Massage&sort_by=price&sort_order=asc&page=2&limit=2",
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -273,11 +273,11 @@
           "name": "Get Packages",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/packages?search=DEMO29",
+            "url": "{{base_url}}/api/packages?search=Massage",
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -304,7 +304,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -330,11 +330,11 @@
           "name": "Package sessions and total price",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/packages?search=DEMO29&min_sessions=3&max_sessions=8&min_price=500000&max_price=2000000&sort_by=sessions&sort_order=asc",
+            "url": "{{base_url}}/api/packages?search=Massage&min_sessions=3&max_sessions=8&min_price=500000&max_price=2000000&sort_by=sessions&sort_order=asc",
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -365,7 +365,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 400. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 400. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -390,7 +390,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 400. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 400. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -415,7 +415,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 400. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 400. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -440,7 +440,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 400. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 400. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -465,7 +465,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 400. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 400. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -490,7 +490,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 400. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 400. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -515,7 +515,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 400. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 400. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -545,7 +545,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 200. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 200. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -570,7 +570,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 400. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 400. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -594,7 +594,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 404. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 404. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -624,7 +624,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 404. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 404. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -648,7 +648,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 404. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 404. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {
@@ -672,7 +672,7 @@
             "auth": {
               "type": "noauth"
             },
-            "description": "Expected 404. No JWT. Demo searches require DEMO29 seed."
+            "description": "Expected 404. No JWT. Searches require the sample catalog seed."
           },
           "event": [
             {

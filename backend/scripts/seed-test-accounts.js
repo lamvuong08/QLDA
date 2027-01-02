@@ -31,7 +31,7 @@ export async function seedTestAccounts(connection, password, { reset = false, sk
   const emails = [];
   for (const { role, email } of entries) {
     const phone = '0901234567';
-    const values = [email, hash, 'QLDA28 fixture ' + role, phone, role];
+    const values = [email, hash, role, phone, role];
     const suffix = reset
       ? ' ON DUPLICATE KEY UPDATE password_hash = ?, sdt = ?, role = ?, trang_thai = 1, reset_token_hash = NULL, reset_token_expires_at = NULL'
       : ' ON DUPLICATE KEY UPDATE user_id = user_id';

@@ -22,14 +22,14 @@ Không tạo lại Database hoặc chạy schema cũ. Không cần xóa dữ li�
 
 ## 3. Seed demo khi cần
 
-Seed là dữ liệu mẫu; schema là cấu trúc bảng. Nếu dữ liệu thật đã đủ cho thao tác tay, không cần nhập seed. Collection tự động nhóm01–09 cần dữ liệu DEMO29 để kiểm tra kết quả dương không rỗng.
+Seed là dữ liệu mẫu; schema là cấu trúc bảng. Nếu dữ liệu thật đã đủ cho thao tác tay, không cần nhập seed. Collection tự động nhóm01–09 cần dữ liệu catalog mẫu để kiểm tra kết quả dương không rỗng.
 Trong Workbench chọn File → Open SQL Script → `database/seeds/02_service_catalog_seed.sql`, kiểm tra USE web_spa_v3, nhấn tia sét chạy toàn bộ một lần, xem Action Output không có lỗi, Refresh Schemas.
-Seed thêm 3 danh mục/9 dịch vụ/6 gói DEMO29, giá minh họa. Không UPDATE/DELETE, chạy lại tuần tự không tạo trùng các tên chưa bị sửa. Không chạy hai lần import đồng thời.
+Seed thêm 3 danh mục/9 dịch vụ/6 gói mẫu, giá minh họa. Không UPDATE/DELETE, chạy lại tuần tự không tạo trùng các tên chưa bị sửa. Không chạy hai lần import đồng thời.
 
 ```sql
-SELECT danhmuc_id,ten_danh_muc,trang_thai FROM web_spa_v3.danhmuc WHERE ten_danh_muc LIKE 'DEMO29%';
-SELECT dichvu_id,ten_dich_vu,don_gia,thoi_luong FROM web_spa_v3.dichvu WHERE ten_dich_vu LIKE 'DEMO29%';
-SELECT goi_id,ten_goi,so_buoi,don_gia,thoi_han_ngay FROM web_spa_v3.goilieutrinh WHERE ten_goi LIKE 'DEMO29%';
+SELECT danhmuc_id,ten_danh_muc,trang_thai FROM web_spa_v3.danhmuc;
+SELECT dichvu_id,ten_dich_vu,don_gia,thoi_luong FROM web_spa_v3.dichvu;
+SELECT goi_id,ten_goi,so_buoi,don_gia,thoi_han_ngay FROM web_spa_v3.goilieutrinh;
 ```
 
 ## 4. Chạy Backend
@@ -55,14 +55,14 @@ Collection/request catalog là No Auth, không kế thừa token Account. Ai ch�
 
 ## 6. Categories
 
-Mở nhóm01 → Get Categories → GET `{{base_url}}/api/categories?search=DEMO29` → Send. Mong đợi200, data array có 3 danh mục demo. Test Results kiểm tra envelope/pagination và nonempty. Script lưu category_id từ hàng đầu.
+Mở nhóm01 → Get Categories → GET `{{base_url}}/api/categories?search=Massage` → Send. Mong đợi200, data array có danh mục Massage. Test Results kiểm tra envelope/pagination và nonempty. Script lưu category_id từ hàng đầu.
 Mở Category detail → Send, kiểm tra ID và tên khớp. Không hardcode ID1 vì Database của bạn có thể đã có dữ liệu trước.
 
 ## 7. Services
 
 Nhóm02 → Get Services → Send, kiểm tra tên, giá dạng chuỗi DECIMAL, thời lượng phút/buổi và tên danh mục. Script lưu service_id.
 pagination.page là trang hiện tại; limit là kích thước tối đa; total là tổng kết quả khớp mọi bộ lọc; total_pages là số trang, không phải số bản ghi đang trả.
-Đối chiếu SELECT dichvu_id,ten_dich_vu,don_gia,thoi_luong trong Workbench. Nếu không có DEMO29 thì nonempty assertion FAIL đúng mục đích: nhập seed hoặc dùng request riêng để kiểm tra dữ liệu thật.
+Đối chiếu SELECT dichvu_id,ten_dich_vu,don_gia,thoi_luong trong Workbench. Nếu không có dữ liệu mẫu thì nonempty assertion FAIL đúng mục đích: nhập seed hoặc dùng request riêng để kiểm tra dữ liệu thật.
 
 ## 8. Search và filter bằng Params
 
@@ -122,7 +122,7 @@ npm.cmd run test:catalog:integration
 npm.cmd run test:integration
 ```
 
-Setup tạo cấu trúc V3 ở test schema bằng bản sao đổi CREATE/USE, không sửa SQL nguồn. Catalog test nhập seed demo hai lần để kiểm tra không nhân bản, giữ các DEMO29 để có thể dùng Newman; hidden fixture được xóa theo đúng ID trong DB test. Auth test vẫn dọn namespace riêng và đóng pool/SMTP.
+Setup tạo cấu trúc V3 ở test schema bằng bản sao đổi CREATE/USE, không sửa SQL nguồn. Catalog test nhập seed demo hai lần để kiểm tra không nhân bản, giữ các hàng mẫu để có thể dùng Newman; hidden fixture được xóa theo đúng ID trong DB test. Auth test vẫn dọn namespace riêng và đóng pool/SMTP.
 Lượt kiểm thử lại tại repo này dùng MySQL Server local hiện có với schema test riêng web_spa_test_qlda29_current20261211. Không đổi dữ liệu web_spa_v3. Bạn cấu hình DB test riêng trong .env.test của mình, không cần khởi tạo lại Database phát triển.
 
 ## 16. Coverage và hồi quy

@@ -229,7 +229,7 @@ npm.cmd run test:integration
 npm.cmd run test:coverage
 ```
 
-Setup dùng schema V3 nguyên bản, đổi tên database test, không DROP. Suite tạo fixture email ngẫu nhiên, dọn đúng row của suite và đóng pool. Test catalog giữ seed DEMO29 trong DB test, dọn các tài nguyên hidden tạo riêng. Account suite dùng SMTP loopback của test; không gửi mail ra ngoài. Không cần chạy `fixtures:test` cho suite này. `test:coverage` đã gồm unit + HTTP + integration, không cộng lại thành số test độc lập mới.
+Setup dùng schema V3 nguyên bản, đổi tên database test, không DROP. Suite tạo fixture email ngẫu nhiên, dọn đúng row của suite và đóng pool. Test catalog giữ seed catalog mẫu trong DB test, dọn các tài nguyên hidden tạo riêng. Account suite dùng SMTP loopback của test; không gửi mail ra ngoài. Không cần chạy `fixtures:test` cho suite này. `test:coverage` đã gồm unit + HTTP + integration, không cộng lại thành số test độc lập mới.
 
 QLDA-29 có trên nền đang dùng nên catalog regression đã chạy. Không cần merge thêm nhánh nào để chạy test.
 

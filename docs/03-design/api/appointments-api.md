@@ -53,7 +53,7 @@ Nếu chỉ cần demo trên MySQL cá nhân, dùng [setup local](../../../datab
    WHERE u.email = 'qlda28-fixture-staff@example.test'
      AND NOT EXISTS (SELECT 1 FROM lichlamviec c WHERE c.nhanvien_id=u.user_id AND c.ngay=@booking_day);
    SELECT @booking_day AS booking_date;
-   SELECT dichvu_id, ten_dich_vu FROM dichvu WHERE ten_dich_vu LIKE 'DEMO29%' ORDER BY dichvu_id;
+   SELECT dichvu_id, ten_dich_vu FROM dichvu WHERE trang_thai=1 ORDER BY dichvu_id;
    ```
 
 3. Chạy `npm.cmd run start:test`. Mở **http://localhost:5001/api/docs** → **Khung giờ và lịch hẹn** → GET available-slots. Dùng ID dịch vụ và ngày vừa lấy. Swagger UI cho thử GET.

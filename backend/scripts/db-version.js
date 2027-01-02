@@ -124,11 +124,11 @@ export async function runDatabaseCommand(config, command, { allowMain = false, a
       throw error;
     }
     if (localSetup) {
-      return { schema: name, version: baselineVersion, applied, catalog: 'DEMO29', ...bookingFixture };
+      return { schema: name, version: baselineVersion, applied, catalog: 'sample', ...bookingFixture };
     }
-    if (booking) return { schema: name, catalog: 'DEMO29', accounts: true, ...bookingFixture };
+    if (booking) return { schema: name, catalog: 'sample', accounts: true, ...bookingFixture };
     if (localAccounts) return { schema: name, localAccounts: true };
-    return { schema: name, catalog: 'DEMO29', accounts };
+    return { schema: name, catalog: 'sample', accounts };
   } finally {
     // Closing the session releases the named lock, even after an error.
     await connection.end();

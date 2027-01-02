@@ -44,13 +44,13 @@ export async function seedLocalBookingDemo(connection) {
   const [services] = await connection.query(`
     SELECT s.dichvu_id AS id, s.thoi_luong AS duration
     FROM dichvu s JOIN danhmuc c ON c.danhmuc_id=s.danhmuc_id
-    WHERE s.ten_dich_vu LIKE 'DEMO29%' AND s.trang_thai=1 AND c.trang_thai=1
+    WHERE s.trang_thai=1 AND c.trang_thai=1
     ORDER BY s.dichvu_id
   `);
   const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)) + Number(time.slice(6, 8)) / 60;
   const service = services.find(item => shifts.some(shift => shift.trang_thai === 1 &&
     Math.ceil(minutes(shift.gio_bat_dau) / 30) * 30 + item.duration <= minutes(shift.gio_ket_thuc)));
-  if (!service) throw new Error('Ca STAFF mẫu hoặc dịch vụ DEMO29 không còn khả dụng. Hãy kiểm tra dữ liệu đã có.');
+  if (!service) throw new Error('Ca STAFF mẫu hoặc dịch vụ không còn khả dụng. Hãy kiểm tra dữ liệu đã có.');
   return {
     booking_date: date,
     booking_service_id: service.id,
@@ -76,9 +76,9 @@ export async function seedBookingTestFixtures(connection) {
   const repo = createAppointmentsRepository(connection);
   const [[service]] = await connection.execute(
     "SELECT d.dichvu_id AS id FROM dichvu d JOIN danhmuc c ON c.danhmuc_id=d.danhmuc_id " +
-    "WHERE d.ten_dich_vu='DEMO29 Massage thư giãn' AND d.trang_thai=1 AND c.trang_thai=1 ORDER BY d.dichvu_id LIMIT 1",
+    "WHERE d.ten_dich_vu='Massage thư giãn' AND d.trang_thai=1 AND c.trang_thai=1 ORDER BY d.dichvu_id LIMIT 1",
   );
-  if (!service) throw new Error('Dịch vụ mẫu DEMO29 Massage thư giãn không khả dụng.');
+  if (!service) throw new Error('Dịch vụ mẫu Massage thư giãn không khả dụng.');
   const scenarios = [];
   for (const [date, expectedStaff] of [[tomorrow, 1], [secondDay, 2], [thirdDay, 0]]) {
     const records = await repo.shifts(date);
